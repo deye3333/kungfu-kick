@@ -413,6 +413,7 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 		local T, flown = FlightModel.show(res.d, res.reach, res.wall, q, s.seed, nil, style)
 		-- batch AF5: the slow motion off the foot makes the show longer by launchDelay(v0); the same pure function runs on the client
 		local delay = if Features.LaunchSlowMo then FlightModel.launchDelay(flown.v0) else 0
+		delay += FlightModel.contactExtra(q) -- batch K: the longer hit-stop on the foot, the same pure function as on the client
 		res.flight = { T = T, q = q, seed = s.seed, delay = delay, style = style }
 		if game:GetService("RunService"):IsStudio() then -- [DEV] compared with the client's own plan (workspace.KKE_LastModel)
 			print(("[KKE] flight %s: T %.3f delay %.3f v0 %.1f angle %.2f apex %.1f"):format(style, T, delay, flown.v0, flown.angle, flown.apex))

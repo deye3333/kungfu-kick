@@ -149,3 +149,17 @@
 - Server: `states[player].flightStyle` (not saved), `res.flight.style`; the show time and the busy flag come from the plan of that style. Client (BallSim) draws the style it receives; unknown = default. Owner command `/kk flight`, `/kk flight cur|mid|high`.
 - Tests: selftest PASS with 31/31 style check values, cur = version 161 6/6 (seed 12345, under 1e-6), fuzz 1000/1000; data 20/20; ad1test 16/16; selene 0 errors / 69 warnings. Real kicks (60 fps): server T = client show on every kick (4.953, 3.846, 7.572, 2.520), stop = server. 980 OK: cur 11.24 deg apex 43.8, mid 16.9 deg apex 64.0, high 23.78 deg apex 102.4.
 - Probe, style mid: 980 OK / 435 Perfect / 3290 Chi special: off screen in chase 0 / 0 / 0, smallest ball 1.6 / 2.53 / 1.4 %, rotation p95 0.83 / 0.82 / 0.73 deg per frame, long frames 0. No camera number changed. The 435 kick left the frame for 1 frame during the swing (AF5 swing, not touched).
+
+## K: contact beat (02/12, 23:17 to 23:58)
+Owner 23:14: the flat ball on the foot was lost, the cut to the flight came too early. Root: AF5 removed the hold on the kicker (the swing and the release ran at once); AF6 did not change it.
+- Features.ContactBeat (on; off = version 164). FlightModel.Contact: Hitstop by timing 0.10 / 0.14 / 0.16 / 0.18 / 0.22 s (Miss, OK, Good, Perfect, special), Base 0.06, HoldClose 0.12, BlendEnd 0.38. FlightModel.Launch with the beat: H 0.42, FirstSpeed 35.
+- Server adds contactExtra(q) to the launch delay (same pure function as the client), so T server = T client.
+- Client: hit-stop holds the flat ball on the foot (floor 6 frames, 4 under 45 fps), FOV -4 and back; after the release the camera stays near the close-up 0.12 s, then blends to the chase by 0.38 s; the follow-through of the kicker runs at the picture rate of the slow motion.
+- Measured at 60 fps (flat frames / ms): Miss 7 / 118, OK 9 / 150, Perfect 11 / 183, Perfect + Chi 14 / 234. Version 164 was 4 frames, 67 ms. Ball in frame on every frame up to the chase; sync 0.
+- selftest PASS, data test 20/20, ad1test 11/12 (bag test fails with a full bench 16/16; not re-run), selene 0 errors.
+- Pictures concept\k1\: contact_0, contact_mid, release_3, handoff.
+
+## AF5b: DROPPED (coordinator 23:52, owner 23:46: no more kick analysis tasks, new style "kick, fly, land, done")
+- BallTrail2.lua and ImpactFX.lua put back to the state of version 164 (commit 82e1a40). The AF5b work stays in commit d1927d2 only.
+- LEAVE shrinking in flight stays in the code behind Features.LeaveSmall = false. PowerBar: timing line and metres shown 0.3 s after the release (kept, used by the contact beat).
+- TX1b part 0 (23:20): tests (a) stud v2 + normal v2 + rough, (b) stud v1 + normal v2 + rough, (c) chk4 v2 + normal v2 + rough: all three GREY after 60 s. Place stays on v1. No upload.

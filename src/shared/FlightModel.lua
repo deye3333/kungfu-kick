@@ -53,7 +53,28 @@ end
 -- the rate s(u) = s0 + (1 - s0) * (u / H) ^ 3, with s0 = clamp(FirstSpeed / v0, 0.01, 1): a weak kick is hardly slowed, a strong one
 -- starts at about 3 studs per frame and bursts away. Picture time tau(u) = s0 * u + (1 - s0) * u ^ 4 / (4 * H ^ 3). The kick therefore
 -- lasts launchDelay(v0) = H - tau(H) = 0.75 * H * (1 - s0) real seconds longer: the server and the client both add it.
-FlightModel.Launch = { H = 0.30, FirstSpeed = 180 }
+-- batch K (Features.ContactBeat): 0.42 s and a slower start (35 studs/s), so the ball is still next to the kicker while the camera
+-- holds the close-up for Contact.HoldClose seconds
+local ContactBeat = require(script.Parent.Features).ContactBeat == true
+FlightModel.Launch = if ContactBeat then { H = 0.42, FirstSpeed = 35 } else { H = 0.30, FirstSpeed = 180 }
+-- THE CONTACT (batch K): real seconds of the hit-stop by quality (1 Miss, 2 OK, 3 Good, 4 Perfect, 5 Chi special / secret shot);
+-- Base = the hit-stop before this batch; HoldClose = real seconds the camera stays at the close-up after the ball has left the foot;
+-- BlendEnd = real seconds after the release at which the camera is behind the ball (before the slow motion ends)
+FlightModel.Contact = { Hitstop = { 0.10, 0.14, 0.16, 0.18, 0.22 }, Base = 0.06, HoldClose = 0.12, BlendEnd = 0.38, On = ContactBeat }
+
+-- real seconds of the hit-stop of a kick of this quality; nil = the old hit-stop (Features.ContactBeat off)
+function FlightModel.contactHold(q: number): number?
+	if not FlightModel.Contact.On then
+		return nil
+	end
+	return FlightModel.Contact.Hitstop[math.clamp(math.floor(q), 1, 5)]
+end
+
+-- real seconds the kick lasts longer than before batch K because of the longer hit-stop (server and client add the same)
+function FlightModel.contactExtra(q: number): number
+	local hold = FlightModel.contactHold(q)
+	return if hold then math.max(hold - FlightModel.Contact.Base, 0) else 0
+end
 
 function FlightModel.launchS0(v0: number): number
 	return math.clamp(FlightModel.Launch.FirstSpeed / math.max(v0, 1e-6), 0.01, 1)
@@ -401,7 +422,11 @@ function FlightModel.selftest(): (boolean, string)
 			c[1], c[2], if ok then "PASS" else "FAIL", p.v0, p.angle, p.hops[1].len, p.hops[1].T, p.apex, table.concat(bl, "/"), p.rollLen, p.total))
 	end
 	-- batch AF5: slow motion off the foot (H 0.30): v0, s0, studs travelled at half of H, real seconds added
-	for _, c in ipairs({ { 182.5, 0.986, nil, 0.003 }, { 346.6, 0.519, 27.8, 0.108 }, { 780.6, 0.231, 29.8, 0.173 }, { 1488.6, 0.121, 33.1, 0.198 }, { 3934.5, 0.046, 44.6, 0.215 } } :: { { any } }) do
+	-- batch K: with Features.ContactBeat the values of H 0.42, first speed 35
+	local launchCases = if ContactBeat
+		then { { 182.5, 0.192, 8.3, 0.255 }, { 346.6, 0.101, 9.4, 0.283 }, { 780.6, 0.045, 12.2, 0.301 }, { 1488.6, 0.024, 16.9, 0.308 }, { 3934.5, 0.010, 33.8, 0.312 } }
+		else { { 182.5, 0.986, nil, 0.003 }, { 346.6, 0.519, 27.8, 0.108 }, { 780.6, 0.231, 29.8, 0.173 }, { 1488.6, 0.121, 33.1, 0.198 }, { 3934.5, 0.046, 44.6, 0.215 } }
+	for _, c in ipairs(launchCases :: { { any } }) do
 		local s0, delay = FlightModel.launchS0(c[1]), FlightModel.launchDelay(c[1])
 		local half = c[1] * FlightModel.launchTau(c[1], FlightModel.Launch.H / 2)
 		local ok = math.abs(s0 - c[2]) < 0.001 and math.abs(delay - c[4]) < 0.001 and (c[3] == nil or math.abs(half - c[3]) < 0.1)

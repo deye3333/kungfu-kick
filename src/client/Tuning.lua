@@ -109,4 +109,8 @@ Tuning.Flight = {
 	},
 }
 
+-- batch K: the numbers of the contact beat (Hitstop by timing, HoldClose, BlendEnd). They are shared with the server, which adds the
+-- same extra time to the show, so they live in shared/FlightModel.Contact; this is the same table.
+Tuning.Launch = require(game:GetService("ReplicatedStorage"):WaitForChild("KKE"):WaitForChild("FlightModel")).Contact
+
 return Tuning

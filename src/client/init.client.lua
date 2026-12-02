@@ -32,6 +32,7 @@ local NeonRings = require(script.NeonRings)
 local MapKit = require(KKE.MapKit)
 local VfxKit = require(script.VfxKit)
 local Features = require(KKE.Features)
+local FlightModel = require(KKE.FlightModel)
 local UserInputService = game:GetService("UserInputService")
 local PowerFX = require(script.PowerFX)
 local UIMotion = require(script.UIMotion)
@@ -159,6 +160,7 @@ local leavable, leaving = false, false
 local ballFlying = false -- batch AF5b: the ball of this kick is in flight (BallSim.run is running)
 -- batch AF4 (Features.FlightV2): how flat the ball is pressed on the foot in the hit-stop of this kick (nil = the value of KickVFX)
 local teeSquash: number? = nil
+local kickQ = 2 -- batch K: quality of this kick as the server sent it (1 Miss .. 4 Perfect, 5 Chi special / secret shot)
 local kickSerial = 0
 
 -- After the kick the character walks back to the kicking position and turns to face the kick direction again, no instant teleport.
@@ -221,6 +223,7 @@ local function filmKick(tier: string, special: boolean?)
 	if KickProbe.on then -- [DEV] batch AF5
 		KickProbe.driven = true
 		KickProbe.setBall(teeBall, teeBase)
+		KickProbe.setKicker(char)
 		KickProbe.ballStep, KickProbe.camStep = FrameClock.where, FrameClock.where
 	end
 	local rate = strike / math.max(T.KickShotTime, 0.1)
@@ -304,6 +307,11 @@ local function filmKick(tier: string, special: boolean?)
 	if special then
 		hold = 0.08
 	end
+	-- batch K (Features.ContactBeat): the hit-stop lasts by timing (FlightModel.Contact.Hitstop), so the flat ball on the foot is seen
+	local beatHold = if Features.KickSync and Features.LaunchSlowMo and teeSquash then FlightModel.contactHold(kickQ) else nil
+	if beatHold then
+		hold = beatHold
+	end
 	if UIMotion.reduced then
 		hold = 0 -- Reduce motion: no freeze when the foot touches the ball
 	end
@@ -315,6 +323,10 @@ local function filmKick(tier: string, special: boolean?)
 	local sync = Features.KickSync and hold > 0
 	local held, shown = 0, 0
 	local floorFrames = if lastDt > 1 / 45 then 3 else 4
+	if beatHold then
+		floorFrames = if lastDt > 1 / 45 then 4 else 6
+	end
+	local fov0 = camera.FieldOfView
 	local shotCF = camera.CFrame
 	local kickShake = if sync and not UIMotion.reduced then math.max(fx.shake, 0.25) else 0
 	if kickShake > 0 then
@@ -325,6 +337,12 @@ local function filmKick(tier: string, special: boolean?)
 	end
 	while if sync then held < hold or shown < floorFrames else os.clock() - h0 < hold do
 		local u = if sync then math.clamp(held / hold, 0.35, 1) else (os.clock() - h0) / hold
+		if beatHold then -- flat at once, deepest from the middle of the hit-stop on; the camera pushes in lightly (field of view -4 and back)
+			u = math.clamp(held / (0.5 * hold), 0.35, 1)
+			if not UIMotion.reduced then
+				camera.FieldOfView = fov0 - 4 * math.sin(math.clamp(held / hold, 0, 1) * math.pi)
+			end
+		end
 		if tee and teeMesh then
 			local sq = 1 - (1 - squash) * math.sin(math.clamp(u, 0, 1) * math.pi * 0.5)
 			tee.Size = Vector3.new(1 + (1 - sq) * bulge, 1 + (1 - sq) * bulge, sq) * teeBase
@@ -335,11 +353,21 @@ local function filmKick(tier: string, special: boolean?)
 			local k = kickShake * (1 - 0.5 * math.clamp(held / hold, 0, 1)) * 2
 			camera.CFrame = shotCF + Vector3.new(math.noise(held * 30, 0) * k, math.noise(0, held * 30) * k, 0)
 		end
+		if workspace:GetAttribute("KKE_PauseBeat") == shown then -- [DEV] freeze on frame n of the hit-stop (0 = the contact frame), for pictures
+			workspace:SetAttribute("KKE_PauseBeat", nil)
+			workspace:SetAttribute("KKE_Pause", true)
+			while workspace:GetAttribute("KKE_Pause") == true do
+				FrameClock.wait()
+			end
+		end
 		shown += 1
 		held += FrameClock.wait()
 	end
 	if kickShake > 0 then
 		camera.CFrame = shotCF
+	end
+	if beatHold then
+		camera.FieldOfView = fov0
 	end
 	KickProbe.event("stopEnd")
 	fx.release(ballPos, dir)
@@ -366,7 +394,8 @@ local function filmKick(tier: string, special: boolean?)
 	-- the follow-through keeps playing while the camera already follows the ball
 	task.spawn(function()
 		while t < KickAnim.duration and char.Parent and not leaving do
-			advance(FrameClock.wait())
+			-- batch K: in the slow motion off the foot the follow-through is slowed with the ball (BallSim.pictureRate; 1 otherwise)
+			advance(FrameClock.wait() * (if beatHold then BallSim.pictureRate else 1))
 		end
 		fx.stop()
 		stop()
@@ -530,7 +559,9 @@ local function release()
 		plan.power = attrNum("Aura")
 	end
 	teeSquash = nil
+	kickQ = if o.special or secretTier > 0 then 5 else math.clamp(tonumber(res.ri) or 2, 1, 4)
 	if Features.FlightV2 and typeof(o.flight) == "table" then
+		kickQ = math.clamp(math.floor(tonumber(o.flight.q) or kickQ), 1, 5)
 		teeSquash = if secretTier > 0 then 0.34 elseif o.special then 0.38 else ({ 0.80, 0.68, 0.56, 0.45 })[math.clamp(res.ri, 1, 4)]
 	end
 	KickVFX.color = PowerBar.chargeColor -- batch AD1: the contact shock ring takes the colour the meter had on release
@@ -843,9 +874,17 @@ do
 	-- batch AF5b: LEAVE works while the ball flies, so it stays on screen, but at 60% in the bottom right corner where it does not cover
 	-- the ball; it is back at its place and size when the ball has stopped (result card, standing on the spot). During the run-up
 	-- (LEAVE has no effect there) it is hidden as before.
+	-- (the button has its own UIScale for the press animation, so it sits in a frame that is scaled and moved)
+	local leaveWrap = Instance.new("Frame")
+	leaveWrap.Name = "LeaveWrap"
+	leaveWrap.BackgroundTransparency = 1
+	leaveWrap.Size, leaveWrap.AnchorPoint, leaveWrap.Position = leaveHolder.Size, leaveHolder.AnchorPoint, leaveHolder.Position
+	leaveWrap.Parent = leaveHolder.Parent
+	leaveHolder.Position = UDim2.fromScale(0.5, 1)
+	leaveHolder.Parent = leaveWrap
 	local leaveScale = Instance.new("UIScale")
-	leaveScale.Parent = leaveHolder
-	local leaveHome, leaveAway = leaveHolder.Position, UDim2.new(1, -116, 1, -24)
+	leaveScale.Parent = leaveWrap
+	local leaveHome, leaveAway = leaveWrap.Position, UDim2.new(1, -112, 1, -20)
 	local leaveSmall: boolean? = nil
 	local function leaveShape(small: boolean, instant: boolean?)
 		if small == leaveSmall then
@@ -854,7 +893,7 @@ do
 		leaveSmall = small
 		local info = TweenInfo.new(if instant then 0 else 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(leaveScale, info, { Scale = if small then 0.6 else 1 }):Play()
-		TweenService:Create(leaveHolder, info, { Position = if small then leaveAway else leaveHome }):Play()
+		TweenService:Create(leaveWrap, info, { Position = if small then leaveAway else leaveHome }):Play()
 	end
 	local function glideTo(at: Vector3)
 		local char = player.Character
@@ -928,7 +967,7 @@ do
 				lastAura = now
 				VfxKit.ring(Vector3.new(p.X, MapKit.GroundY + 0.5, p.Z), Vector3.yAxis, 1.1, 2.7, 0.42, PowerBar.chargeColor, 0.12, 14)
 			end
-			leaveShape(busy and ballFlying, not leaveHolder.Visible)
+			leaveShape(Features.LeaveSmall and busy and ballFlying, not leaveHolder.Visible)
 			leaveHolder.Visible = on and (not busy or leavable)
 			-- camera safety net (batch AD3): outside a kick the field of view must be the default; off for more than a second -> put back.
 			-- Leaving a spot, dying or respawning also ends here (the spot attribute goes away).

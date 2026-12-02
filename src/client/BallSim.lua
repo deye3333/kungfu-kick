@@ -41,6 +41,7 @@ local function ease(k: number, dt: number): number
 end
 
 local BallSim = {}
+BallSim.pictureRate = 1 -- batch K: picture seconds per real second right now (below 1 in the slow motion off the foot)
 
 -- CONTACT SIGNAL (batch AF1): BallSim.Contact:Connect(function(info) ... end) -> { Disconnect }. Fired on the client, facts only:
 --   kind "ground" | "wall" | "stop"; position (Vector3, where it is drawn); distance (studs along the lane); index (1 = first landing);
@@ -318,6 +319,17 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 	local launchV0 = if newCam and fm then fm.v0 else nil
 	local launchU, realT = 0, 0
 	local launchHalf = 0.5 * FlightModel.Launch.H
+	-- batch K (Features.ContactBeat): the camera stays at the close-up for HoldClose real seconds after the ball has left the foot
+	-- (it only turns, half way with the ball, so the ball AND the kicker's finish pose are in the picture), then swings behind the ball
+	-- and is there BlendEnd seconds after the release
+	local beat = newCam and FlightModel.Contact.On
+	local holdClose, blendEnd = FlightModel.Contact.HoldClose, math.min(FlightModel.Contact.BlendEnd, FlightModel.Launch.H - 0.02)
+	local holdPos: Vector3?, holdOff: Vector3? = nil, nil
+	local showFrame = 0
+	BallSim.pictureRate = if beat and launchV0 then FlightModel.launchS0(launchV0) else 1
+	if beat then
+		launchHalf = holdClose + 0.5 * (blendEnd - holdClose)
+	end
 	local burst = false
 	local lastLandS = 0
 	local camLookY = startPos.Y + 0.6
@@ -345,6 +357,11 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 			local u1 = launchU + rdt
 			sdt = FlightModel.launchTau(launchV0, u1) - FlightModel.launchTau(launchV0, launchU)
 			launchU = u1
+			-- batch K: the kicker's follow-through runs at the same picture rate (init.client reads this), so he does not run past the
+			-- slow ball and hide it
+			BallSim.pictureRate = if beat and rdt > 0 then math.clamp(sdt / rdt, 0.01, 1) else 1
+		else
+			BallSim.pictureRate = 1
 		end
 		realT += rdt
 		elapsed += sdt
@@ -538,6 +555,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 					ts = 0.03
 					workspace:SetAttribute("KKE_PauseAt", nil)
 					workspace:SetAttribute("KKE_Pause", true)
+					workspace:SetAttribute("KKE_FrameNow", showFrame) -- [DEV] so a later frame can be asked for with KKE_PauseFrame
 				end
 				local low, high = 1 - 0.32 * landS ^ 0.8, 1 + 0.10 * landS
 				local sy, pin: number
@@ -656,8 +674,24 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		end
 		local wantFov = 70
 		local camPhase = "chase"
-		if newCam then
-			local a = math.clamp(realT / launchHalf, 0, 1)
+		if beat and realT < holdClose then
+			local u = realT / holdClose
+			camPos = camStart - camStartCF.LookVector * (1.5 * u * u)
+			local look = startPos + lookOffset + (renderPos - startPos) * 0.45
+			camera.CFrame = CFrame.lookAt(camPos, look) + wobble
+			holdPos, holdOff = camPos, look - renderPos
+			wantFov = 70 + 4 * u
+			camPhase = "kickcam"
+		elseif beat and holdPos and holdOff and realT < blendEnd then
+			local a = (realT - holdClose) / (blendEnd - holdClose)
+			a = a * a * (3 - 2 * a)
+			local chaseLook = if shortCam then renderPos + Vector3.new(0, 0.6, 0) else Vector3.new(chasePos.X, lookAtY, renderPos.Z + 9)
+			camPos = holdPos:Lerp(chasePos, a)
+			camera.CFrame = CFrame.lookAt(camPos, (renderPos + holdOff * (1 - a) * (1 - a)):Lerp(chaseLook, a * a * a)) + wobble
+			wantFov = if shortCam then 74 + (shortFov - 74) * a else 74 + (70 + 18 * math.clamp(hs / 500, 0, 1) - 74) * a
+			camPhase = "blend"
+		elseif newCam then
+			local a = if beat then 1 else math.clamp(realT / launchHalf, 0, 1)
 			a = a * a * (3 - 2 * a)
 			if a < 1 then
 				-- the camera travels to its place behind the ball and looks AT the ball all the way (the ball never leaves the picture)
@@ -703,10 +737,18 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 			end
 			KickProbe.phase(camPhase)
 		end
+		showFrame += 1
+		if probe or KickProbe.recording then -- [DEV] freeze the show on frame n after the ball left the foot (pictures)
+			if workspace:GetAttribute("KKE_PauseFrame") == showFrame then
+				workspace:SetAttribute("KKE_PauseFrame", nil)
+				workspace:SetAttribute("KKE_Pause", true)
+			end
+		end
 		distEvent.z, distEvent.wall, distEvent.v = z, passed + 1, v -- ONE table reused every frame; the receiver reads it at once
 		onEvent("dist", distEvent)
 	end
 
+	BallSim.pictureRate = 1
 	contact("stop", arcIndex, 0, 0)
 	live.active, live.ground = false, false
 	flightDestroy()

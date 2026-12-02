@@ -32,7 +32,7 @@ for i, name in ipairs(KickProbe.EVENTS) do
 	EVENT_BIT[name] = bit32.lshift(1, i - 1)
 end
 
-local COLS = { "t", "dt", "ph", "an", "dr", "bx", "by", "bz", "sx", "sy", "sz", "cx", "cy", "cz", "lx", "ly", "lz", "fov", "px", "py", "vis", "dist", "ev" }
+local COLS = { "t", "dt", "ph", "an", "dr", "bx", "by", "bz", "sx", "sy", "sz", "cx", "cy", "cz", "lx", "ly", "lz", "fov", "px", "py", "vis", "dist", "ev", "kv", "fv" }
 local col: { [string]: { number } } = {}
 local n = 0
 local clock = 0
@@ -40,6 +40,8 @@ local phase = 1
 local pending = 0
 local ball: BasePart? = nil
 local ballBase = Vector3.one
+local kickRoot: BasePart? = nil -- batch K: the kicker (is he / is his kicking foot in the picture)
+local kickFoot: BasePart? = nil
 
 function KickProbe.set(on: boolean)
 	if on == KickProbe.on then
@@ -82,6 +84,19 @@ function KickProbe.set(on: boolean)
 			col.fov[i] = cam.FieldOfView
 			col.ev[i] = pending
 			pending = 0
+			local kr, kf = kickRoot, kickFoot
+			if kr and kr.Parent then
+				local _, inside = cam:WorldToViewportPoint(kr.Position)
+				col.kv[i] = if inside then 1 else 0
+			else
+				col.kv[i] = -1
+			end
+			if kf and kf.Parent then
+				local _, inside = cam:WorldToViewportPoint(kf.Position)
+				col.fv[i] = if inside then 1 else 0
+			else
+				col.fv[i] = -1
+			end
 		end)
 		-- [DEV] the numbers of the last kick for a test harness: Invoke("summary") -> JSON text; Invoke("csv") -> the CSV text
 		local q = Instance.new("BindableFunction")
@@ -136,6 +151,13 @@ end
 function KickProbe.setBall(part: BasePart?, base: Vector3?)
 	ball = part
 	ballBase = base or (if part then part.Size else Vector3.one)
+end
+
+function KickProbe.setKicker(char: Model?)
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local foot = char and (char:FindFirstChild("RightFoot") or char:FindFirstChild("Right Leg"))
+	kickRoot = if root and root:IsA("BasePart") then root else nil
+	kickFoot = if foot and foot:IsA("BasePart") then foot else nil
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------------------
@@ -301,6 +323,61 @@ function KickProbe.summary(): { [string]: any }
 		b3.launchToChaseS = if chase0 then round(col.t[chase0] - col.t[rel], 3) else nil
 	end
 	out.b3 = b3
+	-- K (batch K): the moment the foot meets the ball. Frames are counted from F0 (first frame with the flat ball on the foot).
+	local kk: { [string]: any } = {}
+	if f0 and rel then
+		local frames, minScale, both, minDia, minFov = 0, 1, 0, math.huge, math.huge
+		for i = f0, rel - 1 do
+			if footFlat(i) then
+				frames += 1
+				minScale = math.min(minScale, col.sx[i], col.sy[i], col.sz[i])
+				minDia = math.min(minDia, diameter(i))
+				minFov = math.min(minFov, col.fov[i])
+				if col.vis[i] == 1 and col.fv[i] == 1 then
+					both += 1
+				end
+			end
+		end
+		kk.flatFrames, kk.flatMs = frames, round((col.t[rel] - col.t[f0]) * 1000, 0)
+		kk.minScale, kk.diameterPct, kk.footAndBallFrames, kk.minFov = round(minScale, 3), round(minDia), both, round(minFov, 1)
+		kk.releaseAfterF0 = rel - f0
+		-- the camera leaves the close-up: first frame it is more than 0.3 studs / more than 3 studs from where it stood at F0
+		local move, leave = nil, nil
+		for i = f0, n do
+			local dx, dy, dz = col.cx[i] - col.cx[f0], col.cy[i] - col.cy[f0], col.cz[i] - col.cz[f0]
+			local dd = math.sqrt(dx * dx + dy * dy + dz * dz)
+			if not move and dd > 0.3 then
+				move = i
+			end
+			if dd > 3 then
+				leave = i
+				break
+			end
+		end
+		kk.camMovesAfterF0 = if move then move - f0 else "never"
+		kk.camLeavesAfterRelease = if leave then leave - rel else "never"
+		kk.closeAfterReleaseS = if leave then round(col.t[leave] - col.t[rel], 3) else "never"
+		local seen = 0
+		for i = rel, n do
+			if col.kv[i] ~= 1 then
+				break
+			end
+			seen += 1
+		end
+		kk.kickerFramesAfterRelease = seen
+		kk.kickerAfterReleaseS = round(col.t[math.min(rel + seen, n)] - col.t[rel], 3)
+		-- the ball between the release and the chase view: frames out of the picture, smallest diameter
+		local off, dia = 0, math.huge
+		for i = rel, chase0 or n do
+			if col.vis[i] ~= 1 then
+				off += 1
+			end
+			dia = math.min(dia, diameter(i))
+		end
+		kk.offScreenToChase, kk.minDiameterToChasePct = off, round(dia)
+		kk.blendDoneS = if chase0 then round(col.t[chase0] - col.t[rel], 3) else nil
+	end
+	out.k = kk
 	-- B4 from the close-up to the chase view
 	local b4: { [string]: any } = {}
 	if rel and chase0 then

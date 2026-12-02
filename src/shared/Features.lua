@@ -42,5 +42,14 @@ Features.KickSync = true
 -- (shared/FlightModel.launchTau), the camera swings behind the ball in the first half of it and then chases at a distance that keeps
 -- the ball readable. The show lasts FlightModel.launchDelay(v0) longer; the server adds the same time. false = as batch AF4.
 Features.LaunchSlowMo = true
+-- CONTACT BEAT (batch K, needs KickSync and LaunchSlowMo): the moment the foot meets the ball is SEEN. The hit-stop lasts by timing
+-- (Miss 0.10 s, OK 0.14, Good 0.16, Perfect 0.18, Chi special and secret shot 0.22; never under 6 rendered frames, 4 at 30 frames per
+-- second) in the close-up, the camera then stays at the close-up for 0.12 s more while the ball leaves the foot in slow motion (the
+-- kicker's finish pose is in the picture), and only then swings behind the ball. The slow motion lasts 0.42 s (before: 0.30) and starts
+-- slower (35 studs/s). Numbers: shared/FlightModel.Contact and FlightModel.Launch (client/Tuning.Launch points at them); the server adds the same
+-- extra time to the show. false = as place version 164.
+Features.ContactBeat = true
+-- LEAVE shrinks to the bottom right corner while the ball flies (batch AF5b, dropped before it was finished): off
+Features.LeaveSmall = false
 
 return Features
