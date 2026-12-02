@@ -402,3 +402,34 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   RightFoot quaternion w 0.965 -> 0.197/0.072/0.087 -> 0.97 at frames 16 - 18). Not a conversion error; data not changed. Fix belongs in Blender.
 - /kk gems n now SETS the amount (help: "cash n (adds) · gems n (sets)"). Test profile back to best 20, Gems 290.
 - Tests: selftest PASS, data test 21/21, ad1test 16/16, kicks 1e12 (X 15,574.85 = server) and a normal kick. Picture: concept\p1\start_side_wall.png.
+
+## 03/12 night: batch SH1, the Shop sells the ball and the Chi only, no boots (place version 201)
+
+The owner (02/12, 20:01): buying the ball and the aura is enough, no boots.
+- Tables before (shared/Econ): boots x1 / 1.25 / 1.6 / 2.0 / 2.6 / 3.4 / 4.5 for 0 / 500 / 8K / 120K / 1.5M / 20M / 300M;
+  balls x1 / 1.2 / 1.45 / 1.75 / 2.1 / 2.6 / 3.2 for 0 / 1K / 15K / 200K / 2.5M / 30M / 400M. Equal to the brief, so the change went ahead.
+- Now Econ.Balls = { name, power (old boots), mult (Cash, as before), price (sum) }: 0 / 1.5K / 23K / 320K / 4M / 50M / 700M. Econ.Shoes is gone;
+  Econ.power(level, ball) and KickSim read the equipped ball. The brief names shared/ItemData as the source: that file is the generated mesh
+  table, the numbers live in shared/Econ.
+- Saved form v5 -> v6 (server/ProfileSchema): ownBall = max(ownShoe, ownBall), that ball is equipped, shoe / ownShoe dropped, no Cash back.
+  Broken boots values count as 0. Runs once (v6 profiles are not touched again). The real store was not touched from Studio.
+- Server: Shop knows "ball" (Cash) and "aura" (Gems); "shoe" or any other kind is refused ("Invalid.", nothing changes) and every request
+  now counts for the 0.2 s rate limit; NaN tier refused. /kk shoe removed. Rebirth (still off) has no boots left. Attributes Shoe / OwnShoe gone.
+- Client: SHOP panel has two tabs (BALL · Power & Cash, CHI · Luck); ball cards read "Power x1.25 · Cash x1.20"; the hint line counts Gems
+  for the Chi; the Coach line says "Buy a better Ball at the Shop"; Kick Power on the HUD and in the Dojo uses the ball. Two pedestals in
+  front of the shop (ball z -8, Chi z 0; before: boots -12, ball -4, Chi 4). Feet: everyone wears the tier 0 boots (ItemModels).
+- Text changed: "BOOTS · Kick Power" tab removed; "BALL · Cash per kick" -> "BALL · Power & Cash"; "x1.20 Cash / kick" -> "Power x1.25 · Cash x1.20";
+  "Go to the Boots & Ball Shop." -> "Go to the Ball Shop."; "Buy better Boots at the Shop, then come back." -> "Buy a better Ball at the Shop, then come back.".
+  The tutorial never had a buy-boots step.
+- Tests: selftest PASS with the new vector B1 (tier 0..6: E0 = old boots, Cash = old ball, price = sum); V5 uses ball 6 instead of boots 6,
+  its checked values are unchanged. Data test 22/22 (new case: boots folded into the ball). ad1test 16/16. selene 0 errors.
+  New profile: 13 OK kicks in a row to reach 1,500 Cash without training (253, then 103 each; boots used to cost 500 = 4 kicks). NOT changed, to decide.
+  Buy by remote at the shop: far = refused, 1,499 Cash = refused, skip to tier 2 = refused, "shoe" / nil / table / text / NaN / 1.5 / 7 = Invalid,
+  1,500 Cash = bought, Cash 0; burst of 5 = 1 done, 4 "Too fast."; Chi with 0 Gems refused, with 30 bought.
+  Kicks with ball 1: OK 82.29 studs (70 x 1.25 ^ 0.725), Perfect 110.41, /kk dist 9000 stops at 9,000 (X 2,310.04) = server; LEAVE clicked, Output clean.
+- Shop remote review: (1) kind and tier are type-checked, NaN / fraction / out of range refused; (2) price and tier order come from the
+  server table x world S, never from the client; (3) distance to the shop checked on the server; (4) spend and grant happen in one step
+  with no yield, Cash cannot go below 0; (5) one RemoteFunction, 0.2 s limit per player counting refused requests too.
+- Left open: the HUD Kick Power icon is still a boot picture (no new asset tonight); the inactive tab text is pale; pictures concept\sh1\ball_card.png
+  and bag.png (no shop_wide: picture limit); tier-growing cinematic VFX for ball and Chi needs new Blender assets (trail / burst meshes per tier).
+  The test profile was reset for the test and rebuilt by commands: numbers as before, players re-given by rarity (18 instead of 15, other names).

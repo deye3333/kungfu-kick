@@ -2,7 +2,7 @@
 -- Pure module (no DataStore calls, no yield): DataService handles read/write and the session lock, PlayerData wires it to the runtime state.
 -- The saved table holds only numbers, strings, booleans and tables with STRING keys or contiguous arrays (DataStore rejects sparse numeric keys, NaN, infinity).
 --   v, cash, gems, martial, belt, best (farthest mark passed; the wall-break fields bossDead / hpRem / hits were dropped in v4),
---   L = { pw, roll, lk, hl }, shoe, ball, aura (equipped), ownShoe, ownBall, ownAura (bought), chi,
+--   L = { pw, roll, lk, hl }, ball, aura (equipped), ownBall, ownAura (bought), chi (the boots fields shoe / ownShoe were dropped in v6),
 --   team = { unlocked, nextId, cards = { { id, pid = PLAYER ID (Econ.PlayerById), variant, income, broke } }, slots = { ["slot"] = id } },
 --   book = { [player id] = mask of variants seen }, bookSeen = { ids viewed in the Collection },
 --   run = { sec, cash } (current run), stats = { kicks, perfects, cashTotal, playSec, lastSeen },
@@ -16,7 +16,7 @@ local KickSim = require(KKE:WaitForChild("KickSim"))
 
 local ProfileSchema = {}
 
-ProfileSchema.Version = 5
+ProfileSchema.Version = 6
 local SETTING_NAMES = { reduced = true, legend = true } -- matches server/Settings.Names
 local SETTING_VOLUMES = { sfxVol = true, ambVol = true } -- matches server/Settings.Volumes: number 0..1 rounded to 0.05
 local TUT_STEPS = { [1] = true, [4] = true, [5] = true, [7] = true } -- valid tutorial steps while in progress (server/Tutorial)
@@ -63,7 +63,7 @@ function ProfileSchema.default(): { [string]: any }
 		cash = 0, gems = 0, martial = 0, belt = 0,
 		best = 0,
 		L = { pw = 0, roll = 0, lk = 0, hl = 0 },
-		shoe = 0, ball = 0, aura = 0, ownShoe = 0, ownBall = 0, ownAura = 0,
+		ball = 0, aura = 0, ownBall = 0, ownAura = 0,
 		chi = 0,
 		team = { unlocked = Econ.FreeSlots, nextId = 1, cards = {}, slots = {} },
 		book = {}, bookSeen = {},
@@ -138,6 +138,17 @@ local MIGRATE: { [number]: (any) -> any } = {
 		d.v = 5
 		return d
 	end,
+	[5] = function(d) -- v5 had boots and a ball. v6 (batch SH1) has the ball only: it carries the Kick Power of the boots. The ball owned becomes the
+		-- higher one of the two tiers and is equipped; the boots fields are dropped; no Cash is paid back. A broken tier counts as 0.
+		local function t(v0: any): number
+			return if type(v0) == "number" and v0 == v0 and v0 == math.floor(v0) and v0 >= 0 and v0 <= #Econ.Balls - 1 then v0 else 0
+		end
+		local own = math.max(t(d.ownShoe), t(d.ownBall))
+		d.ownBall, d.ball = own, own
+		d.shoe, d.ownShoe = nil, nil
+		d.v = 6
+		return d
+	end,
 }
 
 -- LOAD: takes anything read from the store, returns a valid saved table (never errors). The `lock` field is kept as is.
@@ -162,13 +173,12 @@ function ProfileSchema.sanitize(raw: any): ({ [string]: any }, { { pid: string, 
 	for key, max in pairs(LMAX) do
 		out.L[key] = int(L[key], 0, max, 0)
 	end
-	-- boots, ball, Chi tiers: anything outside the game data tables is dropped (to 0); the equipped item never exceeds the bought tier
+	-- ball, Chi tiers: anything outside the game data tables is dropped (to 0); the equipped item never exceeds the bought tier
 	local function tier(v0: any, count: number): number
 		local t = if type(v0) == "number" and v0 == v0 and v0 == math.floor(v0) and v0 >= 0 and v0 <= count - 1 then v0 else 0
 		return t
 	end
-	out.ownShoe, out.ownBall, out.ownAura = tier(d.ownShoe, #Econ.Shoes), tier(d.ownBall, #Econ.Balls), tier(d.ownAura, #Econ.Auras)
-	out.shoe = math.min(tier(d.shoe, #Econ.Shoes), out.ownShoe)
+	out.ownBall, out.ownAura = tier(d.ownBall, #Econ.Balls), tier(d.ownAura, #Econ.Auras)
 	out.ball = math.min(tier(d.ball, #Econ.Balls), out.ownBall)
 	out.aura = math.min(tier(d.aura, #Econ.Auras), out.ownAura)
 	out.chi = num(d.chi, 0, Econ.ChiFull, 0)
@@ -293,8 +303,8 @@ function ProfileSchema.toSaved(p: any, cash: number, now: number): { [string]: a
 	d.cash, d.gems, d.martial, d.belt = cash, p.gems, p.martial, p.belt
 	d.best = k.best
 	d.L = { pw = k.L.pw, roll = k.L.roll, lk = k.L.lk, hl = k.L.hl or 0 }
-	d.shoe, d.ball, d.aura = k.shoe, k.ball, k.aura
-	d.ownShoe, d.ownBall, d.ownAura = p.ownShoe, p.ownBall, p.ownAura
+	d.ball, d.aura = k.ball, k.aura
+	d.ownBall, d.ownAura = p.ownBall, p.ownAura
 	d.chi = k.chi
 	d.team.unlocked, d.team.nextId = p.team.unlocked, p.team.nextId
 	for _, c in pairs(p.team.cards) do
@@ -333,8 +343,8 @@ function ProfileSchema.apply(p: any, d: any, now: number): number
 	k.w = d.belt + 1
 	k.best, k.streak, k.chi = d.best, 0, d.chi -- the timing Streak is not saved
 	k.L.pw, k.L.roll, k.L.lk, k.L.hl = d.L.pw, d.L.roll, d.L.lk, d.L.hl
-	k.shoe, k.ball, k.aura = d.shoe, d.ball, d.aura
-	p.ownShoe, p.ownBall, p.ownAura = d.ownShoe, d.ownBall, d.ownAura
+	k.ball, k.aura = d.ball, d.aura
+	p.ownBall, p.ownAura = d.ownBall, d.ownAura
 	p.team = { cards = {}, slots = {}, unlocked = d.team.unlocked, nextId = d.team.nextId }
 	for _, c in ipairs(d.team.cards) do
 		local info = Econ.PlayerById[c.pid]

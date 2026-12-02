@@ -98,15 +98,16 @@ function MapBuilder.build()
 	shopSign.TextStrokeTransparency = 0
 	end
 
-	-- in front of the shop: 3 display pedestals (boots, ball, Chi) + hanging price tags; the displayed item is built by the client from each player's next tier (ShopDisplay)
-	for i, key in ipairs({ "shoe", "ball", "aura" }) do
-		local at = MapKit.at(86, -12 + (i - 1) * 8, 0, 0.14) -- batch AD1: spread out in front of the bigger shop
-		local stand = if brick then BrickStart.part("Pedestal", BrickStart.at(86, -12 + (i - 1) * 8, 0, BrickStart.PedestalUp), map) else nil
+	-- in front of the shop: 2 display pedestals (ball, Chi; batch SH1: the boots pedestal and its price tag are gone, the two left sit
+	-- symmetric about the shop door) + hanging price tags; the displayed item is built by the client from each player's next tier (ShopDisplay)
+	for i, key in ipairs({ "ball", "aura" }) do
+		local at = MapKit.at(86, -8 + (i - 1) * 8, 0, 0.14) -- batch AD1: spread out in front of the bigger shop
+		local stand = if brick then BrickStart.part("Pedestal", BrickStart.at(86, -8 + (i - 1) * 8, 0, BrickStart.PedestalUp), map) else nil
 		if not stand then
 			stand = ItemKit.place("Shop_Pedestal", at, map)
 		end
 		(stand :: Instance).Name = "Pedestal_" .. key
-		local tag = ItemKit.place("Shop_Tag", MapKit.at(86, -12 + (i - 1) * 8 + 2.4, 90, 1.6), map)
+		local tag = ItemKit.place("Shop_Tag", MapKit.at(86, -8 + (i - 1) * 8 + 2.4, 90, 1.6), map)
 		tag.Name = "Tag_" .. key
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Front

@@ -1,5 +1,5 @@
 --!strict
--- DISPLAY PEDESTALS in front of the Shop: three pedestals (placed by the server in workspace.KKEMap: Pedestal_shoe / _ball / _aura, with Tag_* price boards)
+-- DISPLAY PEDESTALS in front of the Shop: two pedestals (batch SH1: no boots; placed by the server in workspace.KKEMap: Pedestal_ball / _aura, with Tag_* price boards)
 -- each pedestal spins this player's own NEXT TIER item (if everything is owned, it shows the top tier). Since every player is on a different tier,
 -- the displayed items are built on the client. Meshes made in Blender (ItemKit); nothing built from parts.
 local Players = game:GetService("Players")
@@ -15,7 +15,6 @@ local ShopDisplay = {}
 
 local player = Players.LocalPlayer
 local KINDS = {
-	{ key = "shoe", list = Econ.Shoes, own = "OwnShoe", gems = false, lift = 0.25, scale = 1.25 },
 	{ key = "ball", list = Econ.Balls, own = "OwnBall", gems = false, lift = 1.05, scale = 1 },
 	{ key = "aura", list = Econ.Auras, own = "OwnAura", gems = true, lift = 0.15, scale = 0.42 },
 }
@@ -41,7 +40,7 @@ local function refresh(map: Instance, folder: Folder)
 			end
 		end
 		local tier = math.min(attr(kind.own) + 1, #kind.list - 1)
-		local names = if kind.key == "shoe" then { ("Shoe_%d_R"):format(tier) } elseif kind.key == "ball" then { ("Ball_%d"):format(tier) } else ItemKit.group("aura_" .. tier)
+		local names = if kind.key == "ball" then { ("Ball_%d"):format(tier) } else ItemKit.group("aura_" .. tier)
 		local entry: Shown = { parts = {}, top = CFrame.new(pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2, 0)), scale = kind.scale, lift = kind.lift }
 		for _, name in ipairs(names) do
 			table.insert(entry.parts, { part = ItemKit.clone(name, folder, kind.scale), name = name })
@@ -69,7 +68,7 @@ function ShopDisplay.init()
 		local function update()
 			refresh(map :: Instance, folder)
 		end
-		for _, name in ipairs({ "OwnShoe", "OwnBall", "OwnAura", "Belt" }) do
+		for _, name in ipairs({ "OwnBall", "OwnAura", "Belt" }) do
 			player:GetAttributeChangedSignal(name):Connect(update)
 		end
 		update()

@@ -50,7 +50,7 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 		local function int(v: any, lo: number, hi: number): number
 			return math.clamp(math.floor(tonumber(v) or lo), lo, hi)
 		end
-		local msg = "commands: /kk cash n (adds) · gems n (sets) · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
+		local msg = "commands: /kk cash n (adds) · gems n (sets) · lv power|roll|luck|train n · ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
 		if cmd == "cash" then
 			local n = math.clamp(tonumber(a) or 0, 0, 1e30)
 			Profile.addCash(player, math.floor(n))
@@ -70,7 +70,7 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 				k.L[Profile.LKey[key]] = n
 				msg = ("%s = level %d"):format(Econ.Upgrades[key].label, n)
 			end
-		elseif cmd == "shoe" or cmd == "ball" or cmd == "aura" then
+		elseif cmd == "ball" or cmd == "aura" then
 			local n = int(a, 0, 6)
 			local own = "own" .. string.upper(string.sub(cmd, 1, 1)) .. string.sub(cmd, 2)
 			k[cmd] = n

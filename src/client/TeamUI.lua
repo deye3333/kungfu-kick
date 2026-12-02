@@ -65,7 +65,7 @@ local function incomeOf(c: CardInfo): number
 	return c.income * Econ.Upgrades.Train.step ^ upLevel("Train")
 end
 
--- S of the current World (upgrade, Boots and Ball prices are multiplied by S)
+-- S of the current World (upgrade and Ball prices are multiplied by S)
 local function worldS(): number
 	local belt = localPlayer:GetAttribute("Belt")
 	return Econ.S((if typeof(belt) == "number" then belt else 0) + 1)
@@ -379,8 +379,8 @@ local function valueText(key: string, level: number, withLabel: boolean): string
 	if key == "Luck" then
 		return "+" .. UIStyle.num(u.step * level)
 	elseif key == "Power" then
-		local shoe = localPlayer:GetAttribute("Shoe")
-		return (if withLabel then "Power " else "") .. UIStyle.num(Econ.power(level, if typeof(shoe) == "number" then shoe else 0) * worldS())
+		local ball = localPlayer:GetAttribute("Ball") -- batch SH1: the equipped ball carries the Kick Power multiplier
+		return (if withLabel then "Power " else "") .. UIStyle.num(Econ.power(level, if typeof(ball) == "number" then ball else 0) * worldS())
 	end
 	return "x" .. UIStyle.num(u.step ^ level)
 end
@@ -399,7 +399,7 @@ local function askCoach()
 			text = "You've reached The Wall at Mark 20. Head to the Belt Up Shrine!"
 			suggest = "Train"
 		elseif info.need == nil then
-			text = ("Mark %d is still far off. Buy better Boots at the Shop, then come back."):format(info.wall)
+			text = ("Mark %d is still far off. Buy a better Ball at the Shop, then come back."):format(info.wall)
 		elseif info.need == 0 then
 			text = ("One Perfect kick is enough to pass Mark %d. Go kick!"):format(info.wall)
 			suggest = "Luck"
@@ -511,7 +511,7 @@ local function buildShop()
 		shopCards[key] = { face = row, level = level, now = now, next = nextL, buyHolder = buyHolder, buyFace = buyFace, buyLabel = buyLabel, maxFace = maxFace, maxLabel = maxLabel, badge = badgeHolder }
 		localPlayer:GetAttributeChangedSignal("Up_" .. key):Connect(refreshShop)
 	end
-	localPlayer:GetAttributeChangedSignal("Shoe"):Connect(refreshShop)
+	localPlayer:GetAttributeChangedSignal("Ball"):Connect(refreshShop)
 end
 
 ---------------------------------------------------------------- Team (per DoiHinh.dc.html): income formula + 4-4-2 pitch | 4 x 4 bench + selected card + buttons

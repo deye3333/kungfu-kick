@@ -156,7 +156,7 @@ function DataTest.run(): { { name: string, pass: boolean, detail: string } }
 		need(d.v == ProfileSchema.Version and d.cash == Econ.SellSeconds * 5 and d.gems == 0 and d.martial == 1e6, "money (incl. auto-sold unknown card) / Gems / Martial Points")
 		need(d.belt == #Econ.Belts - 1 and d.best == Econ.WallCount, "belt / farthest mark")
 		need(d.L.pw == 5000 and d.L.roll == Econ.Upgrades.Roll.max and d.L.lk == 0 and d.L.hl == 2, "upgrade levels")
-		need(d.shoe == 0 and d.ownShoe == 0 and d.ball == 1 and d.ownBall == 1 and d.aura == 0, "boots / ball / Chi")
+		need(d.shoe == nil and d.ownShoe == nil and d.ball == 1 and d.ownBall == 1 and d.aura == 0, "ball / Chi / dropped boots fields (v6)")
 		need(d.chi == Econ.ChiFull and d.bossDead == nil and d.hpRem == nil and d.hits == nil, "Chi / dropped wall-break fields (v4)")
 		need(field == 4, ("on pitch %d (need 4)"):format(field))
 		need(#d.team.cards == 4 + Econ.BenchSize, ("players %d (need %d)"):format(#d.team.cards, 4 + Econ.BenchSize))
@@ -397,6 +397,37 @@ function DataTest.run(): { { name: string, pass: boolean, detail: string } }
 		local ok = best(cap) == cap and best(cap + 1) == cap and best(-3) == 0 and best(0 / 0) == 0 and best(math.huge) == cap
 		local okFar = back.best == math.min(45, cap) and back.bestM == 5.5e6
 		return ok and okFar, ("cap %d: %d kept, %d became %d, -3 became %d, NaN became %d, infinity became %d; best 45 / 5.5e6 studs saved and loaded as %d / %g"):format(cap, best(cap), cap + 1, best(cap + 1), best(-3), best(0 / 0), best(math.huge), back.best, back.bestM)
+	end)
+	case("boots folded into the ball (batch SH1, v5 to v6): tiers, broken values, twice the same, money and players untouched", function()
+		local function old(shoe: any, ball: any): { [string]: any }
+			return { v = 5, cash = 12345, gems = 77, best = 9, shoe = shoe, ownShoe = shoe, ball = ball, ownBall = ball,
+				team = { unlocked = 3, nextId = 2, cards = { { id = 1, pid = Econ.PlayerIdOf[Econ.Players[1][1]], variant = 0, income = 5, broke = 0 } }, slots = { ["1"] = 1 } } }
+		end
+		local function go(shoe: any, ball: any): number
+			local d = ProfileSchema.sanitize(old(shoe, ball))
+			return if d.ball == d.ownBall and d.shoe == nil and d.ownShoe == nil and d.v == ProfileSchema.Version then d.ownBall else -1
+		end
+		local a, b, c, e = go(3, 1), go(0, 4), go(6, 6), go(2, 2)
+		local none = ProfileSchema.sanitize({ v = 5, ball = 2, ownBall = 3 })
+		local junk = { go(99, 2), go(-1, 2), go("5", 2), go(0 / 0, 2), go(2.5, 2) }
+		local okJunk = true
+		for _, v in ipairs(junk) do
+			okJunk = okJunk and v == 2
+		end
+		local once = ProfileSchema.sanitize(old(4, 2))
+		local twice = ProfileSchema.sanitize(ProfileSchema.sanitize(old(4, 2)))
+		local p = { kick = KickSim.newState(1) }
+		local cash = ProfileSchema.apply(p, once, clock.t)
+		local back = ProfileSchema.toSaved(p, cash, clock.t)
+		local fresh = ProfileSchema.default()
+		local okKeep = once.cash == 12345 and once.gems == 77 and once.best == 9 and #once.team.cards == 1 and once.team.slots["1"] == 1
+		local okTwice = twice.ball == once.ball and twice.ownBall == once.ownBall and twice.cash == once.cash and twice.v == once.v
+		local okBack = back.ball == 4 and back.ownBall == 4 and back.shoe == nil and back.ownShoe == nil and back.cash == 12345 and p.ownShoe == nil and p.kick.shoe == nil
+		local okLower = ProfileSchema.sanitize({ v = 6, ball = 1, ownBall = 5 }).ball == 1 -- a v6 profile keeps a lower ball it chose to carry
+		local okRange = ProfileSchema.sanitize({ v = 6, ball = 9, ownBall = 9 }).ownBall == 0 and ProfileSchema.sanitize({ v = 6, ball = -2, ownBall = 0 / 0 }).ball == 0
+		local ok = a == 3 and b == 4 and c == 6 and e == 2 and none.ownBall == 3 and none.ball == 3 and okJunk and okKeep and okTwice and okBack and okLower and okRange and fresh.shoe == nil and fresh.ownShoe == nil
+		return ok, ("(boots 3, ball 1) = %d; (0, 4) = %d; (6, 6) = %d; (2, 2) = %d; no boots field keeps ball %d; boots 99, -1, text, NaN, 2.5 count as 0: %s; twice the same: %s; Cash, Gems, best, players kept: %s; saved again without boots: %s"):format(
+			a, b, c, e, none.ownBall, tostring(okJunk), tostring(okTwice), tostring(okKeep), tostring(okBack))
 	end)
 	case("uiScale: default on an old profile, clamp low and high, NaN, string, table, save and load round trip", function()
 		local Settings = require(script.Parent.Settings)

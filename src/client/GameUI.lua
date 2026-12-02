@@ -263,8 +263,8 @@ end
 
 local function shopAffordable(): boolean
 	local cash, S = cashNow(), worldS()
-	local shoe, ball, aura = Econ.Shoes[attr("OwnShoe") + 2], Econ.Balls[attr("OwnBall") + 2], Econ.Auras[attr("OwnAura") + 2]
-	return (shoe ~= nil and cash >= shoe.price * S) or (ball ~= nil and cash >= ball.price * S) or (aura ~= nil and attr("Gems") >= aura.price)
+	local ball, aura = Econ.Balls[attr("OwnBall") + 2], Econ.Auras[attr("OwnAura") + 2]
+	return (ball ~= nil and cash >= ball.price * S) or (aura ~= nil and attr("Gems") >= aura.price)
 end
 
 -- colours of the 20 progress pips: passed green, milestone gold (not passed: dark gold), mark in progress orange, first-time pass white (result card)
@@ -581,12 +581,10 @@ local function buildHud()
 		end
 	end)
 end
----------------------------------------------------------------- Shop (per Shop.dc.html): 3 tabs, 7-tier ladder with 4 states, detail box for the selected item
+---------------------------------------------------------------- Shop (per Shop.dc.html; batch SH1: boots are gone): 2 tabs, 7-tier ladder with 4 states, detail box for the selected item
 local T = TeamUI.T
 local TABS = {
-	{ key = "shoe", title = "BOOTS · Kick Power", short = "Boots", list = Econ.Shoes, own = "OwnShoe", use = "Shoe", multName = "Boots mult", stat = "Kick Power", gems = false, lost = "Boots are lost on Belt Up.",
-		desc = { "black cloth, white sole", "woven bamboo, hemp laces", "brown leather, bronze toe", "grey iron armour, rivets", "tiger stripes, ivory claws", "dragon scales, gold horns", "golden feathers, heel wings" } },
-	{ key = "ball", title = "BALL · Cash per kick", short = "Ball", list = Econ.Balls, own = "OwnBall", use = "Ball", multName = "Ball mult", stat = "Cash / kick", gems = false, lost = "Ball is lost on Belt Up.",
+	{ key = "ball", title = "BALL · Power & Cash", short = "Ball", list = Econ.Balls, own = "OwnBall", use = "Ball", multName = "Ball mult", stat = "Cash / kick", gems = false, lost = "Ball is lost on Belt Up.",
 		desc = { "hand-stitched brown leather", "six-ring woven rattan", "cast bronze, raised bands", "faceted jade, gold rings", "black coal, fire cracks", "storm cloud, lightning", "meteorite, crystals" } },
 	{ key = "aura", title = "CHI · Luck", short = "Chi", list = Econ.Auras, own = "OwnAura", use = "Aura", multName = "Chi mult", stat = "Luck", gems = true, lost = "Chi is kept on Belt Up.",
 		desc = { "no Chi yet", "wind ribbons swirling round the feet", "ring of fire round the body", "lightning round the body", "tiger head behind the back", "dragon coiled round the body", "halo and golden lotus" } },
@@ -609,11 +607,9 @@ local function priceText(info: any, tier: number): string
 	return if info.gems then "{gem} " .. UIStyle.num(priceOf(info, tier)) else UIStyle.money(priceOf(info, tier))
 end
 
--- mesh names of an item (boots: the right boot; ball; Chi: every mesh of that Chi tier, none for tier 0)
+-- mesh names of an item (ball; Chi: every mesh of that Chi tier, none for tier 0)
 local function itemMeshes(key: string, tier: number): { string }
-	if key == "shoe" then
-		return { ("Shoe_%d_R"):format(tier) }
-	elseif key == "ball" then
+	if key == "ball" then
 		return { ("Ball_%d"):format(tier) }
 	elseif tier >= 1 then
 		return ItemKit.group("aura_" .. tier)
@@ -674,7 +670,7 @@ local function refreshStore()
 		local buyable = tier == own + 1 and have >= priceOf(info, tier)
 		card.tier = tier
 		card.name.Text = item.name
-		card.mult.Text = ("x%.2f %s"):format(item.mult, info.stat)
+		card.mult.Text = if info.key == "ball" then ("Power x%.2f · Cash x%.2f"):format(item.power, item.mult) else ("x%.2f %s"):format(item.mult, info.stat)
 		card.strip.Text = ("Tier %d"):format(i)
 		fillViewport(card, info.key, tier)
 		local text, color, textColor
@@ -697,8 +693,9 @@ local function refreshStore()
 	local other = TABS[if tab == 2 then 1 else 2]
 	local nextTier = attr(other.own) + 1
 	if other.list[nextTier + 1] then
-		local need = priceOf(other, nextTier) - cashNow()
-		storeHint.Text = ("Next %s: %s %s%s"):format(other.short, other.list[nextTier + 1].name, priceText(other, nextTier), if need > 0 then ", need " .. UIStyle.money(need) .. " more" else ", can afford")
+		local need = priceOf(other, nextTier) - (if other.gems then attr("Gems") else cashNow())
+		local price = if other.gems then UIStyle.num(priceOf(other, nextTier)) .. " Gems" else UIStyle.money(priceOf(other, nextTier))
+		storeHint.Text = ("Next %s: %s %s%s"):format(other.short, other.list[nextTier + 1].name, price, if need > 0 then ", need " .. (if other.gems then UIStyle.num(need) else UIStyle.money(need)) .. " more" else ", can afford")
 	else
 		storeHint.Text = other.short .. ": top tier owned"
 	end
@@ -708,7 +705,7 @@ local function buildStore()
 	local face = TeamUI.makePanel("store", "SHOP", Vector2.new(1040, 600), "both")
 	local x = 26
 	for i, info in ipairs(TABS) do
-		local w = if i == 1 then 220 elseif i == 2 then 250 else 220
+		local w = if info.key == "ball" then 250 else 220
 		local _, f, l = UIStyle.button(face, info.title, 20, { size = UDim2.fromOffset(w, 48), pos = UDim2.fromOffset(x, 50), color = C.panel2, radius = 16, stroke = 5, shadow = 4 }, function()
 			tab = i
 			storeScroll.CanvasPosition = Vector2.zero
@@ -759,7 +756,7 @@ local function buildStore()
 				local ok, msg = shopAction:InvokeServer(TABS[tab].key, entry.tier)
 				if ok then
 					UIMotion.flash(card, C.white, C.panel2)
-					SFX.play("equip") -- buy or switch boots, ball, Chi
+					SFX.play("equip") -- buy or switch ball, Chi
 				else
 					UIMotion.shake(entry.buttonHolder)
 					if typeof(msg) == "string" and msg:find("Not enough") then
@@ -852,7 +849,7 @@ local function refreshTemple()
 			{ "Cash " .. UIStyle.money(L.cash) },
 			{ ("Kick Power Lv %d, Technique Lv %d"):format(L.pw, L.roll) },
 			{ ("Luck Lv %d, Training Lv %d"):format(L.lk, L.hl) },
-			{ ("%s, %s"):format(L.shoe, L.ball) },
+			{ L.ball },
 			{ ("Progress %d/20 marks"):format(L.best) },
 			{ "Timing Streak and Chi" },
 		})
@@ -1446,7 +1443,7 @@ function GameUI.init(playerGui: Instance, remotes: Instance)
 	buildStore()
 	buildTemple()
 
-	for _, name in ipairs({ "Gems", "Belt", "Streak", "Chi", "CanRebirth", "Martial", "Best", "BestM", "NextLeft", "BookSeen", "BenchCount", "Shoe", "Ball", "Aura", "OwnShoe", "OwnBall", "OwnAura", "Up_Power", "Up_Roll", "Up_Luck", "Up_Train" }) do
+	for _, name in ipairs({ "Gems", "Belt", "Streak", "Chi", "CanRebirth", "Martial", "Best", "BestM", "NextLeft", "BookSeen", "BenchCount", "Ball", "Aura", "OwnBall", "OwnAura", "Up_Power", "Up_Roll", "Up_Luck", "Up_Train" }) do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			refreshHud()
 			refreshStore()

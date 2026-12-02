@@ -452,7 +452,7 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 	if recruit then
 		recruit.odds, recruit.broke = odds, res.broke
 	end
-	return { tier = tier, mult = mult, ri = ri, outcome = res, recruit = recruit, gems = gems, w = p.kick.w, odds = odds, power = Econ.power(p.kick.L.pw, p.kick.shoe) }
+	return { tier = tier, mult = mult, ri = ri, outcome = res, recruit = recruit, gems = gems, w = p.kick.w, odds = odds, power = Econ.power(p.kick.L.pw, p.kick.ball) }
 end
 
 -- The client reports the replay is done: the server settles the kick (pays the reward computed at release). A report that comes too early is ignored, waiting for lockUntil.

@@ -65,7 +65,7 @@ end
 
 -- Brand-new state of one player in world w (the part resolveKick reads and writes)
 function KickSim.newState(w: number?)
-	return { w = w or 1, L = { pw = 0, roll = 0, lk = 0 }, shoe = 0, ball = 0, aura = 0, best = 0, streak = 0, chi = 0 }
+	return { w = w or 1, L = { pw = 0, roll = 0, lk = 0 }, ball = 0, aura = 0, best = 0, streak = 0, chi = 0 }
 end
 
 -- CORE OF ONE KICK, RULE V3 (batch V): kick for distance, one unbreakable wall at mark 20.
@@ -82,7 +82,7 @@ function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: nu
 	if special then
 		st.chi = 0
 	end
-	local Pw = Econ.power(st.L.pw, st.shoe)
+	local Pw = Econ.power(st.L.pw, st.ball) -- batch SH1: the equipped ball gives both the Kick Power and the Cash multiplier
 	local roll = Econ.Upgrades.Roll.step ^ st.L.roll -- Bounce & Roll level
 	local secret = SecretShot.clean(secretTier)
 	local E = Pw * Econ.Rhythm[ri] * (if special then 2 else 1) * SecretShot.force(secret)
@@ -266,7 +266,7 @@ function KickSim.selftest()
 	do -- V5: a kick past The Wall is clamped, passes 20 marks, record bonus x5 at marks 10 and 20
 		local c = KickSim.newState(1)
 		c.L = { pw = 80, roll = 25, lk = 0 }
-		c.shoe = 6
+		c.ball = 6 -- batch SH1: was c.shoe = 6 (the ball now carries the Kick Power x4.5; its Cash x3.2 is not part of the values checked here)
 		local r = KickSim.resolveKick(c, 4)
 		local bad = {}
 		local sumR, sumFirst = 0, 0
@@ -299,6 +299,30 @@ function KickSim.selftest()
 			table.insert(bad, "world scale / roll")
 		end
 		add("V6", bad)
+	end
+	do -- B1 (batch SH1): the ball of tier k gives the Kick Power of the old boots k and the Cash of the old ball k, for the sum of both prices
+		local bad = {}
+		local oldBoots = { 1, 1.25, 1.6, 2.0, 2.6, 3.4, 4.5 }
+		local oldBall = { 1, 1.2, 1.45, 1.75, 2.1, 2.6, 3.2 }
+		local oldPrice = { 0, 500 + 1e3, 8e3 + 15e3, 120e3 + 200e3, 1.5e6 + 2.5e6, 20e6 + 30e6, 300e6 + 400e6 }
+		local base = KickSim.newState(1)
+		base.best = Econ.WallCount -- no first-time bonus in the comparison
+		local r0 = KickSim.resolveKick(base, 2, nil, nil, 500)
+		for k = 0, 6 do
+			local st = KickSim.newState(1)
+			st.ball = k
+			st.best = Econ.WallCount
+			local r = KickSim.resolveKick(st, 2)
+			local same = KickSim.newState(1) -- same distance as the tier 0 kick: the Cash must differ by the old ball multiplier only
+			same.ball = k
+			same.best = Econ.WallCount
+			local rs = KickSim.resolveKick(same, 2, nil, nil, 500)
+			local item = Econ.Balls[k + 1]
+			if #Econ.Balls ~= 7 or math.abs(r.E0 - 10 * oldBoots[k + 1] * Econ.Rhythm[2]) > 1e-6 or math.abs(rs.cash - r0.cash * oldBall[k + 1]) > math.max(r0.cash * 1e-9, 1) or item.price ~= oldPrice[k + 1] then
+				table.insert(bad, ("tier %d: E0 %.4g, cash x%.4g, price %s"):format(k, r.E0, rs.cash / r0.cash, tostring(item.price)))
+			end
+		end
+		add("B1", bad)
 	end
 	do -- T1: training numbers (batch W1)
 		local bad = {}

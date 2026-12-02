@@ -77,7 +77,7 @@ local function coachInfo(player: Player)
 	for extra = 0, 80 do
 		local copy = KickSim.newState(k.w)
 		copy.L = { pw = k.L.pw + extra, roll = k.L.roll, lk = k.L.lk }
-		copy.shoe, copy.ball, copy.aura, copy.best = k.shoe, k.ball, k.aura, k.best
+		copy.ball, copy.aura, copy.best = k.ball, k.aura, k.best
 		if KickSim.resolveKick(copy, 4).broke >= target then
 			return { wall = target, need = extra }
 		end

@@ -858,10 +858,10 @@ player:GetAttributeChangedSignal("CashPerSec"):Connect(function()
 end)
 -- Kick Power line at the bottom left: E of an OK kick at the current level
 local function showPower()
-	PowerBar.setPower(UIStyle.num(Econ.power(attrNum("Up_Power"), attrNum("Shoe")) * Econ.S(attrNum("Belt") + 1)))
+	PowerBar.setPower(UIStyle.num(Econ.power(attrNum("Up_Power"), attrNum("Ball")) * Econ.S(attrNum("Belt") + 1)))
 end
 showPower()
-for _, name in ipairs({ "Up_Power", "Shoe", "Belt" }) do
+for _, name in ipairs({ "Up_Power", "Ball", "Belt" }) do
 	player:GetAttributeChangedSignal(name):Connect(showPower)
 end
 -- KICK SPOTS (batch AD1): the kick pad has five rings. Stepping into a free ring asks the server for that spot; on success the character

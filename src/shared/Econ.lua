@@ -92,8 +92,8 @@ function Econ.recordBig(n: number): number
 	return Econ.RecordBig[n] or 1
 end
 -- Kick Power and the Coach's 3 upgrades
-function Econ.power(level: number, shoe: number): number
-	return 10 * 1.10 ^ level * Econ.Shoes[shoe + 1].mult
+function Econ.power(level: number, ball: number): number -- batch SH1: the Kick Power multiplier is the one of the equipped BALL
+	return 10 * 1.10 ^ level * Econ.Balls[ball + 1].power
 end
 Econ.Upgrades = {
 	Power = { label = "Kick Power", cost = 30, growth = 1.21, max = math.huge, step = 1.10, note = "Kick Power x1.10 per level" },
@@ -123,15 +123,14 @@ function Econ.upgradeCost(key: string, level: number): number -- base units
 end
 
 -- Shop: tiers count from 0
-Econ.Shoes = {
-	{ name = "Cloth Boots", mult = 1, price = 0 }, { name = "Bamboo Boots", mult = 1.25, price = 500 }, { name = "Leather Boots", mult = 1.6, price = 8e3 },
-	{ name = "Iron Boots", mult = 2.0, price = 120e3 }, { name = "Tiger Boots", mult = 2.6, price = 1.5e6 }, { name = "Dragon Boots", mult = 3.4, price = 20e6 },
-	{ name = "Phoenix Boots", mult = 4.5, price = 300e6 },
-}
+-- batch SH1 (the owner, 02/12: "buying the ball and the aura is enough"): there are no boots to buy any more. The ball of tier k carries the
+-- Kick Power multiplier the boots of tier k had (power), keeps its own Cash multiplier (mult) and costs what both cost together.
+--   before: boots x1 / 1.25 / 1.6 / 2.0 / 2.6 / 3.4 / 4.5 for 0 / 500 / 8e3 / 120e3 / 1.5e6 / 20e6 / 300e6
+--           balls x1 / 1.2 / 1.45 / 1.75 / 2.1 / 2.6 / 3.2 for 0 / 1e3 / 15e3 / 200e3 / 2.5e6 / 30e6 / 400e6
 Econ.Balls = {
-	{ name = "Leather Ball", mult = 1, price = 0 }, { name = "Cloud Ball", mult = 1.2, price = 1e3 }, { name = "Bronze Ball", mult = 1.45, price = 15e3 },
-	{ name = "Jade Ball", mult = 1.75, price = 200e3 }, { name = "Fire Ball", mult = 2.1, price = 2.5e6 }, { name = "Thunder Ball", mult = 2.6, price = 30e6 },
-	{ name = "Meteor Ball", mult = 3.2, price = 400e6 },
+	{ name = "Leather Ball", power = 1, mult = 1, price = 0 }, { name = "Cloud Ball", power = 1.25, mult = 1.2, price = 1.5e3 }, { name = "Bronze Ball", power = 1.6, mult = 1.45, price = 23e3 },
+	{ name = "Jade Ball", power = 2.0, mult = 1.75, price = 320e3 }, { name = "Fire Ball", power = 2.6, mult = 2.1, price = 4e6 }, { name = "Thunder Ball", power = 3.4, mult = 2.6, price = 50e6 },
+	{ name = "Meteor Ball", power = 4.5, mult = 3.2, price = 700e6 },
 }
 Econ.Auras = { -- priced in Gems, kept forever; tier 0 = none yet
 	{ name = "None", mult = 1, price = 0 }, { name = "Wind Chi", mult = 1.15, price = 30 }, { name = "Fire Chi", mult = 1.3, price = 120 },

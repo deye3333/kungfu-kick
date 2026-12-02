@@ -1,5 +1,6 @@
 --!strict
--- BOOTS & BALL SHOP: Boots (Cash, Kick Power multiplier), Ball (Cash, Cash-per-kick multiplier), Aura (Gems, Luck multiplier, kept forever).
+-- BALL & CHI SHOP (batch SH1: no boots any more): Ball (Cash; Kick Power and Cash-per-kick multipliers), Aura (Gems, Luck multiplier, kept forever).
+-- A request for boots or any unknown kind is refused quietly (nothing changes) and still counts for the rate limit.
 -- Tiers are bought in order; a newly bought tier is equipped automatically. Owned tiers can be swapped freely.
 -- The server checks distance to the shop, checks data types, and rate-limits. Cash prices are multiplied by the current world's S.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,29 +12,29 @@ local Profile = require(script.Parent.Profile)
 local Shop = {}
 
 local KINDS = {
-	shoe = { list = Econ.Shoes, own = "ownShoe", use = "shoe", gems = false },
 	ball = { list = Econ.Balls, own = "ownBall", use = "ball", gems = false },
 	aura = { list = Econ.Auras, own = "ownAura", use = "aura", gems = true },
 }
 local lastAction: { [Player]: number } = {}
 
--- kind: "shoe" | "ball" | "aura"; tier: 0..6. Owned tier: equip it. Next tier: buy then equip.
+-- kind: "ball" | "aura"; tier: 0..6. Owned tier: equip it. Next tier: buy then equip.
 local function act(player: Player, kind: any, tier: any): (boolean, string)
 	local p = Profile.get(player)
 	local info = if typeof(kind) == "string" then KINDS[kind] else nil
 	if not p then
 		return false, "" -- profile not loaded yet: refuse quietly
 	end
-	if not info or typeof(tier) ~= "number" or tier ~= math.floor(tier) or tier < 0 or tier > #info.list - 1 then
+	local now = os.clock()
+	local tooFast = now - (lastAction[player] or 0) < 0.2
+	lastAction[player] = now -- every request counts, valid or not
+	if not info or typeof(tier) ~= "number" or tier ~= tier or tier ~= math.floor(tier) or tier < 0 or tier > #info.list - 1 then
 		return false, "Invalid."
 	end
-	local now = os.clock()
-	if now - (lastAction[player] or 0) < 0.2 then
+	if tooFast then
 		return false, "Too fast."
 	end
-	lastAction[player] = now
 	if not Profile.near(player, "shop") then
-		return false, "Go to the Boots & Ball Shop."
+		return false, "Go to the Ball Shop."
 	end
 	local item = info.list[tier + 1]
 	if tier <= p[info.own] then

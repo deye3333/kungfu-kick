@@ -17,8 +17,7 @@ function ItemModels.shoes(player: Player)
 	if not char then
 		return
 	end
-	local tier = player:GetAttribute("Shoe")
-	tier = if typeof(tier) == "number" then math.clamp(math.floor(tier), 0, 6) else 0
+	local tier = 0 -- batch SH1: boots are no longer bought; everyone wears the tier 0 pair (the six other pairs stay in the asset pack)
 	for _, side in ipairs(SIDES) do
 		local foot = char:FindFirstChild(side.foot)
 		if foot and foot:IsA("BasePart") then
@@ -48,9 +47,6 @@ function ItemModels.init()
 			char:WaitForChild("RightFoot", 10)
 			char:WaitForChild("LeftFoot", 10)
 			task.wait(0.2) -- wait for the avatar to finish sizing
-			ItemModels.shoes(player)
-		end)
-		Conns.on(player, player:GetAttributeChangedSignal("Shoe"), function()
 			ItemModels.shoes(player)
 		end)
 		if player.Character then

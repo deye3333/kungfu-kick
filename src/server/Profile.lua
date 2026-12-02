@@ -25,9 +25,8 @@ function Profile.create(player: Player)
 		gems = 0,
 		belt = 0, -- 0 White .. 7 Black; world w = belt + 1
 		martial = 0, -- Martial Points (nowhere to spend yet)
-		kick = kick, -- the part KickSim.resolveKick reads / writes: w, L, shoe, ball, aura, best, streak, chi
-		ownShoe = 0, -- highest tier bought
-		ownBall = 0,
+		kick = kick, -- the part KickSim.resolveKick reads / writes: w, L, ball, aura, best, streak, chi
+		ownBall = 0, -- highest tier bought
 		ownAura = 0,
 		team = { cards = {}, slots = {}, unlocked = Econ.FreeSlots, nextId = 1 },
 		book = {}, -- Collection: [player name] = { [variant 0/1/2] = true }
@@ -117,10 +116,8 @@ function Profile.push(player: Player)
 	for key, short in pairs(Profile.LKey) do
 		player:SetAttribute("Up_" .. key, k.L[short])
 	end
-	player:SetAttribute("Shoe", k.shoe)
 	player:SetAttribute("Ball", k.ball)
 	player:SetAttribute("Aura", k.aura)
-	player:SetAttribute("OwnShoe", p.ownShoe)
 	player:SetAttribute("OwnBall", p.ownBall)
 	player:SetAttribute("OwnAura", p.ownAura)
 	player:SetAttribute("Gems", p.gems)

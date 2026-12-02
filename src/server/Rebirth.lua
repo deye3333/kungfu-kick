@@ -1,6 +1,6 @@
 --!strict
 -- BELT UP (rebirth) at the Belt Up Shrine. Condition: reached The Wall (Mark 20) of the current world and standing at the Shrine.
--- Lose: Cash, the 4 Coach upgrade levels, boots, ball, mark progress, streak, Chi.
+-- Lose: Cash, the 4 Coach upgrade levels, ball, mark progress, streak, Chi.
 -- Keep: players and their income, Collection, slot count, aura, Gems, belt.
 -- Gain: belt +1, a new world (S x100, marks x1.3 tougher, +25% Cash, +0.5 base Luck), Gems +50 x new belt number, Martial Points +3.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,8 +24,8 @@ function Rebirth.apply(player: Player, belt: number)
 	p.belt = belt
 	k.w = belt + 1
 	k.L.pw, k.L.roll, k.L.lk, k.L.hl = 0, 0, 0, 0
-	k.shoe, k.ball = 0, 0
-	p.ownShoe, p.ownBall = 0, 0
+	k.ball = 0
+	p.ownBall = 0
 	p.trainXp, p.gymTier = 0, 1 -- Belt Up resets training together with the Kick Power level
 	k.best, k.streak, k.chi = 0, 0, 0
 	p.runStart, p.runCash = os.time(), 0
@@ -108,7 +108,7 @@ local function info(player: Player)
 		can = k.best >= Econ.WallCount and not last and not Econ.Endless, -- endless lane: needs a new condition
 		runMinutes = math.floor((os.time() - p.runStart) / 60),
 		runCash = p.runCash,
-		lose = { cash = if cash then cash.Value else 0, pw = k.L.pw, roll = k.L.roll, lk = k.L.lk, hl = k.L.hl, shoe = Econ.Shoes[k.shoe + 1].name, ball = Econ.Balls[k.ball + 1].name, best = k.best },
+		lose = { cash = if cash then cash.Value else 0, pw = k.L.pw, roll = k.L.roll, lk = k.L.lk, hl = k.L.hl, ball = Econ.Balls[k.ball + 1].name, best = k.best },
 		keep = { players = cards, slots = p.team.unlocked, onField = onField, teamBase = base, teamNow = base * train, train = train, book = seen, aura = Econ.Auras[k.aura + 1].name, gems = p.gems, martial = p.martial },
 		gain = { belt = p.belt + 1, gems = Econ.GemsPerBelt * (p.belt + 1), martial = Econ.MartialPointsPerBelt, world = p.belt + 2 },
 	}
