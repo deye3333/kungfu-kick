@@ -973,7 +973,7 @@ do
 				VfxKit.ring(Vector3.new(p.X, MapKit.GroundY + 0.5, p.Z), Vector3.yAxis, 1.1, 2.7, 0.42, PowerBar.chargeColor, 0.12, 14)
 			end
 			leaveShape(Features.LeaveSmall and busy and ballFlying, not leaveHolder.Visible)
-			leaveHolder.Visible = on and (not busy or leavable)
+			leaveHolder.Visible = on and (not busy or leavable) and not (Features.NoBounce and ballFlying) -- batch NB2: no LEAVE while the ball flies and during the hold (it covered the pit)
 			-- camera safety net (batch AD3): outside a kick the field of view must be the default; off for more than a second -> put back.
 			-- Leaving a spot, dying or respawning also ends here (the spot attribute goes away).
 			local ownView = busy or kickPlaying or player:GetAttribute("Training") == true -- batch AE1: the training view has its own field of view

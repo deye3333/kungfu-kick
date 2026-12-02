@@ -37,6 +37,7 @@ local NEON, PLASTIC = Enum.Material.Neon, Enum.Material.SmoothPlastic
 local LANE = { Color3.fromHex("72DD56"), Color3.fromHex("65CE4A") }
 local EARTH = { Color3.fromHex("A0603A"), Color3.fromHex("8E5230") }
 local PIT = Color3.fromHex("4A2C1C")
+local PIT_DEEP = Color3.fromHex("1E120C") -- batch NB2: the bottom of the pit, right under the ball
 local DUST = Color3.fromHex("FFF8EA")
 local WHITE = Color3.new(1, 1, 1)
 -- CARRY: the chase camera passes the landing spot in about 0.1 s, so dust, chips and thrown bricks keep a share of the ball's speed and fly
@@ -133,13 +134,17 @@ local function ringOfDust(n: number, x: number, floor: number, z: number, reach:
 end
 
 local fx, fz = 0, 1 -- flat direction of the ball
-local function cracks(n: number, x: number, floor: number, z: number, len: number, wide: number, high: number, glow: number, color: Color3)
+local function cracks(n: number, x: number, floor: number, z: number, len: number, wide: number, high: number, glow: number, color: Color3, gap: number?)
 	local turn = rnd(0, 6)
 	for i = 1, n do
 		local a = turn + (i + rnd(-0.25, 0.25)) / n * math.pi * 2
+		-- batch NB2 (gap given): the cracks start outside the ball and none runs towards the camera, so the ball is never covered
+		if gap and -(math.cos(a) * fx + math.sin(a) * fz) > 0.55 then
+			continue
+		end
 		local l = len * rnd(0.75, 1.1) * (1 + 0.6 * math.max(math.cos(a) * fx + math.sin(a) * fz, 0)) -- longer ahead of the ball
 		local it = grow("Crack", x, floor + 0.08, z, Vector3.new(wide, high, 0.3), Vector3.new(wide, high, l), 0.12, 0, math.max(glow - 0.45, 0.1), glow, color, NEON)
-		it.ox, it.oz, it.r0 = math.cos(a), math.sin(a), 0.5
+		it.ox, it.oz, it.r0 = math.cos(a), math.sin(a), gap or 0.5
 		it.rot = CFrame.lookAt(Vector3.zero, Vector3.new(-it.ox, 0, -it.oz)) -- the ridge runs along the mesh +Z, wide end first
 	end
 end
@@ -201,6 +206,8 @@ local function trench(x: number, floor: number, z: number, wide: number, len: nu
 	local it = grow("Dirt", x, floor + 0.012, z, Vector3.new(wide * 0.6, 0.1, wide * 0.6), Vector3.new(wide, 0.1, math.max(len, wide)), 0.07, 0, life - 0.6, life, PIT, PLASTIC)
 	it.ox, it.oz, it.r0 = -fx, -fz, -wide * 0.5
 	it.rot = CFrame.lookAt(Vector3.zero, Vector3.new(fx, 0, fz))
+	-- batch NB2: the dark bottom of the pit, centred under the ball, so the ball stands out against it
+	grow("Dirt", x, floor + 0.02, z, Vector3.new(wide * 0.5, 0.1, wide * 0.5), Vector3.new(wide * 0.82, 0.1, wide * 0.82), 0.05, 0, life - 0.6, life, PIT_DEEP, PLASTIC)
 end
 
 -- a ring of floor bricks that jump up, tilt and settle; the part of the ring BEHIND the ball (towards the camera) stays shut
@@ -231,7 +238,7 @@ local function land(level: number, x: number, floor: number, z: number, dir: Vec
 	grow("Ring", x, floor + 0.05, z, Vector3.new(2, 0.1, 2), Vector3.new(5 + 4 * level, 0.1, 5 + 4 * level), 0.3, 0.3, 0.12, 0.38, if level >= 3 then glow else dustTone, if level >= 3 then NEON else PLASTIC)
 	if level >= 2 then
 		fan(4 + 6 * level, x, floor, z, 7 + 2.5 * level, 0.8 + 0.15 * level, mixed)
-		cracks(if level >= 5 then 12 elseif level >= 3 then 8 else 4, x, floor, z, 1.5 + 1.3 * level, 0.4 + 0.12 * level, 0.2 + 0.07 * level, 0.6 + 0.3 * level, glow)
+		cracks(if level >= 5 then 12 elseif level >= 3 then 8 else 4, x, floor, z, 1.5 + 1.3 * level, 0.4 + 0.12 * level, 0.2 + 0.07 * level, 0.6 + 0.3 * level, glow, 2.1)
 	end
 	if level == 2 then
 		crackRing("Brick1", 8, x, floor, z, 2.5, 1.6, 0.25, 0, 1.6, lane, 0.5)
@@ -240,14 +247,18 @@ local function land(level: number, x: number, floor: number, z: number, dir: Vec
 		crackRing("Brick2", 10, x, floor, z, 4.5, 2.2, 0.4, 0, stay, lane, 0.35)
 		if level >= 4 then
 			crackRing("Brick2", 14, x, floor, z, 9, 3, 0.55, 0.05, stay, mixed, 0.5)
-			grow("Dome", x, floor, z, Vector3.new(4, 2, 4), Vector3.new(26 * k, 13 * k, 26 * k), 0.4, 0.88, 0.1, 0.48, glow, NEON)
+			-- batch NB2: the dome is only a thin shell that is gone in 0.25 s; the light of the landing is a bright ring that runs out
+			-- over the floor (the ball is never covered)
+			grow("Dome", x, floor, z, Vector3.new(10, 5, 10), Vector3.new(30 * k, 15 * k, 30 * k), 0.22, 0.95, 0.04, 0.25, glow, NEON)
+			grow("Ring", x, floor + 0.08, z, Vector3.new(4, 0.25, 4), Vector3.new(34 * k, 0.25, 34 * k), 0.25, 0.1, 0.08, 0.3, glow, NEON)
 			-- the tall dust only on the strong landings, and only after the ball has been seen flat in its pit
 			local col = grow("Column", x, floor, z, Vector3.new(3, 0.5, 3), Vector3.new(6, 9 * k, 6), 0.5, 0.6, 0.15, 0.7, dustTone, PLASTIC)
 			col.delay = 0.14
 		end
 		if level >= 5 then
 			crackRing("Brick2", 18, x, floor, z, 14, 3.6, 0.6, 0.1, stay, lane, 0.6)
-			local beam = grow("Column", x, floor, z, Vector3.new(6, 60, 6), Vector3.new(0.6, 60, 0.6), 0.9, 0.2, 0.5, 1, glow, NEON) -- energy column
+			-- energy column; batch NB2: it stands 7 studs AHEAD of the ball (it used to stand on the ball and hide it)
+			local beam = grow("Column", x + dir.X * 7, floor, z + dir.Z * 7, Vector3.new(4, 60, 4), Vector3.new(0.5, 60, 0.5), 0.9, 0.2, 0.5, 1, glow, NEON)
 			beam.delay = 0.25
 			local side = Vector3.new(dir.Z, 0, -dir.X)
 			for i = 1, COUNT.Pillar do -- brick pillars rise one after another ahead of the ball, then topple
@@ -383,7 +394,7 @@ function ensureLoop()
 			return
 		end
 		local slow = workspace:GetAttribute("KKE_Slow")
-		local sdt = if typeof(slow) == "number" then dt * math.clamp(slow, 0.1, 1) else dt
+		local sdt = (if typeof(slow) == "number" then dt * math.clamp(slow, 0.1, 1) else dt) * BallSim.landRate -- batch NB2: slow motion of a strong landing
 		local t0 = os.clock()
 		-- rolling: a trail of small dust cubes behind the ball
 		if live.active and live.ground and live.speed > 14 and sdt > 0 then

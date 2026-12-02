@@ -54,5 +54,9 @@ Features.LeaveSmall = false
 -- batch NB1: the ball flies one arc and stands still where it lands (no bounces, no roll); the landing is the climax.
 -- off = the bounces and the roll of the version before (server and client read it through FlightModel)
 Features.NoBounce = true
+-- IMPACT FRAMES (batch NB2, needs NoBounce): a landing of impact level 4 or 5 gets one white frame, one dark frame with rays from the
+-- landing point and speed lines at the edge of the screen for 0.2 s (client/ImpactFrames). Never with reduced motion. false = no screen beat;
+-- the 3D part of the landing stays.
+Features.ImpactFrames = true
 
 return Features

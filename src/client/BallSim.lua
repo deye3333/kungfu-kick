@@ -22,6 +22,7 @@ local Tuning = require(script.Parent.Tuning)
 local ZoneData = require(KKE.ZoneData)
 local BallTrail = require(script.Parent.BallTrail)
 local BallTrail2 = require(script.Parent.BallTrail2)
+local ImpactFrames = require(script.Parent.ImpactFrames)
 local FlightModel = require(KKE.FlightModel)
 local Features = require(KKE.Features)
 local Stands = require(script.Parent.Stands)
@@ -44,6 +45,7 @@ local function ease(k: number, dt: number): number
 end
 
 local BallSim = {}
+BallSim.landRate = 1 -- batch NB2: picture seconds per real second of the landing pieces (0.35 in the slow motion of a strong landing)
 BallSim.pictureRate = 1 -- batch K: picture seconds per real second right now (below 1 in the slow motion off the foot)
 
 -- CONTACT SIGNAL (batch AF1): BallSim.Contact:Connect(function(info) ... end) -> { Disconnect }. Fired on the client, facts only:
@@ -149,7 +151,8 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 	-- batch AF4: with Features.FlightV2 and a result that carries the model's show time, the ball flies shared/FlightModel
 	local V2 = Features.FlightV2 and typeof(outcome.flight) == "table"
 	local trailUpdate, trailClear
-	local trail2: ((number, number, number, number, number, boolean, number) -> ())? = nil
+	local trail2: ((number, number, number, number, number, boolean, number, number?) -> ())? = nil
+	local trailVis = 1 -- batch NB2: the trail fades in the last 0.25 s before the landing
 	if V2 then
 		trailUpdate = function(_pos: Vector3, _speed: number, _airborne: boolean, _stage: number?, _spin: number?) end
 		trailClear = function() end -- the new trail keeps real lane coordinates: a move of the floating origin does not tear it
@@ -381,6 +384,9 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 			local fd, h, fu, w = FlightModel.at(fm, tf)
 			fh, fw, v = h, w, fu
 			arrive = tf >= fmT or fd >= leg.d1
+			if NB then
+				trailVis = math.clamp((fmT - tf) / 0.25, 0, 1)
+			end
 			if not arrive then
 				d = fd
 			end
@@ -450,6 +456,11 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				live.x, live.zr, live.speed, live.ground = x, z1, 0, false
 				nbLanded = true
 				lastLandS = 1
+				-- batch NB2: slow motion of the PICTURE at a strong landing (0.35 x for 0.18 s at level 3, 0.24 at 4, 0.30 at 5, real time).
+				-- Client only: the hold lasts the same real time as the server counts.
+				local slowT = if lvl >= 3 and not UIMotion.reduced then 0.18 + 0.06 * (lvl - 3) else 0
+				local LAND_SLOW = 0.35
+				BallSim.landRate = if slowT > 0 then LAND_SLOW else 1
 				onEvent("land", { level = lvl })
 				contact("ground", 1, wT, uT)
 				contact("stop", 1, 0, 0)
@@ -468,34 +479,49 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				local lookGoal = base - flatDir * 0.6
 				local rot = camera.CFrame.Rotation
 				camPos = camera.CFrame.Position
-				local t = 0
+				-- batch NB2, levels 4 and 5: the anime beat. One white frame and one dark frame with rays (client/ImpactFrames), and the camera
+				-- is knocked back for a moment before it pushes in.
+				local joltT = 0
+				if lvl >= 4 and not UIMotion.reduced then
+					joltT = 0.07
+					if Features.ImpactFrames then
+						local sp = camera:WorldToViewportPoint(base)
+						ImpactFrames.play(Vector2.new(sp.X, sp.Y), lvl, plan.trailTint or (if outcome.special then Color3.fromRGB(255, 197, 49) else Color3.fromRGB(110, 220, 255)))
+					end
+				end
+				local joltGoal = camPos + (camPos - base).Unit * (1.5 + lvl * 0.5) + Vector3.new(0, 0.6, 0)
+				local stopP = if slowT > 0 then stopT * LAND_SLOW else stopT
+				local t, tp = 0, 0
 				while t < hold and ball.Parent and not aborted do
 					local dtr = FrameClock.wait() * slowRate()
 					while workspace:GetAttribute("KKE_Pause") == true and ball.Parent and not aborted do
 						FrameClock.wait()
 					end
 					dtr = math.min(dtr, hold - t + 1e-4)
+					local rate = if t < slowT then LAND_SLOW else 1
+					BallSim.landRate = rate
 					t += dtr
+					tp += dtr * rate -- picture time of the ball's squash and sink
 					realT += dtr
 					elapsed += dtr
 					local a: number
-					if t < 0.03 then
-						a = 1 + (low - 1) * (t / 0.03)
-					elseif t < 0.03 + stopT then
+					if tp < 0.03 then
+						a = 1 + (low - 1) * (tp / 0.03)
+					elseif tp < 0.03 + stopP then
 						a = low
-					elseif t < 0.13 + stopT then
-						local u = (t - 0.03 - stopT) / 0.10
+					elseif tp < 0.13 + stopP then
+						local u = (tp - 0.03 - stopP) / 0.10
 						u = u * u * (3 - 2 * u)
 						a = low + (rest - low) * u
 					else
 						a = rest
 					end
-					local at = base - Vector3.yAxis * (sinkD * math.min(t / 0.08, 1))
+					local at = base - Vector3.yAxis * (sinkD * math.min(tp / 0.08, 1))
 					local wide = 1 / math.sqrt(a)
 					ball.CFrame = CFrame.lookAt(at, at + dirI)
 					ballMesh.Scale = Vector3.new(wide, wide, a)
 					if trail2 then
-						trail2(x, groundY, z1, oz, 0, false, dtr) -- the trail ends at the landing spot and fades
+						trail2(x, groundY, z1, oz, 0, false, dtr, 0) -- batch NB2: no trail at a ball that stands still
 					end
 					flightUpdate(base, flyDir, 0, dtr)
 					if power then
@@ -508,7 +534,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 					shake = math.max(shake - dtr * 2.5, 0)
 					local wobble = if UIMotion.reduced then Vector3.zero else Vector3.new(math.noise(realT * 30, 0) * shake, math.noise(0, realT * 30) * shake, 0) * 2
 					-- the camera drops and pushes in on the pit; at the end of the hold the pit and the ball fill the picture
-					camPos = camPos:Lerp(camGoal, ease(7, dtr))
+					camPos = if t < joltT then camPos:Lerp(joltGoal, ease(30, dtr)) else camPos:Lerp(camGoal, ease(7, dtr))
 					rot = rot:Lerp(CFrame.lookAt(camPos, lookGoal).Rotation, ease(12, dtr))
 					camera.CFrame = CFrame.new(camPos) * rot + wobble
 					if not UIMotion.reduced then
@@ -521,6 +547,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 						workspace:SetAttribute("KKE_Pause", true)
 					end
 				end
+				BallSim.landRate = 1
 				baseFov = pushFov -- the view stays on the pit while the result card comes in
 			end
 			legIndex += 1
@@ -691,7 +718,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				ball.CFrame = CFrame.new(renderPos) * spinCF
 			end
 			if trail2 then
-				trail2(x, y, z, Lane.originZ, math.sqrt(v * v + fw * fw), air, sdt)
+				trail2(x, y, z, Lane.originZ, math.sqrt(v * v + fw * fw), air, sdt, trailVis)
 			end
 			if Strobe.on then
 				Strobe.step(x, y, z, sdt)
@@ -853,6 +880,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 	end
 
 	BallSim.pictureRate = 1
+	BallSim.landRate = 1
 	if not nbLanded then
 		contact("stop", arcIndex, 0, 0)
 	end

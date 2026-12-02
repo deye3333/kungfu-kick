@@ -182,3 +182,21 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   Stop = server distance on every kick. data test 20/20, ad1test 16/16 (the test needs a free pitch slot, 2 free bench places, gym tier under max).
 - NOT done: slow motion of the picture at the landing (level 3+); result card timing not measured; pictures at 16 fps (Studio in the background).
 - Pictures concept\nb1\: side_980, land_1, land_hold, strong_land, dojo_technique.
+
+## NB2 (03/12, 00:50 to 01:10): the landing reads better (coordinator brief 00:45, owner asleep)
+- Trail: fades and thins in the last 0.25 s before the landing, hidden once the ball stands (BallTrail2 update has an 8th value `vis`).
+- Dome of level 4 and 5: thin shell (transparency 0.95) gone in 0.25 s + a bright neon ring that runs out over the floor; dark pit bottom
+  centred under the ball; cracks start 2.1 studs out and none runs towards the camera; energy column of level 5 stands 7 studs ahead of the ball.
+- Slow motion of the picture at the landing, level 3+: 0.35 x for 0.18 / 0.24 / 0.30 s real (BallSim.landRate; ImpactFX pieces and the ball's
+  squash follow it). Client only, the hold lasts the same real time, server numbers untouched.
+- Level 4 and 5: client/ImpactFrames (Features.ImpactFrames = true): 1 white frame, 1 dark frame with 16 rays from the landing point, 22 speed
+  lines at the screen edge for 0.2 s; camera knocked back 0.07 s, then the push-in. Nothing with reduced motion.
+- LEAVE hidden while the ball flies and during the hold (init.client: ballFlying), back with the result card.
+- Tests: selftest PASS, fuzz 1000/1000, data test 20/20, ad1test 16/16 (after the usual prep: 3 bench cards sold, pitch slot 1 emptied),
+  selene 0 errors, no CreatorError. Kicks: Miss 144 (T 0.591, level 1), OK 979.8 (T 1.876, level 3), Perfect + Chi 2173 (T 3.532, level 5);
+  stop = server distance on all three.
+- Weak points: the white and dark frames were not caught in a picture (only the speed lines, in strong_land); a white cone of another effect
+  still sticks out of the ball at the end of the hold (strong_hold); land_980 was taken before the crack gap; Studio in the background (16 fps).
+- MCP note: start_stop_play got stuck ("Start play hasn't finished yet") after a start sent during a stop; Play was started with
+  StudioTestService:ExecutePlayModeAsync from Edit instead.
+- Pictures concept\nb1\v2\: land_980, strong_land, strong_hold.

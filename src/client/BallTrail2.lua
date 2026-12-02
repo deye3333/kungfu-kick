@@ -19,7 +19,7 @@ BallTrail2.Wide = require(game:GetService("ReplicatedStorage"):WaitForChild("KKE
 
 -- level 0..5 (strength of the kick); secretTier 1..4 or nil; color: tone of the kick; v0: launch speed (studs/s)
 -- Returns update(x, y, zReal, originZ, speed, airborne, dt) and clear()
-function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, color: Color3, v0: number): ((number, number, number, number, number, boolean, number) -> (), () -> ())
+function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, color: Color3, v0: number): ((number, number, number, number, number, boolean, number, number?) -> (), () -> ())
 	level = math.clamp(level, 0, 5)
 	local W = if secretTier and secretTier > 0 then 0.7 + 0.1 * (math.clamp(secretTier, 1, 4) - 1) else 0.35 + 0.12 * level
 	if BallTrail2.Wide then -- batch AF5: 1.5 x (0.55 + 0.09 x level) studs (0.8 to 1.5; a secret shot 1.5 to 1.8) against a ball of 1.5
@@ -54,10 +54,13 @@ function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, c
 		part.Transparency = tr
 	end
 
-	local function update(x: number, y: number, zr: number, originZ: number, speed: number, airborne: boolean, dt: number)
+	-- vis (batch NB2): 1 = the whole trail as it is, 0 = hidden; the trail thins and fades with it (the last 0.25 s before a landing)
+	local function update(x: number, y: number, zr: number, originZ: number, speed: number, airborne: boolean, dt: number, vis: number?)
 		if released then
 			return
 		end
+		local show = math.clamp(vis or 1, 0, 1)
+		local thin = 0.4 + 0.6 * show
 		clock += dt
 		local on = airborne or speed >= BallTrail2.MinRoll
 		local k = math.clamp(speed / math.max(v0, 1), 0, 1)
@@ -88,11 +91,11 @@ function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, c
 				end
 			else
 				local f = 1 - age
-				place(part, ax[i], ay[i], az[i] - originZ, bx[i], by[i], bz[i] - originZ, wide[i] * (0.12 + 0.88 * f), glow[i] + (1 - glow[i]) * age * age)
+				place(part, ax[i], ay[i], az[i] - originZ, bx[i], by[i], bz[i] - originZ, wide[i] * (0.12 + 0.88 * f) * thin, 1 - (1 - glow[i]) * (1 - age * age) * show)
 			end
 		end
 		if on then -- the piece next to the ball, redrawn on every frame
-			place(parts[COUNT], lastX, lastY, lastZ - originZ, x, y, zr - originZ, w, tr0)
+			place(parts[COUNT], lastX, lastY, lastZ - originZ, x, y, zr - originZ, w * thin, 1 - (1 - tr0) * show)
 		elseif parts[COUNT].Transparency < 1 then
 			parts[COUNT].Transparency = 1
 		end
