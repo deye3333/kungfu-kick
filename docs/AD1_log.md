@@ -298,3 +298,23 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   selftest PASS, data test 20 / 20. Picture: concept\tx1\v2b\start_area_v2.png (studs coloured, not grey).
 - Risk: because the failure came and went tonight, a client may still get grey bricks now and then. Going back: Features.BrickTex = "v1"
   and tools\SwitchBrickTex.lua with TARGET = "v1".
+## H1: the ball flies lower (03/12, about 01:40)
+- Owner (relayed 01:24): the ball flies too high, the edge of the map comes into view. shared/FlightModel (server and client, same
+  function): NearCap = 60 (was 160), FarCap = 70 (was 280), FarSlope = 0.02 (was 0.07; it only matters beyond X 3,500, the lane ends at
+  X 2,892), ImpactSteps = 70 / 130 / 150 / 165 (was 70 / 130 / 200 / 270). No new physics. The distance, the rewards and the server rules
+  are not touched; the show time follows from the same function.
+- Side blocks (measured): KKB_Stand40 is 40 x 15.5 x 14.25 on a bank 8 studs high: its top is 23.5 studs over the lane. Half lane width to
+  the stands about 62.5. The grass tile of a segment is 300 studs wide (150 to each side). The stands were NOT made higher.
+- Before -> after (style mid): kick 980 (X 858): apex 76.5 -> 63.0, T 1.77 -> 1.61 s. Kick 5,000 (X 1,903): apex 169.6 -> 63.0,
+  T 2.64 -> 1.61 s. The Wall (X 2,892): OK 252 -> 63.0, T 3.22 -> 1.61; Perfect 322 -> 80.5, T 3.63 -> 1.82; special 364 -> 91, T 3.86 -> 1.93.
+  A medium kick is unchanged (428: apex 38.1, 187: 19.1). Launch angle at The Wall is now 4 to 6 degrees (was 16 to 22).
+  Every kick beyond about X 850 now takes the same 1.6 to 1.9 s in the air.
+- Impact level: OK far kick 3, Perfect far kick 4, special / secret 5 (before: by distance, 4 from X 1,900, 5 at The Wall for any timing).
+- Chase camera (recorded per frame in Play): highest camera position 67.7 studs on all three kicks (before, at X 1,311 of a wall kick:
+  353.7), look angle between 0.5 and 22 degrees down. Camera rules not changed.
+- Test: 980 = 980, 5,000 = 5,000, The Wall 20,568.6 vs server 20,568.5 (OK and Perfect); selftest PASS (check values updated; fuzz
+  1000 / 1000 three times in Play, 5,000 / 5,000 in Edit), data test 20 / 20, ad1test 16 / 16, 0 errors, 0 "Failed to load".
+  First try (FarSlope 0) failed the fuzz 999 / 1000 at D 19,890 (far outside the lane); fixed with FarSlope 0.02 and the same slope on the
+  near ceiling.
+- Still open: in the picture (concept\h1\wall_approach.png, ball at X 1,900) the outer edge of the grass (150 studs from the lane) is still
+  in view on both sides with sky behind it; far haze is not made (Lighting is off limits until the owner says so himself).

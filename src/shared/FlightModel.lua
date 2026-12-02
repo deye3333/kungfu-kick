@@ -60,10 +60,14 @@ local ContactBeat = require(script.Parent.Features).ContactBeat == true
 -- bounces, no roll. The physics of the arc and the angle rule are unchanged; only the far ceiling is new (see ceilingFar).
 local NoBounce = require(script.Parent.Features).NoBounce == true
 FlightModel.NoBounce = NoBounce
-FlightModel.FarCap = 280 -- far ceiling with NoBounce: max(FarCap, FarSlope x D) x ceiling factor of the timing x HeightScale
-FlightModel.FarSlope = 0.07
+-- batch H1 (the owner, 03/12: the ball flew too high, the edge of the map came into view): the arc stays LOW. Near ceiling at most
+-- NearCap, far ceiling FarCap for every distance (FarSlope 0), both x ceiling factor of the timing (0.7 .. 1.3) x HeightScale. Before:
+-- near 160, FarCap 280, FarSlope 0.07 (a kick to The Wall peaked at 252 .. 364 studs; now 63 .. 91).
+FlightModel.NearCap = 60
+FlightModel.FarCap = 70 -- far ceiling with NoBounce: max(FarCap, FarSlope x D) x ceiling factor of the timing x HeightScale
+FlightModel.FarSlope = 0.02 -- only matters beyond 3,500 studs of lane (the lane ends at The Wall, X 2,892): keeps a very long arc solvable
 FlightModel.WallOver = 26 -- NoBounce, a kick into The Wall: the arc is aimed this far behind the wall
-FlightModel.ImpactSteps = { 70, 130, 200, 270 } -- impact level = 1 + how many of these the vertical landing speed reaches
+FlightModel.ImpactSteps = { 70, 130, 150, 165 } -- batch H1: was 70 / 130 / 200 / 270; with the low arc a far kick lands at 139 (OK), 158 (Perfect), 170 (special) -- impact level = 1 + how many of these the vertical landing speed reaches
 FlightModel.Launch = if ContactBeat then { H = 0.42, FirstSpeed = 35 } else { H = 0.30, FirstSpeed = 180 }
 -- THE CONTACT (batch K): real seconds of the hit-stop by quality (1 Miss, 2 OK, 3 Good, 4 Perfect, 5 Chi special / secret shot);
 -- Base = the hit-stop before this batch; HoldClose = real seconds the camera stays at the close-up after the ball has left the foot;
@@ -154,7 +158,7 @@ end
 
 function FlightModel.ceiling(D: number, quality: number): number
 	-- the apex rule of the AF1 flight (the owner: the ball need not fly higher than it did)
-	return math.clamp(2.2 * math.sqrt(D / 2), 8, 160) * FlightModel.Quality[quality].ceil * FlightModel.HeightScale
+	return math.clamp(2.2 * math.sqrt(D / 2), 8, math.max(FlightModel.NearCap, FlightModel.FarSlope * D)) * FlightModel.Quality[quality].ceil * FlightModel.HeightScale
 end
 
 -- the far ceiling (batch AF6): no first apex is ever higher than this, whatever the style
@@ -532,11 +536,11 @@ function FlightModel.selftest(): (boolean, string)
 		-- batch NB1: one arc. X, quality, angle, v0, apex, seconds in the air, angle of descent (no variation)
 		local nb: { [string]: { { number } } } = {
 			mid = { { 60, 2, 24.00, 157.5, 8.3, 0.58, 35.7 }, { 115, 2, 22.79, 222.4, 15.0, 0.79, 34.1 }, { 154, 1, 11.00, 363.7, 9.5, 0.63, 18.3 }, { 187, 2, 18.23, 310.9, 19.1, 0.89, 28.0 },
-				{ 428, 2, 16.00, 498.1, 38.1, 1.25, 24.8 }, { 435, 4, 21.00, 441.5, 51.3, 1.45, 31.1 }, { 858.29, 2, 16.00, 705.3, 76.5, 1.77, 24.8 }, { 980, 2, 16.00, 753.7, 87.3, 1.89, 24.8 },
-				{ 980, 4, 21.00, 662.7, 115.6, 2.18, 31.1 }, { 1903.33, 2, 16.00, 1050.3, 169.6, 2.64, 24.8 }, { 2308.7, 2, 16.00, 1156.8, 205.7, 2.91, 24.8 }, { 2892.42, 2, 15.66, 1307.3, 252.0, 3.22, 24.3 },
-				{ 2892.42, 4, 19.91, 1163.7, 322.0, 3.63, 29.6 }, { 2892.42, 5, 22.50, 1094.1, 364.0, 3.86, 32.3 }, { 4492.42, 4, 14.68, 1657.7, 361.6, 3.85, 22.3 }, { 6092.42, 2, 11.46, 2192.1, 383.8, 3.97, 18.1 } },
-			cur = { { 428, 2, 12.28, 562.3, 29.0, 1.09, 19.3 }, { 980, 2, 8.19, 1033.2, 43.8, 1.34, 13.1 }, { 2892.42, 4, 6.18, 2013.3, 96.2, 1.99, 9.6 } },
-			high = { { 187, 2, 24.00, 278.0, 25.9, 1.03, 35.7 }, { 980, 2, 24.00, 636.4, 135.6, 2.36, 35.7 }, { 980, 4, 32.00, 571.8, 188.2, 2.78, 44.4 }, { 1903.33, 2, 23.07, 900.4, 252.0, 3.22, 34.5 } },
+				{ 428, 2, 16.00, 498.1, 38.1, 1.25, 24.8 }, { 435, 4, 21.00, 441.5, 51.3, 1.45, 31.1 }, { 858.29, 2, 13.29, 767.6, 63.0, 1.61, 20.8 }, { 980, 2, 11.69, 871.1, 63.0, 1.61, 18.4 },
+				{ 980, 4, 14.97, 767.5, 80.5, 1.82, 22.8 }, { 1903.33, 2, 6.08, 1666.1, 63.0, 1.61, 9.7 }, { 2308.7, 2, 5.02, 2017.3, 63.0, 1.61, 8.1 }, { 2892.42, 2, 4.01, 2523.8, 63.0, 1.61, 6.4 },
+				{ 2892.42, 4, 5.17, 2197.3, 80.5, 1.82, 8.1 }, { 2892.42, 5, 5.91, 2032.3, 91.0, 1.93, 9.0 }, { 4492.42, 4, 4.28, 3008.4, 103.3, 2.06, 6.7 }, { 6092.42, 2, 3.31, 4026.1, 109.7, 2.12, 5.3 } },
+			cur = { { 428, 2, 12.28, 562.3, 29.0, 1.09, 19.3 }, { 980, 2, 8.19, 1033.2, 43.8, 1.34, 13.1 }, { 2892.42, 4, 4.44, 2370.7, 69.0, 1.68, 6.9 } },
+			high = { { 187, 2, 24.00, 278.0, 25.9, 1.03, 35.7 }, { 980, 2, 11.69, 871.1, 63.0, 1.61, 18.4 }, { 980, 4, 14.97, 767.5, 80.5, 1.82, 22.8 }, { 1903.33, 2, 6.08, 1666.1, 63.0, 1.61, 9.7 } },
 		}
 		local n, nOk = 0, 0
 		for _, name in ipairs(FlightModel.StyleNames) do
@@ -556,7 +560,7 @@ function FlightModel.selftest(): (boolean, string)
 			end
 		end
 		-- impact level and landing hold (style mid): X, quality, level, hold
-		for _, c in ipairs({ { 60, 2, 1, 0.46 }, { 187, 2, 2, 0.49 }, { 435, 4, 2, 0.55 }, { 980, 2, 3, 0.60 }, { 1903.33, 2, 4, 0.67 }, { 2892.42, 2, 5, 0.73 }, { 2892.42, 4, 5, 0.78 } }) do
+		for _, c in ipairs({ { 60, 2, 1, 0.46 }, { 187, 2, 2, 0.49 }, { 435, 4, 2, 0.55 }, { 980, 2, 3, 0.57 }, { 1903.33, 2, 3, 0.57 }, { 2892.42, 2, 3, 0.57 }, { 2892.42, 4, 4, 0.59 }, { 2892.42, 5, 5, 0.60 } }) do
 			local p = FlightModel.plan(c[1], c[2], nil, nil, "mid")
 			local ok = p.impactLevel == c[3] and math.abs(p.landingHold - c[4]) <= 0.006
 			n += 1
