@@ -68,4 +68,8 @@ Features.LaneRuler = true
 -- Atmosphere of the place as it is.
 Features.FarHaze = false -- off: the tries of 03/12 gave a dark blue band at the horizon and a bluer grass close by (docs\AD1_log.md, F1)
 
+-- SIDE WALLS (batch S1, needs BrickLane): a closed brick wall 120 studs high behind the stands of both sides, with a pillar in the club
+-- colour every 160 studs (client/Stands), so the outer edge of the grass is never in the picture. false = open sides as before.
+Features.SideWalls = true
+
 return Features

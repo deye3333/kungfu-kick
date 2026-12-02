@@ -105,6 +105,12 @@ function ZoneScenery.groundTint(real: number, world: number): Color3
 	return ZoneData.Zones[ZoneData.zoneAt(real, world)].ground
 end
 
+-- main colour of the club whose zone lies at distance `real` (batch S1: the pillars of the side walls)
+function ZoneScenery.clubColor(real: number, world: number): Color3
+	local main = colors(math.clamp(ZoneData.zoneAt(real, world), 1, #Econ.Clubs))
+	return main
+end
+
 -- (re)places the scenery of conveyor slot `slot` whose segment centre is drawn at z; real = true distance along the lane of that centre
 function ZoneScenery.segment(slot: number, z: number, real: number, shown: boolean, world: number)
 	local list = used[slot]

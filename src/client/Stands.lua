@@ -17,6 +17,7 @@ local UIMotion = require(script.Parent.UIMotion)
 local ZoneScenery = require(script.Parent.ZoneScenery)
 local MapV2 = require(KKE:WaitForChild("MapV2"))
 local BrickLane = require(script.Parent.BrickLane)
+local Features = require(KKE:WaitForChild("Features"))
 
 local Stands = {}
 Stands.ready = false -- batch EL1a: every segment is built
@@ -41,6 +42,16 @@ local BRICK = BrickLane.on()
 local BRICK_POSES = { "Crowd_A", "Crowd_B", "Crowd_C" }
 local CLOUD_STEP, CLOUDS = 150, math.ceil((Tuning.Lane.ViewAhead + Tuning.Lane.ViewBehind) / 150) -- sparse brick clouds: one every 150 studs or so, 60 to 160 studs up
 local ANIM_RANGE = 240
+-- SIDE WALLS (batch S1, Features.SideWalls): one closed brick wall behind the stands of each side, so the outer edge of the grass is never
+-- seen. The wall is the long lane floor piece standing on its long edge (120 studs high, studs towards the lane, not scaled); in front
+-- of it a pillar of three stacked gate posts in the club colour every 160 studs. No collision, no shadows.
+local WALLS = BRICK and (Features :: any).SideWalls == true
+local WALL_X = 88 -- inner face; the back of the stands is at x = 78.25
+local WALL_H = 120 -- width of the floor piece = height of the wall
+local PILLAR_STEP = 160
+local PILLARS = math.ceil((Tuning.Lane.ViewAhead + Tuning.Lane.ViewBehind) / PILLAR_STEP) + 1
+local POST_H = 34
+local WALL_TONE = Color3.fromRGB(150, 170, 205)
 
 type Row = { parts: { BasePart }, origin: CFrame, phase: number, pose: number, offs: { CFrame }? }
 type Slot = { id: number, index: number, shown: boolean, far: boolean, shade: { BasePart }, z: number, tile: BasePart, bank: Model?, stands: { BasePart }, bstands: { Model }, rows: { Row } }
@@ -232,6 +243,28 @@ function Stands.init()
 	local brickFloors: { Model } = {}
 	local brickBanks: { Model } = {}
 	local bankBlocks: { BasePart } = {}
+	local sideWalls: { Model } = {}
+	local pillars: { { posts: { Model }, side: number, key: string } } = {}
+	if WALLS then
+		for _ = 1, PILLARS do
+			for _, side in ipairs({ 1, -1 }) do
+				local posts: { Model } = {}
+				for _ = 1, 3 do
+					local m = BrickLane.model(if side == 1 then "GatePostL" else "GatePostR", f)
+					if m then
+						m.Name = "KKB_WallPillar"
+						for _, d in ipairs(m:GetDescendants()) do
+							if d:IsA("BasePart") then
+								d.CastShadow = false
+							end
+						end
+						table.insert(posts, m)
+					end
+				end
+				table.insert(pillars, { posts = posts, side = side, key = "" })
+			end
+		end
+	end
 	for k = 1, 4 do
 		floors[k] = MapKit.place("LaneFloor", HIDE, f)
 		if BRICK then -- batch B2: the Cartoon floor stays as the invisible walking surface; the look is the Brick floor and the Brick banks
@@ -240,6 +273,19 @@ function Stands.init()
 			brickBanks[k] = BrickLane.model("LaneBank2000", f) :: Model
 			for s = 1, 2 do
 				bankBlocks[(k - 1) * 2 + s] = BrickLane.block(Vector3.new(108, BANK, LONG), f)
+				if WALLS then
+					local w = BrickLane.model("LaneFloor2000", f) :: Model
+					w.Name = "KKB_SideWall2000"
+					for _, d in ipairs(w:GetDescendants()) do
+						if d:IsA("BasePart") then
+							d.CastShadow, d.CanCollide, d.CanQuery, d.CanTouch = false, false, false, false
+							if d:GetAttribute("Group") == "chk4" then
+								d.Color = WALL_TONE -- darker than the grass, so the stands and the ball stand out
+							end
+						end
+					end
+					sideWalls[(k - 1) * 2 + s] = w
+				end
 			end
 		end
 		if longTpl and longTpl:IsA("Model") then
@@ -299,6 +345,10 @@ function Stands.init()
 					brickBanks[k]:PivotTo(if n >= 0 then BrickLane.at(0, d0 + LONG_FROM) else HIDE)
 					for s, side in ipairs({ 1, -1 }) do
 						bankBlocks[(k - 1) * 2 + s].CFrame = if n >= 0 then BrickLane.at(side * 114, d0 + LONG_FROM + LONG / 2, 0, BANK / 2) else HIDE
+						local w = sideWalls[(k - 1) * 2 + s]
+						if w then -- the piece lies along +z from its origin; a quarter turn about the lane axis stands it up, top face to the lane
+							w:PivotTo(if n >= 0 then BrickLane.at(side * WALL_X, d0 + LONG_FROM, 0, WALL_H / 2) * CFrame.Angles(0, 0, side * math.pi / 2) else HIDE)
+						end
 					end
 				end
 			end
@@ -306,6 +356,23 @@ function Stands.init()
 		for _, h in ipairs(hills) do -- the mountain backdrop always stays far ahead
 			local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil -- batch EL1a: on the lane ruler the mountains stand behind The Wall
 			MapKit.move(h.part, "MountainBackdrop", MapKit.at(h.x, (if wall then wall.z - Lane.originZ else focusZ) + h.dz, h.rot, -2))
+		end
+		if #pillars > 0 then -- wall pillars: pair i carries the pillar numbers = i (mod PILLARS) nearest the view; moved only when its number changes
+			local pBase = math.floor((viewZ() + Lane.originZ) / PILLAR_STEP) - math.floor(VIEW.ViewBehind / PILLAR_STEP) - 1
+			for i, p in ipairs(pillars) do
+				local slotN = math.floor((i - 1) / 2)
+				local idx = pBase + ((slotN - pBase) % PILLARS)
+				local pKey = ("%d|%d"):format(idx, Lane.originZ)
+				if pKey ~= p.key then
+					p.key = pKey
+					local d = idx * PILLAR_STEP + PILLAR_STEP / 2
+					local color = ZoneScenery.clubColor(math.max(d, 0), Lane.world)
+					for j, m in ipairs(p.posts) do -- the post meshes sit 55 studs beside the origin of the gate piece
+						m:PivotTo(if d < STANDS_FROM then HIDE else BrickLane.at(p.side * (WALL_X - 4 - 55), d - Lane.originZ, 0, BANK + (j - 1) * POST_H))
+						BrickLane.tint(m, color)
+					end
+				end
+			end
 		end
 		if #clouds > 0 then -- Brick clouds: cloud i carries the cloud numbers = i (mod CLOUDS) nearest the ball; moved only when its number changes
 			local cBase = math.floor((viewZ() + Lane.originZ) / CLOUD_STEP) - 2
