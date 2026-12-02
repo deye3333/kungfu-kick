@@ -36,6 +36,9 @@ local KickProbe = require(script.Parent.KickProbe)
 
 -- batch AF5 (Features.KickSync): every smoothing of the kick camera follows dt (1 - e^(-k dt)); before, a fixed share per frame
 local SYNC = Features.KickSync == true
+-- batch NB1 (Features.NoBounce): the ball flies one arc, lands at the server distance and stands still there; the show stays on the
+-- landing for the plan's landingHold seconds (squash along the impact direction, the ball sinks into its pit, the camera pushes in)
+local NB = FlightModel.NoBounce == true
 local function ease(k: number, dt: number): number
 	return if SYNC then 1 - math.exp(-k * dt) else math.clamp(dt * k, 0, 1)
 end
@@ -214,7 +217,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		path = { r1 = math.min(plan2.r1, total) } :: any
 		for _, h in ipairs(plan2.hops) do
 			local at = (h.x0 + h.len) * plan2.kx
-			if at < total then
+			if at < total and not NB then
 				table.insert(lands, { d = at, u = h.uT * plan2.kx, w = math.abs(h.wT) })
 			end
 		end
@@ -250,8 +253,11 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 	local spinTilt = FT.SpinTilt
 	local maxSwing, maxAbsX, firstFlightT, apexT = 0, 0, 0, 0
 	local flatDir = Vector3.zAxis
+	local nbLanded = false -- batch NB1: the ball has landed and stands still (its "ground" and "stop" contacts were fired together)
 	local function contact(kind: string, index: number, vertical: number, horizontal: number)
 		fireContact({
+			noBounce = nbLanded, -- batch NB1: the landing is the end of the kick
+			impactLevel = if nbLanded and fm then fm.impactLevel else nil,
 			kind = kind,
 			position = Vector3.new(x, if kind == "wall" then y else groundY - F.BallRadius, toZ(d) - Lane.originZ),
 			distance = d,
@@ -300,7 +306,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		camHold = math.clamp(math.min(0.5, 0.35 * t1, t1 - 0.5), 0.08, 0.5)
 		camPull = math.min(CAM_PULL, camHold)
 		camBlend = 0.25
-		shortCam = total < 140
+		shortCam = if NB then t1 < 1.0 else total < 140 -- batch NB1: a flight shorter than 1 s is not chased
 	end
 	Strobe.begin()
 	local live = BallSim.Live
@@ -418,6 +424,104 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 					end
 					ballMesh.Scale = Vector3.one
 				end
+			elseif NB and fm and leg.dir > 0 then
+				-- batch NB1: THE LANDING. The ball is at the server distance and never moves on. One "ground" and one "stop" contact in this
+				-- frame; then the show holds for landingHold real seconds.
+				local z1 = toZ(d)
+				x = aimX(z1) + FlightModel.side(fm, d)
+				y = groundY
+				if Lane.rebase(z1) then
+					trailClear()
+				end
+				Lane.update(z1)
+				local oz = Lane.originZ
+				local base = Vector3.new(x, groundY, z1 - oz)
+				renderPos = base
+				while passed < Econ.WallCount and d >= KickSim.wallZ(passed + 1) do
+					passed += 1
+					if passed < Econ.WallCount then
+						onEvent("mark", { n = passed, first = firstMark[passed] == true })
+					end
+				end
+				distEvent.z, distEvent.wall, distEvent.v = z1, passed + 1, 0
+				onEvent("dist", distEvent)
+				local uT, wT, lvl = fm.impactU, fm.impactW, fm.impactLevel
+				local hold = math.clamp(tonumber(outcome.flight.hold) or fm.landingHold, 0, 1.5)
+				live.x, live.zr, live.speed, live.ground = x, z1, 0, false
+				nbLanded = true
+				lastLandS = 1
+				onEvent("land", { level = lvl })
+				contact("ground", 1, wT, uT)
+				contact("stop", 1, 0, 0)
+				local s = math.clamp(wT / 120, 0, 1)
+				local low = 1 - 0.32 * s ^ 0.8 * (0.8 + 0.1 * lvl) -- deepest squash along the impact direction
+				local rest = 0.92
+				local stopT = if UIMotion.reduced then 0 else (lvl + 1) / 60 -- hit-stop: 2 frames at level 1, 6 at level 5
+				local sinkD = F.BallRadius * (0.25 + 0.025 * (lvl - 1)) -- 25% to 35% of the radius into the pit
+				local dirI = (flatDir * math.max(uT, 1e-3) - Vector3.yAxis * wT).Unit
+				table.insert(squashLog, { w = wT, s = s, y = low })
+				shake = math.max(shake, 0.2 + 0.22 * lvl)
+				local pushFov = 55
+				local reach = ballBase.Y / (0.075 * 2 * math.tan(math.rad(pushFov) / 2)) -- the ball is about 7.5% of the screen height from here
+				-- low and a little to the side: NOT on the line the ball came down (the trail would run straight into the lens)
+				local camGoal = base - flatDir * (0.93 * reach) + Vector3.new(flatDir.Z, 0, -flatDir.X) * (0.3 * reach * spinSide) + Vector3.new(0, 0.2 * reach, 0)
+				local lookGoal = base - flatDir * 0.6
+				local rot = camera.CFrame.Rotation
+				camPos = camera.CFrame.Position
+				local t = 0
+				while t < hold and ball.Parent and not aborted do
+					local dtr = FrameClock.wait() * slowRate()
+					while workspace:GetAttribute("KKE_Pause") == true and ball.Parent and not aborted do
+						FrameClock.wait()
+					end
+					dtr = math.min(dtr, hold - t + 1e-4)
+					t += dtr
+					realT += dtr
+					elapsed += dtr
+					local a: number
+					if t < 0.03 then
+						a = 1 + (low - 1) * (t / 0.03)
+					elseif t < 0.03 + stopT then
+						a = low
+					elseif t < 0.13 + stopT then
+						local u = (t - 0.03 - stopT) / 0.10
+						u = u * u * (3 - 2 * u)
+						a = low + (rest - low) * u
+					else
+						a = rest
+					end
+					local at = base - Vector3.yAxis * (sinkD * math.min(t / 0.08, 1))
+					local wide = 1 / math.sqrt(a)
+					ball.CFrame = CFrame.lookAt(at, at + dirI)
+					ballMesh.Scale = Vector3.new(wide, wide, a)
+					if trail2 then
+						trail2(x, groundY, z1, oz, 0, false, dtr) -- the trail ends at the landing spot and fades
+					end
+					flightUpdate(base, flyDir, 0, dtr)
+					if power then
+						power.update(base, flyDir, 0, dtr)
+					end
+					if camKick.shake > 0 or camKick.fov > 0 or camKick.stop > 0 then
+						shake = math.max(shake, camKick.shake)
+						camKick.shake, camKick.fov, camKick.stop, camKick.linger = 0, 0, 0, 0
+					end
+					shake = math.max(shake - dtr * 2.5, 0)
+					local wobble = if UIMotion.reduced then Vector3.zero else Vector3.new(math.noise(realT * 30, 0) * shake, math.noise(0, realT * 30) * shake, 0) * 2
+					-- the camera drops and pushes in on the pit; at the end of the hold the pit and the ball fill the picture
+					camPos = camPos:Lerp(camGoal, ease(7, dtr))
+					rot = rot:Lerp(CFrame.lookAt(camPos, lookGoal).Rotation, ease(12, dtr))
+					camera.CFrame = CFrame.new(camPos) * rot + wobble
+					if not UIMotion.reduced then
+						camera.FieldOfView += (pushFov - camera.FieldOfView) * ease(6, dtr)
+					end
+					showFrame += 1
+					local pauseLand = workspace:GetAttribute("KKE_PauseLand") -- [DEV] freeze n frames (counted at 60 fps) after the landing
+					if typeof(pauseLand) == "number" and t * 60 >= pauseLand - 0.5 then
+						workspace:SetAttribute("KKE_PauseLand", nil)
+						workspace:SetAttribute("KKE_Pause", true)
+					end
+				end
+				baseFov = pushFov -- the view stays on the pit while the result card comes in
 			end
 			legIndex += 1
 			leg = outcome.legs[legIndex]
@@ -749,7 +853,9 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 	end
 
 	BallSim.pictureRate = 1
-	contact("stop", arcIndex, 0, 0)
+	if not nbLanded then
+		contact("stop", arcIndex, 0, 0)
+	end
 	live.active, live.ground = false, false
 	flightDestroy()
 	if power then

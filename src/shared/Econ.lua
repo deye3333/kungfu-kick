@@ -83,7 +83,7 @@ function Econ.power(level: number, shoe: number): number
 end
 Econ.Upgrades = {
 	Power = { label = "Kick Power", cost = 30, growth = 1.21, max = math.huge, step = 1.10, note = "Kick Power x1.10 per level" },
-	Roll = { label = "Bounce & Roll", cost = 80, growth = 1.45, max = 25, step = 1.04, note = "distance x1.04 per level" }, -- saved as L.roll (profiles up to v4 stored it as L.pen; ProfileSchema migrates it)
+	Roll = { label = "Technique", cost = 80, growth = 1.45, max = 25, step = 1.04, note = "distance x1.04 per level" }, -- saved as L.roll (profiles up to v4 stored it as L.pen; ProfileSchema migrates it)
 	Luck = { label = "Luck", cost = 150, growth = 1.5, max = 20, step = 0.1, note = "+0.1 Luck per level" },
 	Train = { label = "Training", cost = 120, growth = 1.4, max = 30, step = 1.03, note = "team income x1.03 per level" },
 }

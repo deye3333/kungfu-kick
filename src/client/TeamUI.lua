@@ -44,7 +44,7 @@ local shopCards: { [string]: ShopCard } = {}
 local RARITY_UPPER = { "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC" } -- kept as a table (string.upper could not uppercase the old accented names)
 local UPGRADE_LOOK = {
 	Power = { color = C.gold, desc = "Ball flies farther and harder" },
-	Roll = { color = Color3.fromHex("FF6B5E"), desc = "Ball bounces and rolls farther" },
+	Roll = { color = Color3.fromHex("FF6B5E"), desc = "The ball flies 4% farther per level." },
 	Luck = { color = C.goldLight, desc = "Rare players show up more often" },
 	Train = { color = C.blue, desc = "Players earn more Cash" },
 }

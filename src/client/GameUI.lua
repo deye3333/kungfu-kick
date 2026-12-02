@@ -846,7 +846,7 @@ local function refreshTemple()
 		local L, K, G = info.lose, info.keep, info.gain
 		fillColumn(cols[1], {
 			{ "Cash " .. UIStyle.money(L.cash) },
-			{ ("Kick Power Lv %d, Bounce & Roll Lv %d"):format(L.pw, L.roll) },
+			{ ("Kick Power Lv %d, Technique Lv %d"):format(L.pw, L.roll) },
 			{ ("Luck Lv %d, Training Lv %d"):format(L.lk, L.hl) },
 			{ ("%s, %s"):format(L.shoe, L.ball) },
 			{ ("Progress %d/20 marks"):format(L.best) },

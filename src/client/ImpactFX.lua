@@ -165,6 +165,110 @@ local function chips(n: number, x: number, floor: number, z: number, speed: numb
 	end
 end
 
+-- ---- batch NB1 (Features.NoBounce): the ball lands ONCE and stays, the camera stays with it. Nothing is carried along the lane, the
+-- pit is dragged out BEHIND the landing spot, the debris fans out AHEAD, the dust stays flat and hollow so the ball is never hidden.
+
+local ensureLoop: () -> ()
+
+-- the glow colour of the cracks comes from this ONE function (a later batch colours it by the rarity of the player won)
+function ImpactFX.crackColor(_info: any, timingTone: Color3): Color3
+	return timingTone
+end
+
+-- a flat ring of dust, hollow in the middle (it starts r0 studs away from the ball and runs outwards along the ground)
+local function dustRing(n: number, x: number, floor: number, z: number, r0: number, reach: number, size: number, color: Color3)
+	for i = 1, n do
+		local a = (i + rnd(-0.3, 0.3)) / n * math.pi * 2
+		if -(math.cos(a) * fx + math.sin(a) * fz) > 0.55 then -- nothing between the ball and the camera behind it
+			continue
+		end
+		dust(x + math.cos(a) * r0, floor + size * 0.3, z + math.sin(a) * r0, math.cos(a) * reach * 3, rnd(0.2, 0.8), math.sin(a) * reach * 3, size * 0.5, size * 1.3, rnd(0.4, 0.6), color)
+	end
+end
+
+-- chips thrown as a fan AHEAD of the ball (about 55 degrees to each side of its direction)
+local function fan(n: number, x: number, floor: number, z: number, speed: number, life: number, tones: { Color3 })
+	local ahead = math.atan2(fz, fx)
+	for _ = 1, n do
+		local a = ahead + rnd(-0.95, 0.95)
+		local sp = speed * rnd(0.4, 1)
+		throw("Chip", x + math.cos(a) * 1.3, floor + 0.3, z + math.sin(a) * 1.3, math.cos(a) * sp, rnd(0.5, 1.1) * speed * 1.1, math.sin(a) * sp, floor + 0.2, 0, life, tones[rng:NextInteger(1, #tones)], 0.9)
+	end
+end
+
+-- the pit: a dark disc under the ball, dragged `len` studs back along the way the ball came
+local function trench(x: number, floor: number, z: number, wide: number, len: number, life: number)
+	local it = grow("Dirt", x, floor + 0.012, z, Vector3.new(wide * 0.6, 0.1, wide * 0.6), Vector3.new(wide, 0.1, math.max(len, wide)), 0.07, 0, life - 0.6, life, PIT, PLASTIC)
+	it.ox, it.oz, it.r0 = -fx, -fz, -wide * 0.5
+	it.rot = CFrame.lookAt(Vector3.zero, Vector3.new(fx, 0, fz))
+end
+
+-- a ring of floor bricks that jump up, tilt and settle; the part of the ring BEHIND the ball (towards the camera) stays shut
+local function crackRing(kind: string, n: number, x: number, floor: number, z: number, r: number, high: number, out: number, delay: number, life: number, tones: { Color3 }, tilt: number)
+	local turn = rnd(0, 6)
+	for i = 1, n do
+		local a = turn + i / n * math.pi * 2
+		local ca, sa = math.cos(a), math.sin(a)
+		if -(ca * fx + sa * fz) < 0.7 then
+			local up = math.sqrt(2 * G * high * rnd(0.7, 1.15))
+			throw(kind, math.round(x + ca * r), floor - 0.53, math.round(z + sa * r), ca * 1.2, up, sa * 1.2, floor - 0.5 + out, delay + rnd(0, 0.04), life, tones[rng:NextInteger(1, #tones)], tilt)
+		end
+	end
+end
+
+-- the landing of a NoBounce kick. level 1..5 = FlightModel impact level (vertical landing speed); speed = horizontal landing speed
+local function land(level: number, x: number, floor: number, z: number, dir: Vector3, glow: Color3, zone: number, speed: number)
+	fx, fz = dir.X, dir.Z
+	cx, cz = 0, 0
+	local zoneTint = if BrickLane.on() then WHITE else (ZoneData.Zones[math.clamp(zone, 1, #ZoneData.Zones)] or ZoneData.Zones[1]).ground
+	local lane = { tint(LANE[1], zoneTint), tint(LANE[2], zoneTint) }
+	local mixed = { lane[1], lane[2], EARTH[1], EARTH[2] }
+	local dustTone = tint(DUST, zoneTint)
+	local k = 1 + 0.15 * (level - 1)
+	local stay = 4
+	trench(x, floor, z, 3.2 * k, math.clamp(speed / 45, 0, 22) * (0.5 + 0.1 * level), stay + 1)
+	dustRing(6 + 2 * level, x, floor, z, 1.6 * k, 1.2 + 0.7 * level, 0.4 + 0.12 * level, dustTone)
+	grow("Ring", x, floor + 0.05, z, Vector3.new(2, 0.1, 2), Vector3.new(5 + 4 * level, 0.1, 5 + 4 * level), 0.3, 0.3, 0.12, 0.38, if level >= 3 then glow else dustTone, if level >= 3 then NEON else PLASTIC)
+	if level >= 2 then
+		fan(4 + 6 * level, x, floor, z, 7 + 2.5 * level, 0.8 + 0.15 * level, mixed)
+		cracks(if level >= 5 then 12 elseif level >= 3 then 8 else 4, x, floor, z, 1.5 + 1.3 * level, 0.4 + 0.12 * level, 0.2 + 0.07 * level, 0.6 + 0.3 * level, glow)
+	end
+	if level == 2 then
+		crackRing("Brick1", 8, x, floor, z, 2.5, 1.6, 0.25, 0, 1.6, lane, 0.5)
+	elseif level >= 3 then
+		-- floor bricks around the pit jump up, tilt and settle: one ring at level 3, two at level 4, three (out to 14 studs) at level 5
+		crackRing("Brick2", 10, x, floor, z, 4.5, 2.2, 0.4, 0, stay, lane, 0.35)
+		if level >= 4 then
+			crackRing("Brick2", 14, x, floor, z, 9, 3, 0.55, 0.05, stay, mixed, 0.5)
+			grow("Dome", x, floor, z, Vector3.new(4, 2, 4), Vector3.new(26 * k, 13 * k, 26 * k), 0.4, 0.88, 0.1, 0.48, glow, NEON)
+			-- the tall dust only on the strong landings, and only after the ball has been seen flat in its pit
+			local col = grow("Column", x, floor, z, Vector3.new(3, 0.5, 3), Vector3.new(6, 9 * k, 6), 0.5, 0.6, 0.15, 0.7, dustTone, PLASTIC)
+			col.delay = 0.14
+		end
+		if level >= 5 then
+			crackRing("Brick2", 18, x, floor, z, 14, 3.6, 0.6, 0.1, stay, lane, 0.6)
+			local beam = grow("Column", x, floor, z, Vector3.new(6, 60, 6), Vector3.new(0.6, 60, 0.6), 0.9, 0.2, 0.5, 1, glow, NEON) -- energy column
+			beam.delay = 0.25
+			local side = Vector3.new(dir.Z, 0, -dir.X)
+			for i = 1, COUNT.Pillar do -- brick pillars rise one after another ahead of the ball, then topple
+				local at = Vector3.new(x, 0, z) + dir * (3 * i + 4) + side * (if i % 2 == 0 then 4 else -4)
+				local it = take("Pillar")
+				it.mode = PILLAR
+				it.x0, it.y0, it.z0 = math.round(at.X), floor, math.round(at.Z)
+				it.delay, it.life = 0.04 * i, 0.9 + 0.03 * i
+				it.yaw = CFrame.Angles(0, math.rad(90 * rng:NextInteger(0, 3)), 0)
+				it.lean = rnd(0.5, 0.8) * (if i % 2 == 0 then 1 else -1)
+				it.part.Color = lane[1 + i % 2]
+				it.part.Transparency = 0
+			end
+		end
+	end
+	if not UIMotion.reduced then
+		BallSim.impulse(({ 0.15, 0.3, 0.5, 0.8, 1.3 })[level], 0, 0, 0) -- the hit-stop and the camera of the landing are BallSim's
+	end
+	ensureLoop()
+end
+
 local function clearAll()
 	for i = #active, 1, -1 do
 		local it = active[i]
@@ -265,7 +369,7 @@ local function update(dt: number)
 	end
 end
 
-local function ensureLoop()
+function ensureLoop()
 	if conn then
 		return
 	end
@@ -274,6 +378,9 @@ local function ensureLoop()
 		if live.kick ~= kickSeen then -- a new kick: the lane was rebuilt, the pieces of the last kick go back to the pool
 			kickSeen = live.kick
 			clearAll()
+		end
+		if workspace:GetAttribute("KKE_Pause") == true then -- [DEV] the show is frozen for a picture: the pieces wait too
+			return
 		end
 		local slow = workspace:GetAttribute("KKE_Slow")
 		local sdt = if typeof(slow) == "number" then dt * math.clamp(slow, 0.1, 1) else dt
@@ -402,6 +509,9 @@ local function onContact(info: any)
 	local z = info.position.Z + Lane.originZ
 	local x = info.position.X
 	if info.kind == "stop" then
+		if info.noBounce then -- batch NB1: the landing itself was the stop (no puff over the ball)
+			return
+		end
 		cx, cz = 0, 0
 		ringOfDust(5, x, floor, z, 1.2, 0.45, DUST)
 		ensureLoop()
@@ -410,7 +520,7 @@ local function onContact(info: any)
 		return
 	end
 	if info.index <= 1 then
-		kickLevel = forced or levelOf(info)
+		kickLevel = forced or (if info.noBounce and info.impactLevel then info.impactLevel else levelOf(info))
 		forced = nil
 	end
 	local level = math.max(kickLevel - math.max(info.index - 1, 0), 1)
@@ -423,7 +533,12 @@ local function onContact(info: any)
 	end
 	worstCpu, worstFrame = 0, 0
 	local t0 = os.clock()
-	ImpactFX.play(level, x, floor, z, dir, TRAIL[if curl > 0 then 2 elseif curl < 0 then 3 else 1], zone, info.horizontalSpeed)
+	local tone = TRAIL[if curl > 0 then 2 elseif curl < 0 then 3 else 1]
+	if info.noBounce then -- batch NB1: level by the real landing speed
+		land(level, x, floor, z, dir, ImpactFX.crackColor(info, tone), zone, info.horizontalSpeed or 0)
+	else
+		ImpactFX.play(level, x, floor, z, dir, tone, zone, info.horizontalSpeed)
+	end
 	impacts += 1
 	workspace:SetAttribute("KKE_LastImpact", ("%d L%d #%d spawn=%.2fms busy=%d/%d"):format(impacts, level, info.index, (os.clock() - t0) * 1000, busy, total))
 	workspace:SetAttribute("KKE_ImpactBusy", busy)

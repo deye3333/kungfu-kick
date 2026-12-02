@@ -414,13 +414,15 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 		-- batch AF5: the slow motion off the foot makes the show longer by launchDelay(v0); the same pure function runs on the client
 		local delay = if Features.LaunchSlowMo then FlightModel.launchDelay(flown.v0) else 0
 		delay += FlightModel.contactExtra(q) -- batch K: the longer hit-stop on the foot, the same pure function as on the client
-		res.flight = { T = T, q = q, seed = s.seed, delay = delay, style = style }
+		-- batch NB1: the show stays on the landed ball for landingHold seconds (0 unless Features.NoBounce; not on a kick into The Wall)
+		local hold = if res.wall then 0 else flown.landingHold
+		res.flight = { T = T, q = q, seed = s.seed, delay = delay, style = style, hold = hold }
 		if game:GetService("RunService"):IsStudio() then -- [DEV] compared with the client's own plan (workspace.KKE_LastModel)
-			print(("[KKE] flight %s: T %.3f delay %.3f v0 %.1f angle %.2f apex %.1f"):format(style, T, delay, flown.v0, flown.angle, flown.apex))
+			print(("[KKE] flight %s: T %.3f delay %.3f hold %.3f v0 %.1f angle %.2f apex %.1f level %d"):format(style, T, delay, hold, flown.v0, flown.angle, flown.apex, flown.impactLevel))
 		end
 		s.model = true
-		s.minShow = T + delay
-		s.showTime = T + delay + (if res.wall then 1.1 else 0) -- The Wall: hit-stop and the short rebound
+		s.minShow = T + delay + hold
+		s.showTime = T + delay + hold + (if res.wall then 1.1 else 0) -- The Wall: hit-stop and the short rebound
 	end
 	s.settleAt = 0
 	s.pending = { cash = res.cash, perfect = ri == 4 }

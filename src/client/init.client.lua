@@ -458,6 +458,11 @@ local function onBallEvent(kind: string, d: any)
 				PowerBar.addShot(line.cash + line.firstCash)
 			end
 		end
+	elseif kind == "land" then -- batch NB1: the one landing of the kick; levels 3 and up get their own impact sound (ImpactFX)
+		if d.level < 3 then
+			SFX.play("ball_land", { gain = 1 })
+		end
+		KickProbe.event("landSound")
 	elseif kind == "bounce" then
 		SFX.play("ball_land", { gain = math.max(1 - 0.2 * d.n, 0.3) })
 		KickProbe.event("landSound")

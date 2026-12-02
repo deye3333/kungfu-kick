@@ -51,5 +51,8 @@ Features.LaunchSlowMo = true
 Features.ContactBeat = true
 -- LEAVE shrinks to the bottom right corner while the ball flies (batch AF5b, dropped before it was finished): off
 Features.LeaveSmall = false
+-- batch NB1: the ball flies one arc and stands still where it lands (no bounces, no roll); the landing is the climax.
+-- off = the bounces and the roll of the version before (server and client read it through FlightModel)
+Features.NoBounce = true
 
 return Features

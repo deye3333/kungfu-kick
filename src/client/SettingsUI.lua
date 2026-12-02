@@ -302,7 +302,7 @@ function SettingsUI.init(remotes: Instance)
 		end)
 	end)
 	replayLabel.TextColor3 = C.ink
-	addSlider("sfxVol", "Effects volume", "Kicks, bounces, buttons")
+	addSlider("sfxVol", "Effects volume", "Kicks, landings, buttons")
 	addSlider("ambVol", "Ambient volume", "Village wind, stands, birds")
 
 	-- gear button: bottom of the left button column, 44 x 44 in the 1280 x 720 frame; only shown on the main screen

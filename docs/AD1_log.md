@@ -163,3 +163,22 @@ Owner 23:14: the flat ball on the foot was lost, the cut to the flight came too 
 - BallTrail2.lua and ImpactFX.lua put back to the state of version 164 (commit 82e1a40). The AF5b work stays in commit d1927d2 only.
 - LEAVE shrinking in flight stays in the code behind Features.LeaveSmall = false. PowerBar: timing line and metres shown 0.3 s after the release (kept, used by the contact beat).
 - TX1b part 0 (23:20): tests (a) stud v2 + normal v2 + rough, (b) stud v1 + normal v2 + rough, (c) chk4 v2 + normal v2 + rough: all three GREY after 60 s. Place stays on v1. No upload.
+
+## NB1: one arc, the ball stands still where it lands (03/12, 00:16 to 00:40)
+Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distance rule untouched; picture and timing only.
+- Features.NoBounce (on; off = the bounces and roll of version 172, checked with one kick: 5 hops, selftest 31/31 + 6/6).
+- FlightModel: with NoBounce one hop to exactly D; far ceiling max(FarCap 280, FarSlope 0.07 x D) x timing factor; plan gets impactU, impactW,
+  impactAngle, impactLevel (1 + steps 70/130/200/270 reached by the vertical landing speed), landingHold = clamp(0.40 + 0.0012 w, 0.45, 0.85).
+  A kick into The Wall is aimed WallOver 26 studs behind the wall (DEVIATION from "keep the wall rule": one arc of the old rule met the wall 1500 studs up).
+- selftest: 30 / 30 one-arc check values (23 flights, 7 level / hold); fuzz 1000/1000 (D 15 to 20,000).
+- Server: show = T + launch delay + landingHold (0 on a wall kick). Display name "Bounce & Roll" -> "Technique" (Econ label, guide line, Dojo
+  description "The ball flies 4% farther per level.", settings hint). Keys, numbers, prices, saved data untouched.
+- BallSim: landing = one "ground" and one "stop" contact in the same frame, squash along the impact direction, sinks 25 to 35% of the radius in
+  0.08 s, hit-stop 2 to 6 frames by level, back to 92%, camera drops beside the path and pushes in for landingHold. Flight under 1 s: no chase.
+- ImpactFX.land: pit dragged back by the landing speed, chips fan ahead, rings of floor bricks pop / tilt / settle (1 ring level 3, 2 level 4,
+  3 level 5), flat hollow dust ring, tall dust only level 4 and 5 after 0.14 s. Glow colour from ImpactFX.crackColor. Pool only, no new Instance.
+- Kicks (D / angle / apex / T server = T client / level / hold): 144 Miss 10.71 / 8.7 / 0.600 / 1 / 0.461; 229.5 OK 16.77 / 21.2 / 0.933 / 2 / 0.498;
+  979.8 OK 15.26 / 81.6 / 1.829 / 3 / 0.592; 2173 Perfect + Chi 24.06 / 297.8 / 3.495 / 5 / 0.766; wall 20568.5: T 8.754, apex 1874.8.
+  Stop = server distance on every kick. data test 20/20, ad1test 16/16 (the test needs a free pitch slot, 2 free bench places, gym tier under max).
+- NOT done: slow motion of the picture at the landing (level 3+); result card timing not measured; pictures at 16 fps (Studio in the background).
+- Pictures concept\nb1\: side_980, land_1, land_hold, strong_land, dojo_technique.

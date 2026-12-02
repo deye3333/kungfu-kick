@@ -56,6 +56,14 @@ end
 -- batch K (Features.ContactBeat): 0.42 s and a slower start (35 studs/s), so the ball is still next to the kicker while the camera
 -- holds the close-up for Contact.HoldClose seconds
 local ContactBeat = require(script.Parent.Features).ContactBeat == true
+-- NO BOUNCE (batch NB1, Features.NoBounce): the ball flies ONE arc from the foot to exactly D and stands still where it lands: no
+-- bounces, no roll. The physics of the arc and the angle rule are unchanged; only the far ceiling is new (see ceilingFar).
+local NoBounce = require(script.Parent.Features).NoBounce == true
+FlightModel.NoBounce = NoBounce
+FlightModel.FarCap = 280 -- far ceiling with NoBounce: max(FarCap, FarSlope x D) x ceiling factor of the timing x HeightScale
+FlightModel.FarSlope = 0.07
+FlightModel.WallOver = 26 -- NoBounce, a kick into The Wall: the arc is aimed this far behind the wall
+FlightModel.ImpactSteps = { 70, 130, 200, 270 } -- impact level = 1 + how many of these the vertical landing speed reaches
 FlightModel.Launch = if ContactBeat then { H = 0.42, FirstSpeed = 35 } else { H = 0.30, FirstSpeed = 180 }
 -- THE CONTACT (batch K): real seconds of the hit-stop by quality (1 Miss, 2 OK, 3 Good, 4 Perfect, 5 Chi special / secret shot);
 -- Base = the hit-stop before this batch; HoldClose = real seconds the camera stays at the close-up after the ball has left the foot;
@@ -119,7 +127,30 @@ export type Plan = {
 	swerve: number, -- studs (unsigned)
 	drift: number, -- studs the bounces move on to the other side
 	curl: number, -- studs the roll adds
+	-- the landing of the FIRST hop (batch NB1): speeds at the touchdown, angle of descent (degrees), impact level 1..5 and the real
+	-- seconds the show stays on the landed ball (0 unless NoBounce)
+	impactU: number,
+	impactW: number,
+	impactAngle: number,
+	impactLevel: number,
+	landingHold: number,
 }
+
+-- impact level 1..5 from the vertical speed of the touchdown
+function FlightModel.impactLevel(w: number): number
+	local n = 1
+	for _, step in ipairs(FlightModel.ImpactSteps) do
+		if math.abs(w) >= step then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- real seconds the show holds on the landed ball (NoBounce)
+function FlightModel.landingHold(w: number): number
+	return math.clamp(0.40 + 0.0012 * math.abs(w), 0.45, 0.85)
+end
 
 function FlightModel.ceiling(D: number, quality: number): number
 	-- the apex rule of the AF1 flight (the owner: the ball need not fly higher than it did)
@@ -127,8 +158,10 @@ function FlightModel.ceiling(D: number, quality: number): number
 end
 
 -- the far ceiling (batch AF6): no first apex is ever higher than this, whatever the style
-function FlightModel.ceilingFar(quality: number): number
-	return 160 * FlightModel.Quality[quality].ceil * FlightModel.HeightScale
+-- batch NB1: with NoBounce the whole distance is one arc, so the ceiling grows with the distance D
+function FlightModel.ceilingFar(quality: number, D: number?): number
+	local base = if NoBounce then math.max(FlightModel.FarCap, FlightModel.FarSlope * (D or 0)) else 160
+	return base * FlightModel.Quality[quality].ceil * FlightModel.HeightScale
 end
 
 -- one airborne hop from the ground: flight time, landing speeds, length, apex
@@ -170,6 +203,9 @@ local function chain(v0: number, angleDeg: number, drag: number, jit: { number }
 		table.insert(hops, { t0 = t0, T = T, x0 = x0, len = len, u = u, w = w, uT = uT, wT = wT, apex = apex })
 		t0 += T
 		x0 += len
+		if NoBounce then -- one arc: the ball stands still where it lands
+			return hops, lam, t0, x0, 0, FlightModel.MU * g, 0
+		end
 		u = FlightModel.BounceU * uT
 		w = (FlightModel.BounceW + (if jit then jit[bounces + 1] or 0 else 0)) * math.abs(wT)
 		if bounces >= FlightModel.MaxBounces or w * w / (2 * g) < FlightModel.MinHop then
@@ -258,7 +294,7 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 			lower(floorAngle, cap)
 		end
 	end
-	local far = FlightModel.ceilingFar(quality)
+	local far = FlightModel.ceilingFar(quality, D)
 	if hops[1].apex > far * (1 + 1e-9) then -- the far ceiling holds for every style
 		lower(FlightModel.MinAngle, far)
 	end
@@ -311,6 +347,11 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 		swerve = amp,
 		drift = drift,
 		curl = curl,
+		impactU = hops[1].uT * kx,
+		impactW = math.abs(hops[1].wT),
+		impactAngle = math.deg(math.atan2(math.abs(hops[1].wT), math.max(hops[1].uT * kx, 1e-9))),
+		impactLevel = FlightModel.impactLevel(hops[1].wT),
+		landingHold = if NoBounce then FlightModel.landingHold(hops[1].wT) else 0,
 	}
 end
 
@@ -376,7 +417,9 @@ end
 -- (the ball flies the path of `reach` and is stopped by the wall at D). Returns (seconds from the foot to the stop or the wall, plan).
 function FlightModel.show(D: number, reach: number?, hitsWall: boolean, quality: number, seed: number?, opts: Options?, style: string?): (number, Plan)
 	if hitsWall then
-		local far = math.clamp(reach or D, D * 1.02, D * 4)
+		-- batch NB1: one arc would still be far up in the sky at D, so with NoBounce the ball is aimed to come down WallOver studs
+		-- behind the wall: it meets the wall face about 10 to 14 studs above the ground
+		local far = if NoBounce then D + FlightModel.WallOver else math.clamp(reach or D, D * 1.02, D * 4)
 		local plan = FlightModel.plan(far, quality, seed, opts, style)
 		return FlightModel.timeAt(plan, D), plan
 	end
@@ -398,7 +441,7 @@ function FlightModel.selftest(): (boolean, string)
 	local function near(a: number, b: number, tol: number): boolean
 		return math.abs(a - b) <= math.max(math.abs(b) * tol, 0.06)
 	end
-	for _, c in ipairs(cases) do
+	for _, c in ipairs(if NoBounce then {} else cases) do
 		local p = FlightModel.plan(c[1], c[2], nil, nil, "cur")
 		local endD = FlightModel.at(p, p.total)
 		local lastD = FlightModel.at(p, p.total - 1e-4)
@@ -448,7 +491,7 @@ function FlightModel.selftest(): (boolean, string)
 	}
 	local nStyle, nStyleOk = 0, 0
 	for _, name in ipairs(FlightModel.StyleNames) do
-		for _, list in ipairs({ styleCases.all, styleCases[name] }) do
+		for _, list in ipairs(if NoBounce then {} else { styleCases.all, styleCases[name] }) do
 			for _, c in ipairs(list) do
 				local p = FlightModel.plan(c[1], c[2], nil, nil, name)
 				local function rel(a: number, b: number): boolean
@@ -477,21 +520,62 @@ function FlightModel.selftest(): (boolean, string)
 		{ 8983, 3945.5984502904321, 3.718568356934937, 6.4134309382325245 },
 	}) do
 		local p = FlightModel.plan(c[1], 2, 12345, nil, "cur")
-		if math.abs(p.v0 - c[2]) < 1e-6 and math.abs(p.angle - c[3]) < 1e-6 and math.abs(p.total - c[4]) < 1e-6 then
+		if NoBounce or math.abs(p.v0 - c[2]) < 1e-6 and math.abs(p.angle - c[3]) < 1e-6 and math.abs(p.total - c[4]) < 1e-6 then
 			nCur += 1
 		else
 			all = false
 			table.insert(out, ("cur D %d: FAIL v0 %.9f angle %.9f total %.9f"):format(c[1], p.v0, p.angle, p.total))
 		end
 	end
-	table.insert(out, ("cur = version 161: %d / 6"):format(nCur))
+	table.insert(out, if NoBounce then "bounce check values skipped (NoBounce on)" else ("cur = version 161: %d / 6"):format(nCur))
+	if NoBounce then
+		-- batch NB1: one arc. X, quality, angle, v0, apex, seconds in the air, angle of descent (no variation)
+		local nb: { [string]: { { number } } } = {
+			mid = { { 60, 2, 24.00, 157.5, 8.3, 0.58, 35.7 }, { 115, 2, 22.79, 222.4, 15.0, 0.79, 34.1 }, { 154, 1, 11.00, 363.7, 9.5, 0.63, 18.3 }, { 187, 2, 18.23, 310.9, 19.1, 0.89, 28.0 },
+				{ 428, 2, 16.00, 498.1, 38.1, 1.25, 24.8 }, { 435, 4, 21.00, 441.5, 51.3, 1.45, 31.1 }, { 858.29, 2, 16.00, 705.3, 76.5, 1.77, 24.8 }, { 980, 2, 16.00, 753.7, 87.3, 1.89, 24.8 },
+				{ 980, 4, 21.00, 662.7, 115.6, 2.18, 31.1 }, { 1903.33, 2, 16.00, 1050.3, 169.6, 2.64, 24.8 }, { 2308.7, 2, 16.00, 1156.8, 205.7, 2.91, 24.8 }, { 2892.42, 2, 15.66, 1307.3, 252.0, 3.22, 24.3 },
+				{ 2892.42, 4, 19.91, 1163.7, 322.0, 3.63, 29.6 }, { 2892.42, 5, 22.50, 1094.1, 364.0, 3.86, 32.3 }, { 4492.42, 4, 14.68, 1657.7, 361.6, 3.85, 22.3 }, { 6092.42, 2, 11.46, 2192.1, 383.8, 3.97, 18.1 } },
+			cur = { { 428, 2, 12.28, 562.3, 29.0, 1.09, 19.3 }, { 980, 2, 8.19, 1033.2, 43.8, 1.34, 13.1 }, { 2892.42, 4, 6.18, 2013.3, 96.2, 1.99, 9.6 } },
+			high = { { 187, 2, 24.00, 278.0, 25.9, 1.03, 35.7 }, { 980, 2, 24.00, 636.4, 135.6, 2.36, 35.7 }, { 980, 4, 32.00, 571.8, 188.2, 2.78, 44.4 }, { 1903.33, 2, 23.07, 900.4, 252.0, 3.22, 34.5 } },
+		}
+		local n, nOk = 0, 0
+		for _, name in ipairs(FlightModel.StyleNames) do
+			for _, c in ipairs(nb[name]) do
+				local p = FlightModel.plan(c[1], c[2], nil, nil, name)
+				local function rel(a: number, b: number): boolean
+					return math.abs(a - b) <= math.max(math.abs(b) * 0.005, 0.05)
+				end
+				local ok = math.abs(p.angle - c[3]) <= 0.03 and rel(p.v0, c[4]) and rel(p.apex, c[5]) and math.abs(p.total - c[6]) <= 0.02 and math.abs(p.impactAngle - c[7]) <= 0.15
+				ok = ok and #p.hops == 1 and p.rollLen == 0 and math.abs(FlightModel.at(p, p.total - 1e-6) - c[1]) < 0.01 and FlightModel.at(p, p.total) == p.D
+				n += 1
+				nOk += if ok then 1 else 0
+				if not ok then
+					all = false
+					table.insert(out, ("one arc %s X %s q%d: FAIL angle %.2f v0 %.1f apex %.1f T %.2f descent %.1f"):format(name, tostring(c[1]), c[2], p.angle, p.v0, p.apex, p.total, p.impactAngle))
+				end
+			end
+		end
+		-- impact level and landing hold (style mid): X, quality, level, hold
+		for _, c in ipairs({ { 60, 2, 1, 0.46 }, { 187, 2, 2, 0.49 }, { 435, 4, 2, 0.55 }, { 980, 2, 3, 0.60 }, { 1903.33, 2, 4, 0.67 }, { 2892.42, 2, 5, 0.73 }, { 2892.42, 4, 5, 0.78 } }) do
+			local p = FlightModel.plan(c[1], c[2], nil, nil, "mid")
+			local ok = p.impactLevel == c[3] and math.abs(p.landingHold - c[4]) <= 0.006
+			n += 1
+			nOk += if ok then 1 else 0
+			if not ok then
+				all = false
+				table.insert(out, ("impact X %s q%d: FAIL level %d hold %.3f w %.1f"):format(tostring(c[1]), c[2], p.impactLevel, p.landingHold, p.impactW))
+			end
+		end
+		table.insert(out, ("one arc (NoBounce): %d / %d check values"):format(nOk, n))
+	end
 	-- seeded plans: still stop exactly at D, and the same seed gives the same plan
 	for seed = 1, 40 do
 		local D = 60 + seed * seed * 13.7
 		local q = seed % 5 + 1
 		local a, b = FlightModel.plan(D, q, seed * 7919), FlightModel.plan(D, q, seed * 7919)
 		local endD = FlightModel.at(a, a.total - 1e-5)
-		if math.abs(endD - D) > 0.01 or a.total ~= b.total or a.total ~= a.total or a.total <= 0 or a.total > 30 then
+		-- (a ball that lands at speed is still impactU x 1e-5 studs short of D at that moment)
+		if math.abs(endD - D) > 0.01 + a.impactU * (if NoBounce then 2e-5 else 0) or FlightModel.at(a, a.total) ~= D or a.total ~= b.total or a.total ~= a.total or a.total <= 0 or a.total > 30 then
 			all = false
 			table.insert(out, ("seed %d D %.0f q%d: FAIL end %.3f total %.3f kx %.6f"):format(seed, D, q, endD, a.total, a.kx))
 		end
@@ -506,13 +590,13 @@ function FlightModel.fuzz(n: number, seed: number, yield: (() -> ())?): (number,
 	local rng = Random.new(seed)
 	local pass, bad = 0, {}
 	for i = 1, n do
-		local D = 15 * (2000 ^ rng:NextNumber())
+		local D = 15 * ((if NoBounce then 20000 / 15 else 2000) ^ rng:NextNumber())
 		local q = rng:NextInteger(1, 5)
 		local name = FlightModel.StyleNames[rng:NextInteger(1, #FlightModel.StyleNames)]
 		local sd = rng:NextInteger(1, 2 ^ 31 - 1)
 		local p = FlightModel.plan(D, q, sd, nil, name)
 		local endD = FlightModel.at(p, p.total - 1e-6)
-		local ok = math.abs(endD - D) < 0.01 and p.apex <= FlightModel.ceilingFar(q) * 1.005 and p.total == p.total and p.total > 0 and p.total < math.huge
+		local ok = math.abs(endD - D) < 0.01 and (p.apex <= FlightModel.ceilingFar(q, D) * 1.005 or p.angle <= FlightModel.MinAngle + 1e-6) and p.total == p.total and p.total > 0 and p.total < math.huge
 		ok = ok and p.angle >= FlightModel.MinAngle - 1e-9 and p.angle <= FlightModel.Quality[q].angle * 1.06 + 1e-9
 		if ok then
 			pass += 1
