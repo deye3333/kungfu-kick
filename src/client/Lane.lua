@@ -8,6 +8,7 @@ local KKE = ReplicatedStorage:WaitForChild("KKE")
 local Balance = require(KKE.Balance)
 local Econ = require(KKE.Econ)
 local KickSim = require(KKE.KickSim)
+local LaneRuler = require(KKE.LaneRuler)
 local VirtualDistance = require(KKE.VirtualDistance)
 local MapKit = require(KKE.MapKit)
 local WallMesh = require(script.Parent.WallMesh)
@@ -155,7 +156,7 @@ function Lane.begin(cx: number, _seed: number?, _list: any, w: number?)
 	markFolder = folder("Marks", root)
 	Lane.marks = {}
 	for n = 1, COUNT do
-		Lane.marks[n] = { n = n, z = KickSim.wallZ(n), built = false }
+		Lane.marks[n] = { n = n, z = LaneRuler.lane(KickSim.wallZ(n), KickSim.world), built = false } -- batch EL1b: lane position; the sign shows the real distance
 	end
 	Lane.update(0)
 end

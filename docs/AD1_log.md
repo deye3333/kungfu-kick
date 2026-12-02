@@ -200,3 +200,26 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
 - MCP note: start_stop_play got stuck ("Start play hasn't finished yet") after a start sent during a stop; Play was started with
   StudioTestService:ExecutePlayModeAsync from Edit instead.
 - Pictures concept\nb1\v2\: land_980, strong_land, strong_hold.
+
+## EL1b lane ruler (03/12, 01:15 to 02:00), Features.LaneRuler = true
+- shared/LaneRuler (pure): K = Econ.MarkK = 240, 1 : 1 up to mark 5 (D5 492.421875), then 160 studs of lane per mark, MaxMark 2000.
+  markIndex, markDistance, toLane, toReal, markX; lane(d, world) / real(x, world) are what the game calls (identity while the flag is off;
+  other worlds: the marks keep their lane place). Econ: MarkFirst / MarkStep / MarkK (wallD reads them, same numbers), zoneOfMark, roman,
+  clubTitle. /kk selftest: "lane ruler 108 / 108".
+- Through the ruler: mark pillars and The Wall (client/Lane: wall at X 2,892.42), zone starts and gates (ZoneData.startOf, so ZoneScenery,
+  ImpactFX zone tint and GateSmash follow), the flight on server and client (FlightModel.show gets the lane distance and lane reach; BallSim
+  converts the server legs once, a rebound keeps its length in studs), camera, pit, trail (they already used lane coordinates).
+- Real numbers on the screen: running metres, next-mark line, progress, speed (real studs per second, shortened from 10,000), mark signs,
+  result card, BEST. UIStyle.num / VirtualDistance.fmt: suffixes to Dc (1e33), then 1.59e196; never nan / inf; metres never negative.
+- /kk dist <studs>: the server forces the reach of the typer's next kick once (KickSim.resolveKick 5th value); The Wall still stops it.
+- Kicks (real D: lane X at the stop / server T / angle / apex): 980: 858.28 / 1.732 / 15.38 / 73.1; 5,000: 1,903.33 / 2.601 / 15.47 / 164.7;
+  8,983: 2,308.72 / 2.879 / 15.41 / 201.6; wall (30,000 forced): flies to the wall at 2,892.42 in 3.176 s, apex 252.0 (before the ruler:
+  8.754 s, apex 1,875), rebound stop 20,568.6 = server 20,568.5. Stop = server distance on every kick. Brief values for comparison (no
+  variation): 16.00 / 76.5 / 1.77; 169.6 / 2.64; 205.7 / 2.91.
+- Tests: selftest PASS, fuzz 1000/1000, data test 20/20, ad1test 16/16 (prep: 3 bench cards sold, pitch slot 1 emptied), selene 0 errors,
+  no CreatorError. Flag off, 1 kick: stop X 979.86 = real (lane 1 : 1 as before); flag back on (not played again after that).
+- Kept / not done: the wall kick still aims 26 studs behind the wall (FlightModel.WallOver; it works on the lane too); zones are still
+  the table of 10 (zoneOfMark and Roman club names are there and tested, used once The Wall goes); only 4 kicks instead of the 5 of the
+  brief (187, 492, 600 not kicked: they lie in the 1 : 1 part); pictures mark5_join, far_9000_apex, far_9000_side not taken; test profile
+  not restored (cards sold by the test prep, Cash and cards from the kicks).
+- Pictures concept\el1b\: wall_new_place (ball in flight at real 9,172 m, marks 16 to 19 evenly spaced, The Wall ahead), wall_result_card.

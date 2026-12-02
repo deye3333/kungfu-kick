@@ -58,5 +58,9 @@ Features.NoBounce = true
 -- landing point and speed lines at the edge of the screen for 0.2 s (client/ImpactFrames). Never with reduced motion. false = no screen beat;
 -- the 3D part of the landing stays.
 Features.ImpactFrames = true
+-- LANE RULER (batch EL1b, shared/LaneRuler): the lane is drawn true to scale up to mark 5; every later mark takes 160 studs of lane, so a
+-- far kick flies a readable arc (The Wall, mark 20, stands at X 2,892.42). Marks, gates, zones, the flight and the camera use the lane
+-- position; every number on the screen is the real distance. false = the lane 1 : 1 as before (server and client read it through LaneRuler).
+Features.LaneRuler = true
 
 return Features

@@ -14,10 +14,18 @@ function VirtualDistance.toMeters(z: number): number
 	return math.max(z, 0) -- real distance: 1 stud = 1 m
 end
 
-local UNITS = { "", "K", "M", "B", "T", "Qa", "Qi" }
+local UNITS = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 
 -- shortens big numbers: 950 m; 1.2K m; 3.4M m; 5.6B m; ...
 function VirtualDistance.fmt(m: number): string
+	if m ~= m or m < 0 then
+		m = 0
+	end
+	if m >= 1e36 then -- batch EL1b: beyond the suffixes: 1.59e196 m
+		m = math.min(m, 1e308)
+		local e = math.floor(math.log10(m))
+		return ("%.2fe%d m"):format(m / 10 ^ e, e)
+	end
 	if m < 1000 then
 		return ("%d m"):format(math.floor(m + 0.5))
 	end

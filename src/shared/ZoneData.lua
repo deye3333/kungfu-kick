@@ -4,6 +4,7 @@
 -- (built by tools\BuildPlace.lua, split by mesh name "KK2_<piece>__<group>"). Groups "main" and "accent" are near-white and are tinted
 -- with the two club colours by the client (client/ZoneScenery), so one gate, flag and lamp mesh serves every club.
 local Econ = require(script.Parent.Econ)
+local LaneRuler = require(script.Parent.LaneRuler)
 
 local ZoneData = {}
 
@@ -45,7 +46,8 @@ ZoneData.FirstGateD = 40 -- zone 1 starts at the kick zone; its gate stands a li
 
 -- distance along the lane where zone `zone` starts in world `world` (zone 1 starts at 0)
 function ZoneData.startOf(zone: number, world: number): number
-	return if zone <= 1 then 0 else Econ.markD(2 * (zone - 1), world)
+	-- batch EL1b: a position ON THE LANE (shared/LaneRuler; the real distance while Features.LaneRuler is off)
+	return if zone <= 1 then 0 else LaneRuler.lane(Econ.markD(2 * (zone - 1), world), world)
 end
 
 -- zone (1..10) of a distance along the lane

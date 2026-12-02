@@ -784,7 +784,7 @@ function PowerBar.setFlight(f: Flight)
 	if speed ~= S.speed then
 		S.speed = speed
 		speedLabel.Visible = true
-		speedLabel.Text = UIStyle.dots(f.speed) .. " m/s"
+		speedLabel.Text = (if f.speed < 10000 then UIStyle.dots(f.speed) else UIStyle.num(f.speed)) .. " m/s" -- batch EL1b: real speed, shortened when large
 	end
 end
 

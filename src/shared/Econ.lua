@@ -44,8 +44,11 @@ Econ.LuckPerQ = 0.25
 Econ.LuckPerLevel = 0.1
 
 -- walls
+Econ.MarkFirst = 60 -- distance of mark 1
+Econ.MarkStep = 1.25 -- every gap between two marks is this many times the gap before
+Econ.MarkK = Econ.MarkFirst / (Econ.MarkStep - 1) -- 240
 function Econ.wallD(n: number): number -- distance from the kick spot (studs): 60, 135, 229, ... 20577
-	return 240 * (1.25 ^ n - 1)
+	return Econ.MarkK * (Econ.MarkStep ^ n - 1)
 end
 function Econ.isBoss(n: number): boolean
 	return n % Econ.BossEvery == 0
@@ -155,6 +158,29 @@ function Econ.clubOf(marksPassed: number, atWall: boolean?): number
 		return #Econ.Clubs
 	end
 	return math.clamp(math.floor(marksPassed / 2) + 1, 1, #Econ.Clubs)
+end
+-- batch EL1b (pure, for the lane without The Wall): zone, club and round of a ball that has passed m marks. Two marks per zone, ten
+-- clubs per round: marks 0-1 zone 1, 2-3 zone 2, ... 20-21 zone 11 = club 1 again, round 2.
+function Econ.zoneOfMark(m: number): (number, number, number)
+	local zone = math.floor(math.max(m, 0) / 2) + 1
+	return zone, (zone - 1) % #Econ.Clubs + 1, math.floor((zone - 1) / #Econ.Clubs) + 1
+end
+local ROMAN = { { 1000, "M" }, { 900, "CM" }, { 500, "D" }, { 400, "CD" }, { 100, "C" }, { 90, "XC" }, { 50, "L" }, { 40, "XL" }, { 10, "X" }, { 9, "IX" }, { 5, "V" }, { 4, "IV" }, { 1, "I" } } :: { { any } }
+function Econ.roman(n: number): string -- 1..3999
+	n = math.clamp(math.floor(n), 1, 3999)
+	local out = ""
+	for _, r in ipairs(ROMAN) do
+		while n >= r[1] do
+			out ..= r[2]
+			n -= r[1]
+		end
+	end
+	return out
+end
+-- club name as shown on the lane: the plain name in round 1, from round 2 on with the round in Roman numerals ("BAMBOO VILLAGE FC II")
+function Econ.clubTitle(club: number, round: number): string
+	local name = string.upper(Econ.Clubs[math.clamp(club, 1, #Econ.Clubs)].name)
+	return if round >= 2 then name .. " " .. Econ.roman(round) else name
 end
 -- club that owns mark n (marks 1-2 club 1, 3-4 club 2, ... 19-20 club 10)
 function Econ.clubOfMark(n: number): number

@@ -75,7 +75,7 @@ end
 --   marks passed = marks n with D(n) <= d;  cash = (sum R(n) passed + frac * R(next) + d / 5) * ball * streak * world * gamepass
 -- legs: what the client replays { d0, d1, v0, dir, result = "stop" | "wall" }.
 -- batch AF3s: secretTier (0 / nil = none) is decided by the SERVER (shared/SecretShot.pick); its force multiplies E next to the Chi special.
-function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: number?)
+function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: number?, forceReach: number?)
 	local w = st.w or 1
 	local decel = Econ.Decel
 	local special = st.chi >= Econ.ChiFull
@@ -88,6 +88,9 @@ function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: nu
 	local E = Pw * Econ.Rhythm[ri] * (if special then 2 else 1) * SecretShot.force(secret)
 	local wallD = Econ.markD(COUNT, w)
 	local reach = Econ.kickDistance(E, roll)
+	if forceReach and forceReach == forceReach and forceReach > 0 then -- [DEV] /kk dist (server/DevCommands): the distance of this kick is given
+		reach = math.min(forceReach, 1e300)
+	end
 	local hitTheWall = reach >= wallD
 	local d = math.min(reach, wallD)
 	local passed = 0

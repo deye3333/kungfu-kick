@@ -127,6 +127,15 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 				s.forceSecret = if n > 0 then n else nil
 				msg = if n > 0 then ("the next kick is %s (%s)"):format(SecretShot.Tiers[n].name, SecretShot.oddsText(n)) else "no secret shot forced"
 			end
+		elseif cmd == "dist" then -- batch EL1b: real distance (studs) of the typer's NEXT kick, once; rewards as a normal kick of that distance
+			local n = tonumber(a)
+			if n and n == n and n > 0 then
+				s.forceDist = math.min(n, 1e300)
+				msg = ("the next kick goes %s studs (The Wall still stops it)"):format(tostring(s.forceDist))
+			else
+				s.forceDist = nil
+				msg = "no distance forced. Use: /kk dist <studs>"
+			end
 		elseif cmd == "flight" then -- batch AF6: launch angle style of the typer's own following kicks (kept on the server, not saved)
 			local FlightModel = require(KKE.FlightModel)
 			if a == nil or a == "" then
@@ -158,6 +167,9 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 					end
 				end
 			end
+			local rulerOk, rulerN, rulerBad = require(KKE.LaneRuler).selftest() -- batch EL1b
+			table.insert(parts, "lane ruler " .. rulerN .. (if rulerOk then " PASS" else " FAIL (" .. rulerBad .. ")"))
+			all = all and rulerOk
 			msg = (if all then "SELFTEST PASS: " else "SELFTEST FAIL: ") .. table.concat(parts, " · ")
 			print("[KKE] " .. msg)
 		elseif cmd == "ad1test" then -- [Studio only] server checks of the batch AD1 requests: kick spots, hold-to-buy distance, BAG equip / unequip / swap, Belt Up switch

@@ -6,6 +6,7 @@ local KKE = ReplicatedStorage:WaitForChild("KKE")
 local remotes = KKE:WaitForChild("Remotes")
 local Balance = require(KKE.Balance)
 local KickSim = require(KKE.KickSim)
+local LaneRuler = require(KKE.LaneRuler)
 local VirtualDistance = require(KKE.VirtualDistance)
 local Econ = require(KKE.Econ)
 local Lane = require(script.Lane)
@@ -157,6 +158,7 @@ local kickPlaying = false -- kick motion (including recovery and walking back to
 -- batch LV1: LEAVE works during a kick too. leavable = the ball has left the foot (flight, discovery scene, result card);
 -- leaving = LEAVE was pressed in that time: the rest of the show is cut short, the result and the Cash are the server's.
 local leavable, leaving = false, false
+local rulerClock = { t = 0, d = 0 } -- batch EL1b: last real distance of the flying ball (for the real speed on the HUD)
 local ballFlying = false -- batch AF5b: the ball of this kick is in flight (BallSim.run is running)
 -- batch AF4 (Features.FlightV2): how flat the ball is pressed on the foot in the hit-stop of this kick (nil = the value of KickVFX)
 local teeSquash: number? = nil
@@ -488,8 +490,20 @@ local function onBallEvent(kind: string, d: any)
 	elseif kind == "dist" then
 		-- distance meter running with the ball + the next mark
 		local nextN = math.min(d.wall, Econ.WallCount)
-		meterMax = math.max(meterMax, VirtualDistance.toMeters(d.z))
-		progressMax = math.max(progressMax, math.min(KickSim.progress(d.z), (d.wall - 1) + 0.999))
+		-- batch EL1b: d.z is the ball's place ON THE LANE; every number on the screen is the real distance
+		local zReal = if LaneRuler.on and typeof(d.real) == "number" then d.real else LaneRuler.real(d.z, KickSim.world)
+		local speedReal = d.v
+		if LaneRuler.on then
+			local nowT = os.clock()
+			if zReal > rulerClock.d and nowT > rulerClock.t and nowT - rulerClock.t < 0.5 then
+				speedReal = (zReal - rulerClock.d) / (nowT - rulerClock.t)
+			elseif d.v <= 0 then
+				speedReal = 0
+			end
+			rulerClock.t, rulerClock.d = nowT, zReal
+		end
+		meterMax = math.max(meterMax, VirtualDistance.toMeters(zReal))
+		progressMax = math.max(progressMax, math.min(KickSim.progress(zReal), (d.wall - 1) + 0.999))
 		local luck = (kickLuck.base + Econ.LuckPerQ * progressMax + Econ.LuckPerLevel * kickLuck.lk) * (if kickLuck.perfect then Econ.PerfectLuck else 1) * kickLuck.aura
 		local markAt, segStart = KickSim.wallZ(nextN), KickSim.wallZ(d.wall - 1)
 		SFX.wind(d.v * playScale) -- wind follows the ball speed (fast-forwarded kicks use the displayed speed)
@@ -498,10 +512,10 @@ local function onBallEvent(kind: string, d: any)
 		F.zone = d.wall -- marks passed + 1
 		F.meters = meterMax
 		F.nextN = nextN
-		F.remain = math.max(markAt - d.z, 0)
-		F.frac = (d.z - segStart) / math.max(markAt - segStart, 1)
+		F.remain = math.max(markAt - zReal, 0)
+		F.frac = (zReal - segStart) / math.max(markAt - segStart, 1)
 		F.fast = playScale
-		F.speed = d.v
+		F.speed = speedReal
 		PowerBar.setFlight(F)
 	end
 end

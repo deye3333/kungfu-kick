@@ -10,6 +10,7 @@ local KKE = ReplicatedStorage:WaitForChild("KKE")
 local Balance = require(KKE.Balance)
 local Econ = require(KKE.Econ)
 local KickSim = require(KKE.KickSim)
+local LaneRuler = require(KKE.LaneRuler)
 local TeamConfig = require(KKE.TeamConfig)
 local Profile = require(script.Profile)
 local Team = require(script.Team)
@@ -379,7 +380,8 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 		return rng:NextNumber()
 	end)
 	dev.forceSecret = nil
-	local res = KickSim.resolveKick(p.kick, ri, s.seed, secret)
+	local res = KickSim.resolveKick(p.kick, ri, s.seed, secret, dev.forceDist) -- forceDist: dev command /kk dist, once
+	dev.forceDist = nil
 	if secret > 0 then
 		local book = p.stats.secret or table.create(SecretShot.Count, 0)
 		book[secret] = (book[secret] or 0) + 1
@@ -410,7 +412,9 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 		local q = if res.special or (res.secretTier or 0) > 0 then 5 else ri
 		-- batch AF6: the launch angle style of this player (server side only, never taken from the client; unknown = the default)
 		local style = FlightModel.style(s.flightStyle)
-		local T, flown = FlightModel.show(res.d, res.reach, res.wall, q, s.seed, nil, style)
+		-- batch EL1b: the ball flies over the LANE distance (shared/LaneRuler; the real distance while the ruler is off). The client does the same.
+		local world = p.kick.w or 1
+		local T, flown = FlightModel.show(LaneRuler.lane(res.d, world), LaneRuler.lane(res.reach, world), res.wall, q, s.seed, nil, style)
 		-- batch AF5: the slow motion off the foot makes the show longer by launchDelay(v0); the same pure function runs on the client
 		local delay = if Features.LaunchSlowMo then FlightModel.launchDelay(flown.v0) else 0
 		delay += FlightModel.contactExtra(q) -- batch K: the longer hit-stop on the foot, the same pure function as on the client

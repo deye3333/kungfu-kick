@@ -16,6 +16,7 @@ local KKE = ReplicatedStorage:WaitForChild("KKE")
 local Balance = require(KKE.Balance)
 local Econ = require(KKE.Econ)
 local KickSim = require(KKE.KickSim)
+local LaneRuler = require(KKE.LaneRuler)
 local Lane = require(script.Parent.Lane)
 local FlightPath = require(script.Parent.FlightPath)
 local Tuning = require(script.Parent.Tuning)
@@ -77,7 +78,7 @@ local function fireContact(info: any)
 		task.spawn(fn, info)
 	end
 end
-local distEvent = { z = 0, wall = 1, v = 0 }
+local distEvent = { z = 0, wall = 1, v = 0, real = 0 } -- real (batch EL1b): the real distance of the ball, for the screen
 -- batch AF2 (client/ImpactFX): LIVE STATE of the ball, one table reused every frame: kick (counts the kicks), active, x / floor (as drawn),
 -- zr (real lane z; drawn at zr - Lane.originZ), ground (rolling or touching the ground), speed (studs/s as shown).
 BallSim.Live = { kick = 0, active = false, x = 0, zr = 0, floor = 0.2, ground = false, speed = 0 }
@@ -167,7 +168,37 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 	onEvent("speed", { scale = scale })
 
 	-- the kick spot is at d = 0 but the ball starts a little off it (startPos.Z): bend the first stretch linearly so mark 1 stays where it is
-	local first = KickSim.wallZ(1)
+	-- batch EL1b (shared/LaneRuler): inside this function every distance `d` is a position ON THE LANE. The legs of the server (real
+	-- distances) are converted once, here; a rebound keeps its length in studs. Numbers for the screen go back through LaneRuler.real.
+	local world = KickSim.world or 1
+	local RL = LaneRuler.on and V2
+	local function L(dd: number): number
+		return if RL then LaneRuler.lane(dd, world) else dd
+	end
+	local function markAt(n: number): number
+		return L(KickSim.wallZ(n))
+	end
+	local legs = outcome.legs
+	if RL then
+		legs = table.create(#outcome.legs)
+		for i, g in ipairs(outcome.legs) do
+			local c = table.clone(g)
+			c.d0 = L(g.d0)
+			c.d1 = if g.dir < 0 then c.d0 - (g.d0 - g.d1) else L(g.d1)
+			legs[i] = c
+		end
+	end
+	-- real distance of lane position dd on leg g (for the screen). A rebound off The Wall counts stud for stud back from the wall.
+	local function realOf(dd: number, g: any): number
+		if not RL then
+			return dd
+		end
+		if g and g.dir < 0 then
+			return LaneRuler.real(g.d0, world) - (g.d0 - dd)
+		end
+		return LaneRuler.real(dd, world)
+	end
+	local first = markAt(1)
 	local function toZ(d: number): number
 		if d >= first then
 			return d
@@ -180,7 +211,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		firstMark[n] = true
 	end
 	local legIndex = 1
-	local leg = outcome.legs[1]
+	local leg = legs[1]
 	local total = leg.d1
 	local FT = Tuning.Flight
 	local ri = math.clamp(math.floor(tonumber(outcome.ri) or 2), 1, 4)
@@ -215,7 +246,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		local q = math.clamp(math.floor(tonumber(outcome.flight.q) or quality), 1, 5)
 		local plan2
 		local style = FlightModel.style(outcome.flight.style) -- batch AF6: the style the server used for this kick (unknown = the default)
-		fmT, plan2 = FlightModel.show(total, outcome.reach, leg.result == "wall", q, tonumber(outcome.flight.seed), { side = spinSide, roomSide = room, roomBack = roomBack }, style)
+		fmT, plan2 = FlightModel.show(total, if RL and outcome.reach then L(outcome.reach) else outcome.reach, leg.result == "wall", q, tonumber(outcome.flight.seed), { side = spinSide, roomSide = room, roomBack = roomBack }, style)
 		fm = plan2
 		path = { r1 = math.min(plan2.r1, total) } :: any
 		for _, h in ipairs(plan2.hops) do
@@ -443,13 +474,14 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				local oz = Lane.originZ
 				local base = Vector3.new(x, groundY, z1 - oz)
 				renderPos = base
-				while passed < Econ.WallCount and d >= KickSim.wallZ(passed + 1) do
+				while passed < Econ.WallCount and d >= markAt(passed + 1) do
 					passed += 1
 					if passed < Econ.WallCount then
 						onEvent("mark", { n = passed, first = firstMark[passed] == true })
 					end
 				end
 				distEvent.z, distEvent.wall, distEvent.v = z1, passed + 1, 0
+				distEvent.real = realOf(d, leg)
 				onEvent("dist", distEvent)
 				local uT, wT, lvl = fm.impactU, fm.impactW, fm.impactLevel
 				local hold = math.clamp(tonumber(outcome.flight.hold) or fm.landingHold, 0, 1.5)
@@ -551,7 +583,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				baseFov = pushFov -- the view stays on the pit while the result card comes in
 			end
 			legIndex += 1
-			leg = outcome.legs[legIndex]
+			leg = legs[legIndex]
 			if not leg then
 				done = true
 				break
@@ -586,7 +618,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				onEvent("bounce", { n = arcIndex - 1 })
 				contact("ground", arcIndex - 1, land.w, land.u)
 			end
-			while passed < Econ.WallCount and d >= KickSim.wallZ(passed + 1) do -- passed a distance mark
+			while passed < Econ.WallCount and d >= markAt(passed + 1) do -- passed a distance mark
 				passed += 1
 				if passed < Econ.WallCount then
 					onEvent("mark", { n = passed, first = firstMark[passed] == true })
@@ -624,7 +656,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 					shake = math.max(shake, 0.25 * k)
 				end
 			end
-			while passed < Econ.WallCount and d >= KickSim.wallZ(passed + 1) do -- passed a distance mark
+			while passed < Econ.WallCount and d >= markAt(passed + 1) do -- passed a distance mark
 				passed += 1
 				if passed < Econ.WallCount then
 					onEvent("mark", { n = passed, first = firstMark[passed] == true })
@@ -875,6 +907,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 				workspace:SetAttribute("KKE_Pause", true)
 			end
 		end
+		distEvent.real = realOf(d, leg or legs[#legs])
 		distEvent.z, distEvent.wall, distEvent.v = z, passed + 1, v -- ONE table reused every frame; the receiver reads it at once
 		onEvent("dist", distEvent)
 	end
@@ -908,7 +941,8 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		workspace:SetAttribute("KKE_LastSquash", table.concat(parts, " "))
 	end
 	workspace:SetAttribute("KKE_LastMaxY", math.floor(peakY * 10) / 10) -- highest point of the ball in the last kick (dev check)
-	workspace:SetAttribute("KKE_LastStopD", math.floor(d * 10) / 10) -- where the ball stopped (dev check: must equal the server distance)
+	workspace:SetAttribute("KKE_LastStopD", math.round(realOf(d, legs[#legs]) * 10) / 10)
+	workspace:SetAttribute("KKE_LastStopX", math.round(d * 100) / 100) -- [DEV] batch EL1b: the same spot as a lane position -- where the ball stopped (dev check: must equal the server distance)
 	-- batch AF1 dev checks: server distance, apex and swing of the first flight, its duration, when the apex came, how far from the lane centre
 	-- the ball ever was and how far from the aim line it stopped
 	workspace:SetAttribute("KKE_LastServerD", math.floor((outcome.stopD or outcome.d) * 10) / 10)

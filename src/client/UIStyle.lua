@@ -241,12 +241,19 @@ function UIStyle.autoScale(gui: ScreenGui)
 end
 
 ---------------------------------------------------------------- number formatting (English style)
-local SUFFIX = { "", "K", "M", "B", "T", "Qa", "Qi" }
+local SUFFIX = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" } -- up to 1e36; larger numbers are written as 1.59e196
 
 -- 3 significant digits, decimal point, K/M/B/T suffix: 0.07 · 8.5 · 137 · 4.88K · 1.2M
 function UIStyle.num(n: number): string
+	if n ~= n then -- never "nan" or "inf" on the screen
+		n = 0
+	end
 	local sign = if n < 0 then "-" else ""
-	n = math.abs(n)
+	n = math.min(math.abs(n), 1e308)
+	if n >= 1e36 then
+		local e = math.floor(math.log10(n))
+		return sign .. ("%.2fe%d"):format(n / 10 ^ e, e)
+	end
 	local i = 1
 	while n >= 1000 and i < #SUFFIX do
 		n /= 1000
@@ -279,6 +286,7 @@ end
 
 -- metres: below 1 million written in full with thousands separators, abbreviated above that
 function UIStyle.meters(n: number): string
+	n = if n ~= n then 0 else math.max(n, 0) -- a distance is never negative
 	if n < 1e6 then
 		return UIStyle.dots(n) .. " m"
 	end
