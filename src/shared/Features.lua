@@ -14,7 +14,7 @@ Features.MapStyle = "Brick"
 Features.BrickLane = true
 -- BRICK TEXTURE SET (batch TX1): "v2" = rounded square studs with a crisp bevel, "v1" = the soft studs of batch B1b. The ids live in
 -- shared/BrickTex. The textures sit on the templates saved in the place, so after changing this run tools\SwitchBrickTex.lua in Edit.
-Features.BrickTex = "v1"
+Features.BrickTex = "v2"
 -- SECRET SHOTS (batch AF3s): the server rolls a rare kick tier for every accepted kick (shared/SecretShot). false = never rolled, the game
 -- plays exactly as before; the owner's dev command /kk secret 1-4 still forces the next kick, to try it out.
 Features.SecretShots = false

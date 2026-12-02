@@ -284,3 +284,17 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   selftest PASS, data test 20 / 20, ad1test 16 / 16 (cases "enter in the ring" and "leave frees it" now check KickScene and the group).
 - NOT tested: hiding another player and the puff (needs a second player; a fake rig is not a Player, so it would not run this code), two
   players in one ring, the look of the card (it sits under an open panel: DisplayOrder 40). No pictures in concept\pk1.
+## TX1c: brick texture set v2 switched on (03/12, 01:33)
+- Owner in the thread (relayed 01:24): "Upload texture moi lun di". Uploaded 1 image: kkb_rough_1024 (1024 x 1024 RGB, value 128 as the
+  16 x 16 map) = 80194431513076, Approved. It is NOT used: it made no difference.
+- Finding: the "Failed to load ... SurfaceAppearance" of the v2 triple is NOT steady. Test 1 (fresh parts): stud v2 + normal v2 + rough 1024
+  failed, chk4 v2 + normal v2 + rough 1024 loaded. Test 2 (six fresh parts, both colour maps, with the 1024 rough and with the old 16 x 16
+  rough): all six loaded, no message. So it is not the size of the rough map; the cause is not known (a load that sometimes fails).
+- kkb2_stud_color is an OVERLAY map (AlphaMode Overlay, alpha almost 0 on the flat part): it cannot be saved without alpha. Step 2 of the
+  brief (RGB re-export) not done; no further upload. Two stray test files are left in roblox_assets (kkb2_stud_color_rgb.png,
+  kkb2_stud_normal_rgb.png; deleting was refused): not uploaded, not used.
+- Switched: Features.BrickTex = "v2", tools\SwitchBrickTex.lua logic run in Edit: 128 maps changed. 60 s in Edit: 0 "Failed to load".
+  Play: 1,618 SurfaceAppearances in workspace, all on the v2 colour ids, 0 on v1; 0 "Failed to load" lines in the Studio log;
+  selftest PASS, data test 20 / 20. Picture: concept\tx1\v2b\start_area_v2.png (studs coloured, not grey).
+- Risk: because the failure came and went tonight, a client may still get grey bricks now and then. Going back: Features.BrickTex = "v1"
+  and tools\SwitchBrickTex.lua with TARGET = "v1".
