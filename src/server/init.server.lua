@@ -18,6 +18,7 @@ local Upgrades = require(script.Upgrades)
 local Shop = require(script.Shop)
 local Rebirth = require(script.Rebirth)
 local KickSpots = require(script.KickSpots)
+local Notices = require(script.Notices)
 local Features = require(KKE.Features)
 local SecretShot = require(KKE.SecretShot)
 local FlightModel = require(KKE.FlightModel)
@@ -48,7 +49,7 @@ end
 local RequestKick = remote("RemoteFunction", "RequestKick")
 local ReleaseKick = remote("RemoteFunction", "ReleaseKick")
 local ReportKick = remote("RemoteEvent", "ReportKick")
-local SecretNote = remote("RemoteEvent", "SecretNote") -- batch AF3s: server -> all clients (display name, tier) for secret shots of tier 3 and 4
+remote("RemoteEvent", "SecretNote") -- batch AF3s chat line for tiers 3 and 4; batch PK1: not fired any more (server/Notices tells every secret shot)
 Team.init(remotes)
 Upgrades.init(remotes, function(player: Player, key: string?)
 	Team.refresh(player) -- when Training changes, team income changes
@@ -386,9 +387,6 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 		local book = p.stats.secret or table.create(SecretShot.Count, 0)
 		book[secret] = (book[secret] or 0) + 1
 		p.stats.secret = book
-		if secret >= SecretShot.AnnounceFrom then
-			SecretNote:FireAllClients(player.DisplayName, secret)
-		end
 	end
 	if res.d > (p.bestM or 0) then -- best distance in metres (1 stud = 1 m), shown as "BEST x m" on the HUD
 		p.bestM = res.d
@@ -433,6 +431,14 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 	s.phase, s.phaseAt = "flying", now
 	s.lockUntil = now + RUNUP + s.showTime
 	p.busy = true
+	-- batch PK1: the other players do not see this kick; the big moments are told to them when the ball has landed (server/Notices: every
+	-- secret shot, else the highest 10th mark or mark 5 reached for the first time). One notice per player in 20 seconds.
+	local noteMark = Notices.pickMark(res.firsts)
+	if secret > 0 then
+		Notices.send(player, Notices.secretText(player, secret), RUNUP + s.showTime)
+	elseif noteMark then
+		Notices.send(player, Notices.markText(player, noteMark, p.kick.w or 1), RUNUP + s.showTime)
+	end
 	-- the 6-tier odds table at this kick's exact Luck (so the player discovery scene can highlight the winning row)
 	local weights = Econ.rarityWeights(res.luck)
 	local total = 0
@@ -494,4 +500,5 @@ end
 
 -- quick dev commands, usable only by the place owner (checked on the server)
 ItemModels.init() -- tiered boots attached to the character's feet
+Notices.init(remotes)
 require(script.DevCommands).init(remotes, states)

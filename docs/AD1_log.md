@@ -262,3 +262,25 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   far_before.png was not taken.
 - N2b (same Play): BallSim calls power.finish() in the landing hold; ImpactFX pit has a rim of earth bricks and a shorter trench. Ran without
   errors on the three kicks; NOT checked in a picture.
+## PK1: private kick scene + notices (03/12, about 01:30)
+- Server (server/KickSpots): Player attribute KickScene = true while the player holds a kick spot, false after LEAVE, death, respawn; the
+  character is then in collision group "KickScene" (no collision with "KickScene" and with "KKEChar" = every player character). Several
+  players may hold the SAME spot: the "This kick spot is taken" check and the workspace attributes KickSpot<i> are gone.
+- Server (server/Notices, new): text built on the server; remote "Notice" only goes server -> the OTHER clients, after the ball has landed.
+  Every secret shot: "<DisplayName> landed a SECRET SHOT: SKY BICYCLE (1 in 100)!"; else the highest 10th mark or mark 5 reached for the
+  first time: "<DisplayName> reached Mark 20 (20.6K studs)!". One notice per player in 20 s. The old tier 3 / 4 chat line (SecretNote) is
+  not fired any more.
+- Client: client/PrivateScene (new) hides every other player when that player or I have KickScene (LocalTransparencyModifier fade 0.25 s,
+  name tag, BillboardGui, particles, trails, beams off, sounds volume 0, later parts too, 3D puff from VfxKit at vanish and return, nothing
+  per frame when idle; my own change dips the picture for 0.25 s). client/NoticeCard (new): card at the top for 3 s, at most 3 waiting, and
+  a system chat line.
+- Tested in Play with ONE player (data read through MCP):
+  enter spot: KickScene true, root in group "KickScene"; LEAVE: false / "KKEChar"; death and respawn: false / "KKEChar".
+  KickScene set to true by the client: the server still reads false. Groups: KickScene x KickScene and KickScene x KKEChar do not collide.
+  Notice fired by the client (FireServer): no card (nothing listens). Server notices to this client: cards shown one after another, the 5th
+  of a burst dropped, a number and a 200-character text refused.
+  Kick with /kk secret 1: KKE_NoticesSent 1, text "odds_capy landed a SECRET SHOT: SKY BICYCLE (1 in 100)!"; a second secret kick within
+  20 s: dropped (KKE_NoticesDropped 1).
+  selftest PASS, data test 20 / 20, ad1test 16 / 16 (cases "enter in the ring" and "leave frees it" now check KickScene and the group).
+- NOT tested: hiding another player and the puff (needs a second player; a fake rig is not a Player, so it would not run this code), two
+  players in one ring, the look of the card (it sits under an open panel: DisplayOrder 40). No pictures in concept\pk1.

@@ -3,7 +3,11 @@
 -- the server keeps who holds which spot, stops the character there (WalkSpeed and jump 0, put back when it drifts while no kick is playing)
 -- and frees the spot on "leave", death, respawn or leaving the game. The client only asks ("enter", index) / ("leave").
 -- Every request is checked: types, range of the index, distance to the spot, spot free, not training, at most 4 requests a second.
--- Attributes: Player.KickSpot = index (nil when none); workspace.KickSpot<i> = UserId of the holder (so every client sees taken spots).
+-- Attributes: Player.KickSpot = index (nil when none).
+-- batch PK1 (private kick scene): several players may stand on the SAME spot (nobody sees the others there). Player.KickScene = true while
+-- the player holds a spot (false after leave, death, respawn); the character is then in collision group "KickScene", which does not
+-- collide with other characters (group "KKEChar", every player character). Only the server sets these; the client just reads KickScene.
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,7 +19,6 @@ local KickSpots = {}
 type Hold = { index: number, lockAt: number, walk: number, jumpH: number, jumpP: number }
 local Z = Balance.KickZone
 local holds: { [Player]: Hold } = {}
-local taken: { [number]: Player } = {}
 local lastAction: { [Player]: number } = {}
 local charConns: { [Player]: RBXScriptConnection } = {}
 local isBusy: (Player) -> boolean = function(_player: Player)
@@ -24,6 +27,18 @@ end
 
 -- batch LV1: set by server/init. Called when a player leaves while the kick is still playing: the kick is settled there, LEAVE always works.
 KickSpots.onLeaveBusy = nil :: ((Player) -> ())?
+
+local function setGroup(player: Player, group: string)
+	local char = player.Character
+	if not char then
+		return
+	end
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = group
+		end
+	end
+end
 
 local function bodyOf(player: Player): (Humanoid?, BasePart?)
 	local char = player.Character
@@ -44,11 +59,9 @@ function KickSpots.release(player: Player, place: boolean)
 		return
 	end
 	holds[player] = nil
-	if taken[h.index] == player then
-		taken[h.index] = nil
-		workspace:SetAttribute("KickSpot" .. h.index, nil)
-	end
 	player:SetAttribute("KickSpot", nil)
+	player:SetAttribute("KickScene", false)
+	setGroup(player, "KKEChar")
 	local hum, root = bodyOf(player)
 	if hum then
 		hum.WalkSpeed, hum.JumpHeight, hum.JumpPower = h.walk, h.jumpH, h.jumpP
@@ -77,9 +90,6 @@ local function act(player: Player, what: any, arg: any): (boolean, string)
 		if holds[player] then
 			return false, "You already hold a kick spot."
 		end
-		if taken[arg] then
-			return false, "This kick spot is taken."
-		end
 		if player:GetAttribute("Training") == true or player:GetAttribute("DataState") ~= "ready" then
 			return false, ""
 		end
@@ -97,9 +107,9 @@ local function act(player: Player, what: any, arg: any): (boolean, string)
 		end
 		hum.WalkSpeed, hum.JumpHeight, hum.JumpPower = 0, 0, 0
 		holds[player] = h
-		taken[arg] = player
 		player:SetAttribute("KickSpot", arg)
-		workspace:SetAttribute("KickSpot" .. arg, player.UserId)
+		player:SetAttribute("KickScene", true)
+		setGroup(player, "KickScene")
 		return true, ""
 	elseif what == "leave" then
 		if not holds[player] then
@@ -141,6 +151,19 @@ local function step()
 end
 
 local function watch(player: Player)
+	local function onChar(char: Model)
+		player:SetAttribute("KickScene", false)
+		setGroup(player, "KKEChar")
+		char.DescendantAdded:Connect(function(d: Instance) -- parts that load later (accessories, tools)
+			if d:IsA("BasePart") then
+				d.CollisionGroup = if holds[player] then "KickScene" else "KKEChar"
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(onChar)
+	if player.Character then
+		onChar(player.Character)
+	end
 	charConns[player] = player.CharacterRemoving:Connect(function()
 		KickSpots.release(player, false)
 	end)
@@ -149,6 +172,11 @@ end
 -- busy(player): true while that player's kick is being played (the server's own kick state)
 function KickSpots.init(remotes: Instance, busy: (Player) -> boolean)
 	isBusy = busy
+	for _, name in ipairs({ "KKEChar", "KickScene" }) do
+		PhysicsService:RegisterCollisionGroup(name)
+	end
+	PhysicsService:CollisionGroupSetCollidable("KickScene", "KickScene", false)
+	PhysicsService:CollisionGroupSetCollidable("KickScene", "KKEChar", false)
 	local action = Instance.new("RemoteFunction")
 	action.Name = "KickSpotAction"
 	action.Parent = remotes

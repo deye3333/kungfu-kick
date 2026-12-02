@@ -23,6 +23,8 @@ local SecretShotFX = require(script.SecretShotFX)
 local SecretCutscene = require(script.SecretCutscene)
 Tuning.Secret = SecretShot.Tiers -- batch AF3s: the secret shot table (shared, because the server rolls with it)
 task.spawn(SecretShotFX.init, remotes)
+task.spawn(require(script.NoticeCard).init, remotes) -- batch PK1: what the other players did (server/Notices)
+task.spawn(require(script.PrivateScene).init) -- batch PK1: the other players are hidden around a kick
 local ShotPath = require(script.ShotPath)
 local PlotView = require(script.PlotView)
 local TeamUI = require(script.TeamUI)
@@ -968,7 +970,7 @@ do
 			if not on and not busy and now > noEnterUntil and now - lastTry > 0.6 and player:GetAttribute("Training") ~= true and player:GetAttribute("DataState") == "ready" then
 				for i = 1, #Z.Spots do
 					local at = Balance.kickSpot(i) :: Vector3
-					if workspace:GetAttribute("KickSpot" .. i) == nil and Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude <= Z.SpotRadius then
+					if Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude <= Z.SpotRadius then
 						lastTry = now
 						task.spawn(function()
 							local ok, okFlag = pcall(function()
