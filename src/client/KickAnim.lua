@@ -12,6 +12,7 @@ KickAnim.strikeTime = Data.strikeTime -- seconds: when the foot touches the ball
 KickAnim.duration = Data.duration
 KickAnim.slowWindow = 0.08 -- final stretch before ball contact shown in slow motion
 KickAnim.slowRate = 0.25
+KickAnim.immediate = require(game:GetService("ReplicatedStorage"):WaitForChild("KKE").Features).KickSync == true
 KickAnim.ballAhead = Data.ballAhead -- how many studs in front of the stance the ball is placed
 KickAnim.ballSide = Data.ballSide -- positive = offset toward the right foot, negative = offset left
 
@@ -92,15 +93,19 @@ function KickAnim.drive(character: Model): ((number) -> (), () -> ())
 	local map = joints(character)
 	local t = 0
 	local set = tracksOf[active] -- pose chosen with KickAnim.use for this kick
-	local conn = RunService.Stepped:Connect(function()
+	local function apply()
 		local i, a = locate(t)
 		for name, m in pairs(map) do
 			local track = set[name]
 			m.Transform = track[i]:Lerp(track[i + 1], a)
 		end
-	end)
+	end
+	local conn = RunService.Stepped:Connect(apply)
 	return function(now: number)
 		t = now
+		if KickAnim.immediate then -- batch AF5: the pose is written in the render step of its own frame (Stepped alone shows it one frame late)
+			apply()
+		end
 	end, function()
 		conn:Disconnect()
 	end

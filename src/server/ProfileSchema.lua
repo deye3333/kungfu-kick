@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KKE = ReplicatedStorage:WaitForChild("KKE")
 local Econ = require(KKE:WaitForChild("Econ"))
+local SecretShot = require(KKE:WaitForChild("SecretShot"))
 local KickSim = require(KKE:WaitForChild("KickSim"))
 
 local ProfileSchema = {}
@@ -67,7 +68,7 @@ function ProfileSchema.default(): { [string]: any }
 		team = { unlocked = Econ.FreeSlots, nextId = 1, cards = {}, slots = {} },
 		book = {}, bookSeen = {},
 		run = { sec = 0, cash = 0 },
-		stats = { kicks = 0, perfects = 0, cashTotal = 0, playSec = 0 }, -- lastSeen only exists after the first save
+		stats = { kicks = 0, perfects = 0, cashTotal = 0, playSec = 0, secret = table.create(SecretShot.Count, 0) }, -- secret[tier] = secret shots landed (batch AF3s) -- lastSeen only exists after the first save
 		trainXp = 0, gymTier = 1, bestM = 0, -- training XP towards the next Kick Power level, training station tier (1..13), best distance in metres (batch W1)
 		tutorial = 0, tutBought = false, tutDone = false, tutStep = 1, -- tutorial for the first 3 kicks (server/Tutorial)
 		settings = {},
@@ -249,6 +250,12 @@ function ProfileSchema.sanitize(raw: any): ({ [string]: any }, { { pid: string, 
 	out.stats.perfects = int(st.perfects, 0, out.stats.kicks, 0)
 	out.stats.cashTotal = num(st.cashTotal, 0, BIG, 0)
 	out.stats.playSec = num(st.playSec, 0, 1e10, 0)
+	-- batch AF3s: secret shot book, one counter per tier. Missing on older profiles (filled with 0); never more than the kicks made.
+	local book = tbl(st.secret)
+	out.stats.secret = table.create(SecretShot.Count, 0)
+	for i = 1, SecretShot.Count do
+		out.stats.secret[i] = int(book[i], 0, out.stats.kicks, 0)
+	end
 	if type(st.lastSeen) == "number" and st.lastSeen == st.lastSeen and st.lastSeen > 0 then
 		out.stats.lastSeen = math.clamp(math.floor(st.lastSeen), 1, 1e11)
 	end
@@ -272,6 +279,8 @@ function ProfileSchema.sanitize(raw: any): ({ [string]: any }, { { pid: string, 
 			out.settings[key] = val
 		elseif type(key) == "string" and SETTING_VOLUMES[key] and type(val) == "number" and val == val and val ~= math.huge and val ~= -math.huge then
 			out.settings[key] = math.floor(math.clamp(val, 0, 1) * 20 + 0.5) / 20
+		elseif key == "uiScale" and type(val) == "number" and val == val and val ~= math.huge and val ~= -math.huge then -- batch AE2
+			out.settings[key] = math.floor(math.clamp(val, 0.6, 1.4) * 20 + 0.5) / 20
 		end
 	end
 	return out, sold
@@ -309,7 +318,7 @@ function ProfileSchema.toSaved(p: any, cash: number, now: number): { [string]: a
 	table.sort(d.bookSeen)
 	d.run = { sec = math.max(now - p.runStart, 0), cash = p.runCash }
 	local st = p.stats or {}
-	d.stats = { kicks = st.kicks or 0, perfects = st.perfects or 0, cashTotal = st.cashTotal or 0, playSec = (st.playSec or 0) + math.max(now - (p.sessionStart or now), 0), lastSeen = now }
+	d.stats = { kicks = st.kicks or 0, perfects = st.perfects or 0, cashTotal = st.cashTotal or 0, playSec = (st.playSec or 0) + math.max(now - (p.sessionStart or now), 0), lastSeen = now, secret = st.secret }
 	d.tutorial = p.tutorial or 0
 	d.trainXp, d.gymTier, d.bestM = p.trainXp or 0, p.gymTier or 1, p.bestM or 0
 	d.tutBought, d.tutDone, d.tutStep = p.tutBought == true, p.tutDone == true, p.tutStep or 1
@@ -344,7 +353,7 @@ function ProfileSchema.apply(p: any, d: any, now: number): number
 	end
 	p.runStart = now - d.run.sec -- a run only counts seconds actually played
 	p.runCash = d.run.cash
-	p.stats = { kicks = d.stats.kicks, perfects = d.stats.perfects, cashTotal = d.stats.cashTotal, playSec = d.stats.playSec }
+	p.stats = { kicks = d.stats.kicks, perfects = d.stats.perfects, cashTotal = d.stats.cashTotal, playSec = d.stats.playSec, secret = table.clone(d.stats.secret) }
 	p.sessionStart = now
 	p.tutorial = d.tutorial
 	p.trainXp, p.gymTier, p.bestM = d.trainXp, d.gymTier, d.bestM

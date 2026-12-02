@@ -40,10 +40,12 @@ UILayout.PhoneEnabled = false -- OFF by default: the phone layout is unfinished,
 local P = UILayout.Phone
 local camera = workspace.CurrentCamera
 local preview: Vector2? = nil
-local roots: { { frame: Frame, scale: UIScale } } = {}
+local roots: { { frame: Frame, scale: UIScale, minHeight: number? } } = {}
+-- batch AE2: the player's own UI Scale (Settings, 0.6 to 1.4). Final scale of every root = automatic scale x this value.
+UILayout.userScale = 1
 local clusters: { any } = {}
 local listeners: { (string) -> () } = {}
-local metrics = { W = 1280, H = 720, X = 0, Y = 0, k = 1, b = 1, M = 24, B = 21, safeLeft = 0, safeRight = 0, safeBottom = 0, jump = { x = 0, y = 0, size = 70 }, topFree0 = 0, topFree1 = 0 }
+local metrics = { W = 1280, H = 720, X = 0, Y = 0, k = 1, b = 1, auto = 1, M = 24, B = 21, safeLeft = 0, safeRight = 0, safeBottom = 0, jump = { x = 0, y = 0, size = 70 }, topFree0 = 0, topFree1 = 0 }
 UILayout.metrics = metrics
 
 ---------------------------------------------------------------- screen measurement
@@ -113,7 +115,8 @@ local function measure()
 		end
 		m.topFree0, m.topFree1 = free0, free1
 	else
-		m.b = math.max(math.min(v.X / 1280, v.Y / 720), 0.35)
+		m.auto = math.max(math.min(v.X / 1280, v.Y / 720), 0.35)
+		m.b = m.auto * UILayout.userScale -- batch AE2: real px per design unit = automatic scale x the player's UI Scale
 		m.k = 1
 	end
 	return mode
@@ -123,15 +126,19 @@ end
 local function applyRoots()
 	local m = metrics
 	for _, r in ipairs(roots) do
-		r.scale.Scale = m.b
+		local s = m.b
+		if r.minHeight then -- a root that holds panels keeps at least this many design units of height, so a panel always fits
+			s = math.min(s, math.max(m.H / r.minHeight, m.auto * 0.6))
+		end
+		r.scale.Scale = s
 		r.frame.Position = UDim2.fromOffset(m.X, m.Y)
-		r.frame.Size = UDim2.fromOffset(m.W / m.b, m.H / m.b)
+		r.frame.Size = UDim2.fromOffset(m.W / s, m.H / s)
 		r.frame.ClipsDescendants = preview ~= nil -- mock frame: do not draw outside the frame
 	end
 end
 
 -- Creates the root frame covering the whole viewport (or the mock frame) inside a ScreenGui; all of a module's UI goes in this frame.
-function UILayout.root(screen: ScreenGui): Frame
+function UILayout.root(screen: ScreenGui, minHeight: number?): Frame
 	local f = Instance.new("Frame")
 	f.Name = "Root"
 	f.BackgroundTransparency = 1
@@ -140,9 +147,19 @@ function UILayout.root(screen: ScreenGui): Frame
 	s.Name = "RootScale"
 	s.Parent = f
 	f.Parent = screen
-	table.insert(roots, { frame = f, scale = s })
+	table.insert(roots, { frame = f, scale = s, minHeight = minHeight })
 	applyRoots()
 	return f
+end
+
+-- batch AE2: sets the player's UI Scale (clamped 0.6 to 1.4) and re-applies every root at once
+function UILayout.setUserScale(v: number)
+	UILayout.userScale = math.clamp(v, 0.6, 1.4)
+	if UILayout.refresh then
+		UILayout.refresh(true)
+	else
+		applyRoots()
+	end
 end
 
 ---------------------------------------------------------------- cluster: a HUD element / panel that is repositioned in phone mode

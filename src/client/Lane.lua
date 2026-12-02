@@ -13,6 +13,7 @@ local MapKit = require(KKE.MapKit)
 local WallMesh = require(script.Parent.WallMesh)
 local VfxKit = require(script.Parent.VfxKit)
 local UIMotion = require(script.Parent.UIMotion)
+local BrickLane = require(script.Parent.BrickLane)
 
 local Lane = {}
 Lane.marks = {} :: { any } -- 20 entries { n, z, built, model }; entry 20 is The Wall
@@ -74,7 +75,7 @@ local function buildMark(n: number)
 		line.Material = Enum.Material.SmoothPlastic
 		line.Color = clubMain -- the ground stripe of each mark is painted in the colour of the club that owns the zone
 		line.Size = Vector3.new(Balance.Wall.Width + 10, 0.06, if n % 5 == 0 then 2.6 else 1.8)
-		line.CFrame = CFrame.new(centerX, GROUND_Y + 0.56, rz)
+		line.CFrame = CFrame.new(centerX, GROUND_Y + (if BrickLane.on() then 0.05 else 0.56), rz) -- batch B2: flat on the Brick floor
 		line.Parent = model
 		local edge = line:Clone() -- white outline under the stripe so every club colour reads on the grass
 		edge.Name = "LineEdge"
@@ -86,9 +87,32 @@ local function buildMark(n: number)
 	for _, side in ipairs({ -1, 1 }) do
 		-- batch AC5 (lane banks): the mark posts (10.4 wide) are set into the bank slope, their lane-side face just clear of the lane edge;
 		-- the two big posts of The Wall stand on top of the bank. Only the look moves: the mark distances are untouched.
-		local o = if n == COUNT then MapKit.at(centerX + side * 64, rz, 0, BANK) else MapKit.at(centerX + side * 57.5, rz)
-		MapKit.place("WallPillar", o, model, if n % 5 == 0 then GOLD else clubAccent)
-		MapKit.sign(o, CFrame.new(0, 26.5, -2.25), Vector2.new(7.2, 4.4), Enum.NormalId.Front, label(n) .. "\n" .. club.name, model)
+		-- batch B2: Brick lane: the marks are Brick pillars (4 x 4 shaft, on the lane at x = +-55, clear of the ball strip); the number is written
+		-- on the dark board inside the white neon frame. The two posts of The Wall stay Cartoon.
+		local pillar = if n ~= COUNT and BrickLane.on() then BrickLane.model("MarkPillar", model) else nil
+		if pillar then
+			local at = MapKit.at(centerX + side * 55, rz)
+			pillar:PivotTo(at)
+			BrickLane.tint(pillar, if n % 5 == 0 then GOLD else clubAccent)
+			-- batch B2c: big mark number on the upper part of the board, the distance below it (the club name is on the zone gate)
+			local num = MapKit.sign(at, CFrame.new(0, 24.05, -2.82), Vector2.new(7.6, 3.5), Enum.NormalId.Front, tostring(n), model, Color3.new(1, 1, 1))
+			local dist = MapKit.sign(at, CFrame.new(0, 21.25, -2.82), Vector2.new(7.6, 2.1), Enum.NormalId.Front, VirtualDistance.fmt(KickSim.wallZ(n)), model, Color3.new(1, 1, 1))
+			for _, l in ipairs({ num, dist }) do
+				l.Font = Enum.Font.FredokaOne
+				local pad = l:FindFirstChildOfClass("UIPadding")
+				if pad then
+					pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 0), UDim.new(0.04, 0)
+				end
+				local gui = l.Parent
+				if gui and gui:IsA("SurfaceGui") then
+					gui.CanvasSize = gui.CanvasSize * 0.6 -- 24 px per stud: the number may be 100 px = 4 studs high
+				end
+			end
+		else
+			local o = if n == COUNT then MapKit.at(centerX + side * 64, rz, 0, BANK) else MapKit.at(centerX + side * 57.5, rz)
+			MapKit.place("WallPillar", o, model, if n % 5 == 0 then GOLD else clubAccent)
+			MapKit.sign(o, CFrame.new(0, 26.5, -2.25), Vector2.new(7.2, 4.4), Enum.NormalId.Front, label(n) .. "\n" .. club.name, model)
+		end
 	end
 	mark.model, mark.built = model, true
 	model.Parent = markFolder

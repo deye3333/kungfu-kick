@@ -16,7 +16,17 @@ function Settings.cleanVolume(value: any): number?
 	end
 	return math.floor(math.clamp(value, 0, 1) * 20 + 0.5) / 20
 end
+Settings.Scales = { uiScale = true } -- batch AE2: the player's UI Scale, number 0.6..1.4, rounded to 0.05
+
+-- clamp a UI Scale sent by the client: only finite numbers; returns nil on wrong type, NaN or infinity
+function Settings.cleanScale(value: any): number?
+	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return nil
+	end
+	return math.floor(math.clamp(value, 0.6, 1.4) * 20 + 0.5) / 20
+end
 local last: { [Player]: number } = {}
+local lastScale: { [Player]: number } = {}
 
 function Settings.push(player: Player)
 	local p = Profile.get(player)
@@ -31,6 +41,10 @@ function Settings.push(player: Player)
 		local v = p.settings[name]
 		player:SetAttribute("Set_" .. name, if type(v) == "number" then v else nil)
 	end
+	for name in pairs(Settings.Scales) do
+		local v = p.settings[name]
+		player:SetAttribute("Set_" .. name, if type(v) == "number" then v else nil)
+	end
 end
 
 local function set(player: Player, name: any, value: any): boolean
@@ -41,7 +55,20 @@ local function set(player: Player, name: any, value: any): boolean
 	if typeof(name) ~= "string" then
 		return false
 	end
-	if Settings.Volumes[name] then
+	if Settings.Scales[name] then
+		value = Settings.cleanScale(value)
+		if value == nil then
+			return false
+		end
+		local t = os.clock()
+		if t - (lastScale[player] or 0) < 1 then
+			return false -- at most one UI Scale write a second; extras are dropped
+		end
+		lastScale[player] = t
+		p.settings[name] = value
+		player:SetAttribute("Set_" .. name, value)
+		return true
+	elseif Settings.Volumes[name] then
 		value = Settings.cleanVolume(value)
 		if value == nil then
 			return false
@@ -61,6 +88,7 @@ end
 
 function Settings.remove(player: Player)
 	last[player] = nil
+	lastScale[player] = nil
 end
 
 function Settings.init(remotes: Instance)

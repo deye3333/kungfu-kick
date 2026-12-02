@@ -1,0 +1,5 @@
+std = "roblox"
+
+[config]
+# Keep the first lint pass quiet; tighten later.
+unused_variable = { allow_unused_self = true }

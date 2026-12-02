@@ -4,6 +4,7 @@
 local SoundData = {}
 
 SoundData.Packs = {
+	pack_impact = { id = 115817601523978, dur = 7.386 },
 	pack_kick = { id = 138362011764229, dur = 23.266 },
 	pack_reveal = { id = 86060489228070, dur = 22.083 },
 	pack_ui = { id = 88835140327978, dur = 16.101 },
@@ -16,7 +17,7 @@ SoundData.Loops = {
 }
 SoundData.CoinSteps = { 0, 3, 5, 8, 10, 12, 15, 17 }
 SoundData.ChimeSteps = { -5, -2, 0, 3, 5, 7 }
-SoundData.Order = { "rel_tick", "rel_perfect", "step", "charge", "kick_miss", "kick_ok", "kick_good", "kick_perfect", "ball_land", "sp_force", "sp_wind", "sp_fire", "sp_thunder", "sp_tiger", "sp_dragon", "sp_divine", "crack_paper", "break_paper", "crack_wood", "break_wood", "crack_brick", "break_brick", "crack_glass", "break_glass", "boss_phase", "boss_break", "coin", "rv_common", "rv_uncommon", "rv_rare", "rv_epic", "rv_legend", "rv_mythic", "count_tick", "record", "first_break", "gem", "cheer_short", "cheer_big", "ui_click", "ui_open", "ui_close", "upgrade", "equip", "deny", "coins", "tut_pop", "tut_done", "drumroll", "rebirth", "bird_a", "bird_b", "bird_c", "chime" }
+SoundData.Order = { "rel_tick", "rel_perfect", "step", "charge", "kick_miss", "kick_ok", "kick_good", "kick_perfect", "ball_land", "sp_force", "sp_wind", "sp_fire", "sp_thunder", "sp_tiger", "sp_dragon", "sp_divine", "crack_paper", "break_paper", "crack_wood", "break_wood", "crack_brick", "break_brick", "crack_glass", "break_glass", "boss_phase", "boss_break", "coin", "rv_common", "rv_uncommon", "rv_rare", "rv_epic", "rv_legend", "rv_mythic", "count_tick", "record", "first_break", "gem", "cheer_short", "cheer_big", "ui_click", "ui_open", "ui_close", "upgrade", "equip", "deny", "coins", "tut_pop", "tut_done", "drumroll", "rebirth", "bird_a", "bird_b", "bird_c", "chime", "impact_l3", "impact_l4", "impact_l5" }
 SoundData.Sounds = {
 	rel_tick = { pack = "pack_kick", start = 0, stop = 0.05, dur = 0.05, vol = 0.6, pitchVar = 0, cat = "Kick" },
 	rel_perfect = { pack = "pack_kick", start = 0.2, stop = 0.671995, dur = 0.471995, vol = 0.36, pitchVar = 0, cat = "Kick" },
@@ -72,6 +73,9 @@ SoundData.Sounds = {
 	bird_b = { pack = "pack_ui", start = 12.049796, stop = 12.841791, dur = 0.791995, vol = 0.12, pitchVar = 0.08, cat = "Ambience" },
 	bird_c = { pack = "pack_ui", start = 12.991791, stop = 13.848798, dur = 0.857007, vol = 0.11, pitchVar = 0.08, cat = "Ambience" },
 	chime = { pack = "pack_ui", start = 13.998798, stop = 15.950794, dur = 1.951995, vol = 0.14, pitchVar = 0, cat = "Ambience" },
+	impact_l3 = { pack = "pack_impact", start = 0, stop = 0.801995, dur = 0.801995, vol = 0.74, pitchVar = 0.05, cat = "Impact" },
+	impact_l4 = { pack = "pack_impact", start = 0.951995, stop = 3.453991, dur = 2.501995, vol = 0.88, pitchVar = 0.04, cat = "Impact" },
+	impact_l5 = { pack = "pack_impact", start = 3.603991, stop = 7.235986, dur = 3.631995, vol = 0.96, pitchVar = 0, cat = "Impact" },
 }
 
 return SoundData

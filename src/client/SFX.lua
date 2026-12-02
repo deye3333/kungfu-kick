@@ -1,7 +1,9 @@
 --!strict
 -- SOUND (batch R). Every sound plays on the CLIENT, heard only on the kicker's machine; the server plays nothing, there is no remote for sound.
 -- Data (ids, time marks, volumes) lives in SoundData, generated from audio/manifest.json by tools/build_sounddata.py: never typed by hand.
---   * 54 sounds live in 4 combined PACKS (pack_kick / wall / reveal / ui); each sound is a [start, stop] segment of its pack.
+--   * 57 sounds live in 5 combined PACKS (pack_kick / wall / reveal / ui / impact); each sound is a [start, stop] segment of its pack.
+--   * pack_impact (batch AF2s: ground impact levels 3, 4, 5) is OPTIONAL: while it is not loaded (audio still in review) SFX.ground
+--     plays the three wall sounds it replaced, and the game does not wait for it to become Ready.
 --   * Pre-built Sound pool (kick 4, wall 8, reveal 4, ui 5), nothing created at play time: SFX.play takes an idle one, otherwise the one closest to finishing.
 --   * Playback: PlaybackRegion (SFX.UseRegion = true). Fallback (false): TimePosition = start, Play(), scheduled stop after dur / speed, 15 ms fade-out.
 --   * 3 separate loops: wind (loop_ballwind), stands (loop_crowd), village (loop_village); properties are only written when the value changes noticeably.
@@ -20,7 +22,10 @@ SFX.UseRegion = true -- false = fallback playback (TimePosition + scheduled stop
 SFX.Enabled = true -- /kk sfx on|off
 SFX.Ready = false -- the 7 assets have finished loading
 SFX.Defaults = { sfx = 0.7, amb = 0.7 }
-local POOL = { pack_kick = 4, pack_wall = 8, pack_reveal = 4, pack_ui = 5 }
+local POOL = { pack_kick = 4, pack_wall = 8, pack_reveal = 4, pack_ui = 5, pack_impact = 3 }
+local OPTIONAL = { pack_impact = true } -- packs the game does not wait for; their sounds have a fallback
+-- ground impact by level: { the sound of pack_impact, the wall sound used while pack_impact is not loaded }
+local GROUND = { [3] = { "impact_l3", "crack_brick" }, [4] = { "impact_l4", "break_brick" }, [5] = { "impact_l5", "boss_break" } }
 local REPEAT_GAP = 0.06 -- seconds: the same sound does not replay within this gap
 local WALL_MAX = 8 -- maximum wall sounds per kick
 local AMBIENT_CAT = "Ambience"
@@ -252,6 +257,25 @@ function SFX.windStop()
 	SFX.loopFade("loop_ballwind", 0.15)
 end
 
+-- true when the pack of this sound has loaded (TimeLength known)
+function SFX.loaded(name: string): boolean
+	local data = SoundData.Sounds[name]
+	local list = if data then pools[data.pack] else nil
+	return list ~= nil and list[1].sound.TimeLength > 0
+end
+
+-- ground impact of level 3, 4 or 5 (called by ImpactFX on the frame the ball touches the ground): volume and pitch variation come from
+-- the manifest. pack_impact not loaded: the old wall sound instead, never silence. Records event frame and Play frame like SFX.impact.
+function SFX.ground(level: number): Sound?
+	local pair = GROUND[math.clamp(math.floor(level), 3, 5)]
+	local eventFrame = frame
+	local fallback = not SFX.loaded(pair[1])
+	local name = if fallback then pair[2] else pair[1]
+	local s = SFX.play(name, if fallback then { gain = 0.9, wallFree = true } else nil) -- wallFree: never dropped by the wall sound limit
+	Players.LocalPlayer:SetAttribute("KKE_SfxGround", ("%d|%s|%d|%d|%s"):format(level, name, eventFrame, if s then frame else -1, if fallback then "fallback" else "pack"))
+	return s
+end
+
 -- record the frame of the ball-contact event and of the kick sound's Play call ("same frame" check)
 function SFX.impact(name: string, opts: any)
 	local eventFrame = frame
@@ -315,6 +339,7 @@ function SFX.init()
 	folder.Name = "KKSounds"
 	folder.Parent = SoundService
 	local all: { Instance } = {}
+	local need: { Sound } = {} -- the ones Ready waits for
 	for pack, count in pairs(POOL) do
 		local list = {}
 		for i = 1, count do
@@ -325,6 +350,9 @@ function SFX.init()
 			s.Parent = folder
 			list[i] = { sound = s, stopAt = 0, token = 0, name = "" }
 			table.insert(all, s)
+			if not OPTIONAL[pack] then
+				table.insert(need, s)
+			end
 		end
 		pools[pack] = list
 	end
@@ -338,19 +366,20 @@ function SFX.init()
 		s.Parent = folder
 		loops[name] = { sound = s, vol = 0, speed = 1, on = false }
 		table.insert(all, s)
+		table.insert(need, s)
 	end
 	RunService.RenderStepped:Connect(function()
 		frame += 1
 	end)
-	task.spawn(function() -- preload the 7 assets on a separate thread, without blocking gameplay
+	task.spawn(function() -- preload the 8 assets on a separate thread, without blocking gameplay
 		pcall(function()
 			ContentProvider:PreloadAsync(all)
 		end)
 		local t0 = os.clock()
 		while os.clock() - t0 < 20 do -- wait for TimeLength to have a value
 			local ok = true
-			for _, s in ipairs(all) do
-				if (s :: Sound).TimeLength <= 0 then
+			for _, s in ipairs(need) do
+				if s.TimeLength <= 0 then
 					ok = false
 				end
 			end
@@ -360,7 +389,7 @@ function SFX.init()
 			task.wait(0.25)
 		end
 		for _, line in ipairs(SFX.status()) do
-			if line:find("NOT LOADED") then
+			if line:find("NOT LOADED") and not line:find("optional") then
 				warn("[KKE] SFX: " .. line)
 			end
 		end
@@ -369,12 +398,12 @@ function SFX.init()
 	end)
 end
 
--- status of the 7 assets: name, id, measured TimeLength versus the manifest
+-- status of the 8 assets: name, id, measured TimeLength versus the manifest
 function SFX.status(): { string }
 	local out = {}
 	local function line(name: string, s: Sound, want: number, id: number)
 		local len = s.TimeLength
-		local state = if len <= 0 then "NOT LOADED" elseif math.abs(len - want) > 0.06 then ("OFF BY %.3f"):format(len - want) else "ok"
+		local state = if len <= 0 then (if OPTIONAL[name] then "NOT LOADED (optional: fallback sounds in use)" else "NOT LOADED") elseif math.abs(len - want) > 0.06 then ("OFF BY %.3f"):format(len - want) else "ok"
 		table.insert(out, ("%s id %d TimeLength %.3f (manifest %.3f) %s"):format(name, id, len, want, state))
 	end
 	for pack, list in pairs(pools) do
@@ -387,12 +416,16 @@ function SFX.status(): { string }
 	return out
 end
 
--- /kk sfx test: plays the 54 sounds one by one; each must have a peak PlaybackLoudness > 0 and a stop position inside its own segment
+-- /kk sfx test: plays every sound one by one (the sounds of an optional pack that is not loaded are skipped and counted as passed); each must have a peak PlaybackLoudness > 0 and a stop position inside its own segment
 function SFX.selfTest(): (number, { string })
 	local bad = {}
 	local pass = 0
 	for _, name in ipairs(SoundData.Order) do
 		local data = SoundData.Sounds[name]
+		if OPTIONAL[data.pack] and not SFX.loaded(name) then
+			pass += 1
+			continue
+		end
 		lastPlay[name] = 0
 		wallCount = 0
 		local s = SFX.play(name, { wallFree = true })

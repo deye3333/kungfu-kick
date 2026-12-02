@@ -10,10 +10,18 @@ local VirtualDistance = require(KKE.VirtualDistance)
 local Econ = require(KKE.Econ)
 local Lane = require(script.Lane)
 local BallSim = require(script.BallSim)
+local Strobe = require(script.Strobe)
 local PowerBar = require(script.PowerBar)
 local TuningPanel = require(script.TuningPanel)
 local KickAnim = require(script.KickAnim)
+local KickProbe = require(script.KickProbe)
+local FrameClock = require(script.FrameClock)
 local Tuning = require(script.Tuning)
+local SecretShot = require(KKE.SecretShot)
+local SecretShotFX = require(script.SecretShotFX)
+local SecretCutscene = require(script.SecretCutscene)
+Tuning.Secret = SecretShot.Tiers -- batch AF3s: the secret shot table (shared, because the server rolls with it)
+task.spawn(SecretShotFX.init, remotes)
 local ShotPath = require(script.ShotPath)
 local PlotView = require(script.PlotView)
 local TeamUI = require(script.TeamUI)
@@ -37,6 +45,19 @@ local SoundData = require(script.SoundData)
 local Tutorial = require(script.Tutorial)
 local SettingsUI = require(script.SettingsUI)
 local KickVFX = require(script.KickVFX)
+local ImpactFX = require(script.ImpactFX)
+local GateSmash = require(script.GateSmash)
+GateSmash.init()
+-- batch AF2 / AF2s: ground impact by strength. Sound: impact_l3 / l4 / l5 of pack_impact on the contact frame (SFX.ground; the old wall
+-- sounds while that pack is not loaded). Levels 1 and 2 keep ball_land only.
+ImpactFX.init(function(level: number, index: number)
+	if index > 1 and level < 3 then
+		return
+	end
+	if level >= 3 then
+		SFX.ground(level)
+	end
+end)
 local ItemKit = require(KKE.ItemKit)
 local RunService = game:GetService("RunService")
 
@@ -132,6 +153,12 @@ end
 -- Film the whole kick motion from the side, low; when the foot touches the ball, hand back so BallSim follows the ball
 -- onward from this exact camera position.
 local kickPlaying = false -- kick motion (including recovery and walking back to the spot) still playing
+-- batch LV1: LEAVE works during a kick too. leavable = the ball has left the foot (flight, discovery scene, result card);
+-- leaving = LEAVE was pressed in that time: the rest of the show is cut short, the result and the Cash are the server's.
+local leavable, leaving = false, false
+-- batch AF4 (Features.FlightV2): how flat the ball is pressed on the foot in the hit-stop of this kick (nil = the value of KickVFX)
+local teeSquash: number? = nil
+local kickSerial = 0
 
 -- After the kick the character walks back to the kicking position and turns to face the kick direction again, no instant teleport.
 local function walkBack(char: Model, root: BasePart, startPos: Vector3)
@@ -142,7 +169,7 @@ local function walkBack(char: Model, root: BasePart, startPos: Vector3)
 	hum.WalkSpeed = if savedSpeed and savedSpeed > 0 then savedSpeed else 16 -- batch AD1: on a kick spot the saved speed is 0 (locked): walk back at normal speed
 	hum:MoveTo(startPos)
 	local t0 = os.clock()
-	while char.Parent and os.clock() - t0 < 4 do
+	while char.Parent and os.clock() - t0 < 4 and not leaving do
 		local d = root.Position - startPos
 		if Vector3.new(d.X, 0, d.Z).Magnitude < 0.6 then
 			break
@@ -155,7 +182,7 @@ local function walkBack(char: Model, root: BasePart, startPos: Vector3)
 	local from = root.CFrame
 	local to = CFrame.lookAt(root.Position, root.Position + kickCF.LookVector)
 	local a = 0
-	while a < 1 and char.Parent do
+	while a < 1 and char.Parent and not leaving do
 		a = math.min(a + RunService.RenderStepped:Wait() / 0.25, 1)
 		root.CFrame = from:Lerp(to, a)
 	end
@@ -190,6 +217,11 @@ local function filmKick(tier: string, special: boolean?)
 	KickAnim.use(tier) -- kick pose by timing: Miss / OK-Good / Perfect
 	local setTime, stop = KickAnim.drive(char)
 	local strike = KickAnim.strikeTime
+	if KickProbe.on then -- [DEV] batch AF5
+		KickProbe.driven = true
+		KickProbe.setBall(teeBall, teeBase)
+		KickProbe.ballStep, KickProbe.camStep = FrameClock.where, FrameClock.where
+	end
 	local rate = strike / math.max(T.KickShotTime, 0.1)
 	local camera = workspace.CurrentCamera
 	local from = camera.CFrame
@@ -205,12 +237,15 @@ local function filmKick(tier: string, special: boolean?)
 		local dev = workspace:GetAttribute("KKE_Slow") -- /kk slow
 		t += dt * rate * slow * (if typeof(dev) == "number" then math.clamp(dev, 0.1, 1) else 1)
 		setTime(t)
+		KickProbe.anim = t
 		-- diagonal run-up: advance by travel, shift sideways by side (the character's X axis)
 		root.CFrame = startCF * CFrame.new(KickAnim.side(t), 0, -KickAnim.travel(t))
 	end
 	local fx = KickVFX.begin(char, tier, attrNum("Aura")) -- charge wind tinted with the equipped Chi colour
+	local lastDt = 1 / 60
 	while t < strike do
-		local dt = RunService.RenderStepped:Wait()
+		local dt = FrameClock.wait()
+		lastDt = dt
 		real += dt
 		advance(dt)
 		fx.step(t / strike) -- charge gathers around the foot during the run-up
@@ -241,6 +276,17 @@ local function filmKick(tier: string, special: boolean?)
 	task.delay(0.5, Letterbox.hide) -- the bars leave as the camera turns to chase the ball
 	local ballPos, dir = ballStart(), kickCF.LookVector
 	local hold, squash = fx.impact(ballPos, dir)
+	if KickProbe.on then
+		KickProbe.event("marker")
+		KickProbe.event("stopBegin")
+		KickProbe.event("footFx")
+		KickProbe.event("kickSound")
+		KickProbe.phase("hitstop")
+	end
+	local bulge = 0.5
+	if teeSquash then -- flatter with the strength of the kick; the other two axes swell as in the secret cutscene (0.8 against 0.62)
+		squash, bulge = teeSquash, 0.44
+	end
 	-- KICK SOUND: same frame as the impact effect and the freeze. A Special Move plays its own Chi sound INSTEAD of the kick sound, ambience ducks 50% for 0.6 s.
 	SFX.stop(chargeSound, 0.03)
 	chargeSound = nil
@@ -263,21 +309,43 @@ local function filmKick(tier: string, special: boolean?)
 	local tee = teeBall
 	local teeMesh = tee
 	local h0 = os.clock()
-	while os.clock() - h0 < hold do
-		local u = (os.clock() - h0) / hold
+	-- batch AF5 (Features.KickSync): the hit-stop runs on the frame clock of the kick and lasts at least 4 RENDERED frames (3 at 30 frames
+	-- per second); the ball is flat from its first frame (the contact frame) and the camera shake starts in that frame too
+	local sync = Features.KickSync and hold > 0
+	local held, shown = 0, 0
+	local floorFrames = if lastDt > 1 / 45 then 3 else 4
+	local shotCF = camera.CFrame
+	local kickShake = if sync and not UIMotion.reduced then math.max(fx.shake, 0.25) else 0
+	if kickShake > 0 then
+		KickProbe.event("shake")
+		if plan then
+			plan.shakeShown = true
+		end
+	end
+	while if sync then held < hold or shown < floorFrames else os.clock() - h0 < hold do
+		local u = if sync then math.clamp(held / hold, 0.35, 1) else (os.clock() - h0) / hold
 		if tee and teeMesh then
 			local sq = 1 - (1 - squash) * math.sin(math.clamp(u, 0, 1) * math.pi * 0.5)
-			tee.Size = Vector3.new(1 + (1 - sq) * 0.5, 1 + (1 - sq) * 0.5, sq) * teeBase
+			tee.Size = Vector3.new(1 + (1 - sq) * bulge, 1 + (1 - sq) * bulge, sq) * teeBase
 			tee.CFrame = CFrame.lookAt(ballPos + dir * (1 - sq) * Balance.Flight.BallRadius, ballPos + dir * 4)
 				* CFrame.Angles(0, 0, if tier == "PERFECT" then u * 14 else 0)
 		end
-		RunService.RenderStepped:Wait()
+		if kickShake > 0 then
+			local k = kickShake * (1 - 0.5 * math.clamp(held / hold, 0, 1)) * 2
+			camera.CFrame = shotCF + Vector3.new(math.noise(held * 30, 0) * k, math.noise(0, held * 30) * k, 0)
+		end
+		shown += 1
+		held += FrameClock.wait()
 	end
+	if kickShake > 0 then
+		camera.CFrame = shotCF
+	end
+	KickProbe.event("stopEnd")
 	fx.release(ballPos, dir)
 	if powerImpact then -- Special Move: star flash twice as big, three shock rings, FOV +12, scene brightens again, name banner slides out
 		powerImpact(ballPos, dir)
 		powerImpact = nil
-	elseif tier == "PERFECT" and not UIMotion.reduced then -- Perfect: FOV +6 then back within 0.25 s
+	elseif tier == "PERFECT" and not UIMotion.reduced and not Features.LaunchSlowMo then -- Perfect: FOV +6 then back within 0.25 s (batch AF5: the burst off the foot does it)
 		local base = 70 -- batch AD3: fixed default
 		camera.FieldOfView = base + 6
 		TweenService:Create(camera, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base }):Play()
@@ -296,13 +364,16 @@ local function filmKick(tier: string, special: boolean?)
 	end
 	-- the follow-through keeps playing while the camera already follows the ball
 	task.spawn(function()
-		while t < KickAnim.duration and char.Parent do
-			advance(RunService.RenderStepped:Wait())
+		while t < KickAnim.duration and char.Parent and not leaving do
+			advance(FrameClock.wait())
 		end
 		fx.stop()
 		stop()
+		KickProbe.driven = false
 		root.Anchored = false
-		walkBack(char, root, startPos)
+		if not leaving then -- LEAVE: the server has put the character behind the pad
+			walkBack(char, root, startPos)
+		end
 		kickPlaying = false
 	end)
 end
@@ -329,6 +400,7 @@ end
 
 local function finish()
 	busy = false
+	leavable, leaving = false, false
 	resetCamera()
 	Tutorial.phase("idle")
 	GameUI.setBusy(false)
@@ -358,6 +430,7 @@ local function onBallEvent(kind: string, d: any)
 		end
 	elseif kind == "bounce" then
 		SFX.play("ball_land", { gain = math.max(1 - 0.2 * d.n, 0.3) })
+		KickProbe.event("landSound")
 	elseif kind == "theWall" then
 		-- the ball slammed into The Wall: existing wall impact sounds, the crowd goes wild, Belt Up unlocks the first time
 		SFX.play("crack_brick", { wallFree = true })
@@ -424,8 +497,17 @@ local function release()
 	end
 	local incomeBefore = attrNum("CashPerSec") -- team income before this kick (the server only updates the pitch when the kick settles)
 	world = res.w
-	headline = ("%s%s x%.1f%s"):format(if o.special then "SPECIAL MOVE · " else "", res.tier, res.mult * (if o.special then 2 else 1), if plan.curl ~= 0 then " · CURVE" else "")
-	plan.perfect = res.tier == "PERFECT" or o.special -- brighter, thicker trail
+	headline = ("%s%s x%.1f%s"):format(if o.special then "SPECIAL MOVE · " else "", res.tier, res.mult * (if o.special then 2 else 1), "") -- batch AF1: every kick swerves now, so the CURVE tag is gone
+	-- SECRET SHOT (batch AF3s): the tier is in the server's result; the client only shows it (banner, trail colour, level 5 impact, cutscene frame)
+	local secretTier = SecretShot.clean(o.secretTier)
+	plan.trailTint = if secretTier > 0 then SecretShot.glow(secretTier) else nil
+	if secretTier > 0 then
+		headline = "SECRET SHOT · " .. headline
+		SecretShotFX.banner(secretTier)
+		SecretCutscene.play(secretTier, { character = player.Character, kickCFrame = kickCF, outcome = o })
+	end
+	plan.perfect = res.tier == "PERFECT" or o.special or secretTier > 0 -- brighter, thicker trail
+	plan.world = world -- batch AF1: the flight shape needs the zone gate distances of this world
 	kickLuck = { base = Econ.luckBase(world), lk = attrNum("Up_Luck"), aura = Econ.Auras[attrNum("Aura") + 1].mult, perfect = res.tier == "PERFECT" }
 	PowerBar.setResult(headline)
 	PowerBar.showTier(res.tier, res.mult * (if o.special then 2 else 1))
@@ -446,27 +528,74 @@ local function release()
 		end
 		plan.power = attrNum("Aura")
 	end
+	teeSquash = nil
+	if Features.FlightV2 and typeof(o.flight) == "table" then
+		teeSquash = if secretTier > 0 then 0.34 elseif o.special then 0.38 else ({ 0.80, 0.68, 0.56, 0.45 })[math.clamp(res.ri, 1, 4)]
+	end
 	KickVFX.color = PowerBar.chargeColor -- batch AD1: the contact shock ring takes the colour the meter had on release
+	if KickProbe.on then -- [DEV] batch AF5: one record per kick, t = 0 here
+		KickProbe.begin()
+		local m = KickProbe.meta
+		m.d, m.tier, m.special, m.secret, m.wall = o.d, res.tier, o.special == true, secretTier, o.wall == true
+		m.sync, m.slowMo = Features.KickSync, Features.LaunchSlowMo
+	end
 	filmKick(if o.special then "PERFECT" else res.tier, o.special) -- Special Move uses the PERFECT pose
 	clearTee()
 	meterMax, progressMax = 0, 0
 	playScale = 1
 	PowerBar.beginFlight()
 	PowerBar.setMove(if o.special then PowerFX.Moves[attrNum("Aura")] else nil) -- top left: name of the Special Move in flight
+	-- batch LV1: from here LEAVE cuts the show short; and a flight that runs 3 s over its show time is ended (safety net)
+	kickSerial += 1
+	local serial = kickSerial
+	local flying = true
+	leavable = true
+	local showTime = (tonumber(o.time) or 0) / math.max(tonumber(o.scale) or 1, 1)
+	if Features.FlightV2 and typeof(o.flight) == "table" then
+		showTime = (tonumber(o.flight.T) or showTime) + (tonumber(o.flight.delay) or 0) + (if o.wall then 1.1 else 0) -- batch AF4: the model's time, as on the server (AF5: plus the slow motion off the foot)
+	end
+	local devSlow = workspace:GetAttribute("KKE_Slow") -- [DEV] /kk slow stretches the show: the safety net waits as much longer
+	task.spawn(function()
+		local left = showTime / (if typeof(devSlow) == "number" then math.clamp(devSlow, 0.1, 1) else 1) + 3
+		while left > 0 do
+			local dt = task.wait(0.1)
+			if workspace:GetAttribute("KKE_Pause") ~= true then -- [DEV] a frozen show does not run the clock down
+				left -= dt
+			end
+		end
+		if flying and serial == kickSerial then
+			BallSim.abort()
+		end
+	end)
 	-- res.outcome = result already computed by the server (walls broken, stop position); the client only replays it and reports when done
 	local result = BallSim.run(ballStart() + Vector3.new(0, 0.1, 0), res.outcome, plan, onBallEvent)
+	flying = false
 	SFX.windStop() -- ball stopped: wind fades out in 150 ms
 	if not o.wall then
 		SFX.play("ball_land", { gain = 0.5 }) -- the ball rolls to a stop
 	end
+	KickProbe.phase("stop")
 	PowerBar.addShot(o.distCash or 0) -- add the remaining flight-distance cash: "This kick" now equals the result card total
+	if leaving then -- LEAVE during the flight: no result scenes; the server has settled the kick already
+		PowerBar.setMove(nil)
+		while kickPlaying do
+			task.wait()
+		end
+		finish()
+		return
+	end
 	ReportKick:FireServer(result.wallHit) -- includes the point where the ball really hit the wall (only so the server remembers where to draw the crack, no effect on rewards)
 	task.wait(0.5)
 	PowerBar.setResult(("%s · %d marks · %s · +%s"):format(headline, o.broke, UIStyle.meters(o.d), UIStyle.money(o.cash)))
 	-- result board (2 s max, pressing KICK skips it) then the "player discovery" scene where the ball stopped
 	PowerBar.setMove(nil)
 	-- sequence: player discovery (where the ball stopped) then the result card (closes itself after 5 s, a tap or KICK skips it)
-	if res.recruit then
+	if KickProbe.on then
+		KickProbe.event("result")
+		KickProbe.phase("result")
+		task.delay(0.25, KickProbe.finish)
+	end
+	if res.recruit and not leaving then
 		-- ball blocked by the wall: the player appears IN FRONT of the wall (back toward the Kick Spot), not mixed into the wall
 		TeamUI.reveal(res.recruit, if o.wall then result.endPos - Vector3.new(0, 0, 12) else result.endPos)
 		Letterbox.flash() -- white flash as the Discovery scene closes (batch AC7)
@@ -478,8 +607,10 @@ local function release()
 			GameUI.banner(("Added to bench (%d/%d)"):format(rec.bench, Econ.BenchSize), nil, 2, 0.24)
 		end
 	end
-	PowerBar.setMode("hidden") -- hide the HUD so the result card is not covered
-	GameUI.result(o, world, res.tier, { recruit = res.recruit, gems = res.gems, incomeBefore = incomeBefore })
+	if not leaving then
+		PowerBar.setMode("hidden") -- hide the HUD so the result card is not covered
+		GameUI.result(o, world, res.tier, { recruit = res.recruit, gems = res.gems, incomeBefore = incomeBefore })
+	end
 	hudAfterKick = true
 	PowerBar.setFocus(false) -- the full HUD returns once the Discovery scene and the result card are closed (batch AC9)
 	PowerBar.setMode("main")
@@ -513,6 +644,7 @@ local function beginCharge()
 	local res = RequestKick:InvokeServer()
 	if not res then
 		finish()
+		PowerBar.setResult("Not ready yet. Try again in a moment.") -- batch LV1: e.g. right after leaving a kick in flight
 		return
 	end
 	local spotAt = Balance.kickSpot(player:GetAttribute("KickSpot") :: number) or rootPos()
@@ -524,7 +656,7 @@ local function beginCharge()
 	laneX = 0 -- pitch centre: the wall spans the full pitch width, so you can kick from anywhere on the line
 	-- random flight path from the server seed: straight or curved; the character faces the direction the ball leaves the foot
 	local T = Tuning.values
-	plan = ShotPath.new(res.seed, laneX :: number, T.CurveChance, T.CurveMax, Balance.Wall.Width * 0.25)
+	plan = ShotPath.new(res.seed, laneX :: number, 1, T.CurveMax, Balance.Wall.Width * 0.25)
 	plan.seed = res.seed -- the vertical trajectory (Loft) shares the seed with the server
 	local at = Vector3.new(kickX, 0, kickZ)
 	kickCF = CFrame.lookAt(at, at + ShotPath.launchDir(plan, kickX, kickZ + KickAnim.ballAhead, KickSim.wallZ(1)))
@@ -552,7 +684,13 @@ end
 
 -- Effect preview command (the server has checked place-owner permission before sending it down): only plays visuals on the client, changes no money or data.
 local function devCommand(c: any)
-	if c.cmd == "slow" then
+	if c.cmd == "probe" then -- [DEV] batch AF5: frame recorder of the kick
+		KickProbe.set(c.on == true)
+		PowerBar.setResult(if c.on then "[DEV] kick probe on" else "[DEV] kick probe off")
+	elseif c.cmd == "strobe" then -- [DEV] batch AF4: ghost balls along the flight path
+		Strobe.set(c.on == true)
+		PowerBar.setResult(if c.on then "[DEV] strobe on: a ghost ball every 0.1 s" else "[DEV] strobe off")
+	elseif c.cmd == "slow" then
 		workspace:SetAttribute("KKE_Slow", c.rate)
 		PowerBar.setResult(("[DEV] playback speed x%.2f"):format(c.rate))
 	elseif c.cmd == "vfx" then -- play the impact effect on a ball placed in front of the character
@@ -620,6 +758,16 @@ local function devCommand(c: any)
 	elseif c.cmd == "phone" then
 		UILayout.setPreview(if c.on then c.w else nil, if c.on then c.h else nil)
 		PowerBar.setResult(if c.on then ("[DEV] fake phone frame %d x %d"):format(c.w, c.h) else "[DEV] fake phone frame off")
+	elseif c.cmd == "impact" then -- the next kick's first ground contact plays this impact level
+		if c.level == 0 then
+			ImpactFX.selfTest()
+			PowerBar.setResult("[DEV] ground impact: 20 in a row (result: workspace attribute KKE_ImpactTest)")
+		else
+			ImpactFX.force(c.level)
+			PowerBar.setResult(("[DEV] next kick: ground impact level %d"):format(c.level))
+		end
+	elseif c.cmd == "gate" then -- [DEV] a picture-only ball through the nearest zone gate at this height
+		PowerBar.setResult("[DEV] " .. GateSmash.demo(c.height))
 	elseif c.cmd == "hold" then
 		workspace:SetAttribute("KKE_Hold", if c.sec > 0 then c.sec else nil)
 		PowerBar.setResult(("[DEV] freeze at ball contact: %s s"):format(tostring(c.sec)))
@@ -668,11 +816,17 @@ do
 	local Z = Balance.KickZone
 	for i = 1, #Z.Spots do
 		local at = Balance.kickSpot(i) :: Vector3
-		NeonRings.circle(Vector3.new(at.X, MapKit.GroundY + 0.39, at.Z), Z.SpotRadius, Color3.new(1, 1, 1))
+		NeonRings.circle(Vector3.new(at.X, MapKit.GroundY + NeonRings.up(0.39, 0.25), at.Z), Z.SpotRadius, Color3.new(1, 1, 1))
 	end
 	local noEnterUntil, lastTry = 0, 0
 	local leaveHolder = UIStyle.button(PowerBar.gui :: any, "LEAVE", 24, { size = UDim2.fromOffset(300, 64), pos = UDim2.new(0.5, 0, 1, -204), anchor = Vector2.new(0.5, 1), color = UIStyle.C.pink, radius = 18, stroke = 5, shadow = 6 }, function()
 		noEnterUntil = os.clock() + 1.5
+		if busy and leavable and not leaving then -- batch LV1: a kick is still playing: end its show now
+			leaving = true
+			BallSim.abort()
+			GateSmash.restore()
+			GameUI.skip()
+		end
 		task.spawn(function()
 			local ok, okFlag, msg = pcall(function()
 				return kickSpotAction:InvokeServer("leave")
@@ -755,12 +909,11 @@ do
 				lastAura = now
 				VfxKit.ring(Vector3.new(p.X, MapKit.GroundY + 0.5, p.Z), Vector3.yAxis, 1.1, 2.7, 0.42, PowerBar.chargeColor, 0.12, 14)
 			end
-			leaveHolder.Visible = on and not busy
+			leaveHolder.Visible = on and (not busy or leavable)
 			-- camera safety net (batch AD3): outside a kick the field of view must be the default; off for more than a second -> put back.
 			-- Leaving a spot, dying or respawning also ends here (the spot attribute goes away).
-			if busy or kickPlaying then
-				fovOffSince = nil
-			elseif math.abs(workspace.CurrentCamera.FieldOfView - 70) > 0.5 then
+			local ownView = busy or kickPlaying or player:GetAttribute("Training") == true -- batch AE1: the training view has its own field of view
+			if not ownView and math.abs(workspace.CurrentCamera.FieldOfView - 70) > 0.5 then
 				fovOffSince = fovOffSince or now
 				if now - (fovOffSince :: number) > 1 then
 					fovOffSince = nil
@@ -797,7 +950,15 @@ Stands.init()
 require(script.ZoneScenery).onEnter = function(zone: number)
 	local club = Econ.Clubs[zone]
 	if club and busy then -- only while a kick is in flight
-		GameUI.banner(string.upper(club.name), Color3.fromHex(club.colors[2]):Lerp(Color3.new(1, 1, 1), 0.35), 1.8, 0.42) -- below the "Marks passed" box
+		-- batch AF4 (gate boards off): the club name in the main club colour (lightened when too dark to read on the ink outline),
+		-- top centre under the Luck number, 1.2 s, pops in
+		local main = Color3.fromHex(club.colors[1])
+		local lum = 0.299 * main.R + 0.587 * main.G + 0.114 * main.B
+		if lum < 0.45 then
+			main = main:Lerp(Color3.new(1, 1, 1), 0.45)
+		end
+		GameUI.banner(string.upper(club.name), main, 1.2, 0.25)
+		workspace:SetAttribute("KKE_LastZoneBanner", ("%d %s"):format(zone, club.name)) -- dev check
 	end
 end
 -- batch AC4: the rope-fence onlookers by the lane edge (client/Sideline) are no longer built: the Dojo, the Shop and the lane banks stand there now

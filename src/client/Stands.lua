@@ -14,6 +14,7 @@ local Lane = require(script.Parent.Lane)
 local UIMotion = require(script.Parent.UIMotion)
 local ZoneScenery = require(script.Parent.ZoneScenery)
 local MapV2 = require(KKE:WaitForChild("MapV2"))
+local BrickLane = require(script.Parent.BrickLane)
 
 local Stands = {}
 
@@ -25,10 +26,14 @@ local STATIC_END = 120 -- the server's static map covers up to d = 120
 local BANK = MapV2.BankHeight -- stands and spectators stand on the raised earth banks beside the lane (batch AC4)
 local ROWS = { 0, 3 } -- tiers that have spectators (batch AD1: two rows instead of three, and only on every second segment)
 local POSES = { "Spectator_A", "Spectator_B", "Spectator_C" }
+-- batch B2: Brick lane (client/BrickLane): floor, banks, jagged grass edge, stands, spectator rows and clouds are Brick pieces
+local BRICK = BrickLane.on()
+local BRICK_POSES = { "Crowd_A", "Crowd_B", "Crowd_C" }
+local CLOUD_STEP, CLOUDS = 150, 12 -- sparse brick clouds: one every 150 studs or so, 60 to 160 studs up
 local ANIM_RANGE = 240
 
-type Row = { parts: { BasePart }, origin: CFrame, phase: number, pose: number }
-type Slot = { id: number, index: number, shown: boolean, z: number, tile: BasePart, bank: Model?, stands: { BasePart }, rows: { Row } }
+type Row = { parts: { BasePart }, origin: CFrame, phase: number, pose: number, offs: { CFrame }? }
+type Slot = { id: number, index: number, shown: boolean, z: number, tile: BasePart, bank: Model?, stands: { BasePart }, bstands: { Model }, rows: { Row } }
 local slots: { Slot } = {}
 local hills: { { part: BasePart, x: number, dz: number, rot: number } } = {}
 local folder: Folder? = nil
@@ -36,10 +41,17 @@ local focusZ = 0
 local cheer = 0
 local HIDE = CFrame.new(0, -900, 0)
 
+-- fixed pseudo-random number in [0, 1) from two integers
+local function hash(a: number, b: number): number
+	local x = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
+	return x - math.floor(x)
+end
+
 local function buildSlot(i: number, parent: Instance): Slot
-	local slot: Slot = { id = i, index = -9999, shown = false, z = 0, tile = MapKit.place("GrassLane", HIDE, parent), bank = nil, stands = {}, rows = {} }
+	local slot: Slot = { id = i, index = -9999, shown = false, z = 0, tile = MapKit.place("GrassLane", HIDE, parent), bank = nil, stands = {}, bstands = {}, rows = {} }
 	local kit = ReplicatedStorage:FindFirstChild("KK_MapV2")
-	local bankTpl = nil :: any -- batch AD1: the banks are long pieces now (see Stands.init), not one segment per slot
+	-- batch AD1: the banks are long pieces now (see Stands.init), not one segment per slot. batch B2: Brick: the jagged grass edge of both banks
+	local bankTpl: any = if BRICK and kit then kit:FindFirstChild("KKB_BankEdge40") else nil
 	local _ = kit
 	if bankTpl and bankTpl:IsA("Model") then
 		local bank = bankTpl:Clone()
@@ -48,15 +60,30 @@ local function buildSlot(i: number, parent: Instance): Slot
 		slot.bank = bank
 	end
 	for _, side in ipairs({ 1, -1 }) do
-		table.insert(slot.stands, MapKit.place("Stand", HIDE, parent))
+		if BRICK then
+			local stand = BrickLane.model("Stand40", parent)
+			if stand then
+				table.insert(slot.bstands, stand)
+			end
+		else
+			table.insert(slot.stands, MapKit.place("Stand", HIDE, parent))
+		end
 		for k, _tier in ipairs(if i % 2 == 1 then ROWS else {}) do -- batch AD1: spectators on every second segment only (half as many)
 			local parts = {}
-			for _, name in ipairs(POSES) do
-				local p = MapKit.place(name, HIDE, parent)
+			local offs: { CFrame }? = if BRICK then {} else nil
+			for _, name in ipairs(if BRICK then BRICK_POSES else POSES) do
+				local p: BasePart
+				if offs then
+					local row, off = BrickLane.part(name, parent)
+					p = row
+					table.insert(offs, off)
+				else
+					p = MapKit.place(name, HIDE, parent)
+				end
 				p.CastShadow = false -- spectators in the stands (far away, very many): no shadows; the stands themselves cast them
 				table.insert(parts, p)
 			end
-			table.insert(slot.rows, { parts = parts, origin = HIDE, phase = i * 1.3 + k * 0.7 + side, pose = 1 })
+			table.insert(slot.rows, { parts = parts, origin = HIDE, phase = i * 1.3 + k * 0.7 + side, pose = 1, offs = offs })
 		end
 	end
 	return slot
@@ -74,6 +101,9 @@ local function placeSlot(slot: Slot, z: number, real: number)
 		end
 		for _, p in ipairs(slot.stands) do
 			p.CFrame = HIDE
+		end
+		for _, m in ipairs(slot.bstands) do
+			m:PivotTo(HIDE)
 		end
 		for _, row in ipairs(slot.rows) do
 			for _, p in ipairs(row.parts) do
@@ -97,14 +127,20 @@ local function placeSlot(slot: Slot, z: number, real: number)
 	local r = 0
 	for s, side in ipairs({ 1, -1 }) do
 		local rot = if side == 1 then 90 else -90 -- the stands face the lane
-		MapKit.move(slot.stands[s], "Stand", MapKit.at(side * 64, z, rot, BANK))
+		if BRICK then -- Brick stand: front bottom edge at x = 64, six steps of 2 x 2; a row stands in the middle of its step
+			if slot.bstands[s] then
+				slot.bstands[s]:PivotTo(BrickLane.at(side * 64, z, side, BANK))
+			end
+		else
+			MapKit.move(slot.stands[s], "Stand", MapKit.at(side * 64, z, rot, BANK))
+		end
 		for _, tier in ipairs(ROWS) do
 			r += 1
 			local row = slot.rows[r]
 			if not row then
 				continue
 			end
-			row.origin = MapKit.at(side * (64 + 1.2 + tier * 2.4), z, rot, BANK + 1.93 + tier * 1.8)
+			row.origin = if BRICK then BrickLane.at(side * (65 + tier * 2), z, side, BANK + 2 + tier * 2) else MapKit.at(side * (64 + 1.2 + tier * 2.4), z, rot, BANK + 1.93 + tier * 1.8)
 		end
 	end
 	ZoneScenery.segment(slot.id, z, real, true, Lane.world) -- flags, lamps and the big props of the club zone this segment lies in
@@ -138,15 +174,35 @@ function Stands.init()
 	for _, h in ipairs({ { x = 0, dz = 640, rot = 0 }, { x = -230, dz = 380, rot = 70 }, { x = 230, dz = 380, rot = -70 } }) do
 		table.insert(hills, { part = MapKit.place("MountainBackdrop", HIDE, f), x = h.x, dz = h.dz, rot = h.rot })
 	end
+	local clouds: { { model: Model, key: string } } = {}
+	if BRICK then
+		for i = 1, CLOUDS do
+			local m = BrickLane.model(if i % 3 == 0 then "CloudB30" else "CloudB16", f)
+			if m then
+				table.insert(clouds, { model = m, key = "" })
+			end
+		end
+	end
 	-- LONG LANE (batch AD1): four LaneFloor pieces and four long bank pieces of 2,000 studs each. Piece n covers d = 40 + 2000 n .. 2040 + 2000 n;
 	-- the pieces under the ball, one behind and two ahead are shown, so the lane is closed 4,000 to 6,000 studs ahead and has no gaps behind.
 	local LONG, LONG_FROM = 2000, MapV2.BankFrom
 	local floors: { BasePart } = {}
 	local longBanks: { Model } = {}
 	local kitV2 = ReplicatedStorage:FindFirstChild("KK_MapV2")
-	local longTpl = kitV2 and kitV2:FindFirstChild("KK2_LaneBankLong")
+	local longTpl = if BRICK then nil else kitV2 and kitV2:FindFirstChild("KK2_LaneBankLong")
+	local brickFloors: { Model } = {}
+	local brickBanks: { Model } = {}
+	local bankBlocks: { BasePart } = {}
 	for k = 1, 4 do
 		floors[k] = MapKit.place("LaneFloor", HIDE, f)
+		if BRICK then -- batch B2: the Cartoon floor stays as the invisible walking surface; the look is the Brick floor and the Brick banks
+			floors[k].Transparency = 1
+			brickFloors[k] = BrickLane.model("LaneFloor2000", f) :: Model
+			brickBanks[k] = BrickLane.model("LaneBank2000", f) :: Model
+			for s = 1, 2 do
+				bankBlocks[(k - 1) * 2 + s] = BrickLane.block(Vector3.new(108, BANK, LONG), f)
+			end
+		end
 		if longTpl and longTpl:IsA("Model") then
 			local b = longTpl:Clone()
 			b:PivotTo(HIDE)
@@ -182,10 +238,31 @@ function Stands.init()
 				if longBanks[k] then
 					longBanks[k]:PivotTo(at)
 				end
+				if BRICK then -- Brick piece n: floor d = 2000 n .. 2000 (n + 1) from the kick line; banks (and their colliders) d = 40 + 2000 n ..
+					local d0 = n * LONG - Lane.originZ
+					brickFloors[k]:PivotTo(if n >= 0 then BrickLane.at(0, d0) else HIDE)
+					brickBanks[k]:PivotTo(if n >= 0 then BrickLane.at(0, d0 + LONG_FROM) else HIDE)
+					for s, side in ipairs({ 1, -1 }) do
+						bankBlocks[(k - 1) * 2 + s].CFrame = if n >= 0 then BrickLane.at(side * 114, d0 + LONG_FROM + LONG / 2, 0, BANK / 2) else HIDE
+					end
+				end
 			end
 		end
 		for _, h in ipairs(hills) do -- the mountain backdrop always stays far ahead
 			MapKit.move(h.part, "MountainBackdrop", MapKit.at(h.x, focusZ + h.dz, h.rot, -2))
+		end
+		if #clouds > 0 then -- Brick clouds: cloud i carries the cloud numbers = i (mod CLOUDS) nearest the ball; moved only when its number changes
+			local cBase = math.floor((focusZ + Lane.originZ) / CLOUD_STEP) - 2
+			for i, c in ipairs(clouds) do
+				local idx = cBase + ((i - 1 - cBase) % #clouds)
+				local cloudKey = ("%d|%d"):format(idx, Lane.originZ)
+				if cloudKey ~= c.key then
+					c.key = cloudKey
+					local d = idx * CLOUD_STEP + hash(idx, 1) * 80
+					local side = if idx % 2 == 0 then 1 else -1
+					c.model:PivotTo(if d < 160 then HIDE else BrickLane.at(side * (50 + hash(idx, 2) * 100), d - Lane.originZ, if hash(idx, 3) > 0.5 then 1 else 0, 60 + hash(idx, 4) * 100))
+				end
+			end
 		end
 		cheer = math.max(cheer - dt * 0.6, 0)
 		local now = os.clock()
@@ -200,7 +277,11 @@ function Stands.init()
 					local bob = if UIMotion.reduced then 0 else math.abs(math.sin(now * (2.2 + cheer * 4) + row.phase + slot.z * 0.05)) * (0.18 + cheer * 0.9) -- respects the Reduce motion flag
 					for k, p in ipairs(row.parts) do
 						if k == pose then
-							MapKit.move(p, POSES[k], row.origin * CFrame.new(0, bob, 0))
+							if row.offs then
+								p.CFrame = row.origin * CFrame.new(0, bob, 0) * row.offs[k]
+							else
+								MapKit.move(p, POSES[k], row.origin * CFrame.new(0, bob, 0))
+							end
 						elseif row.pose ~= pose then
 							p.CFrame = HIDE
 						end

@@ -18,6 +18,8 @@ local Shop = require(script.Shop)
 local Rebirth = require(script.Rebirth)
 local KickSpots = require(script.KickSpots)
 local Features = require(KKE.Features)
+local SecretShot = require(KKE.SecretShot)
+local FlightModel = require(KKE.FlightModel)
 local ItemModels = require(script.ItemModels)
 local PlayerData = require(script.PlayerData)
 local Tutorial = require(script.Tutorial)
@@ -45,6 +47,7 @@ end
 local RequestKick = remote("RemoteFunction", "RequestKick")
 local ReleaseKick = remote("RemoteFunction", "ReleaseKick")
 local ReportKick = remote("RemoteEvent", "ReportKick")
+local SecretNote = remote("RemoteEvent", "SecretNote") -- batch AF3s: server -> all clients (display name, tier) for secret shots of tier 3 and 4
 Team.init(remotes)
 Upgrades.init(remotes, function(player: Player, key: string?)
 	Team.refresh(player) -- when Training changes, team income changes
@@ -180,6 +183,10 @@ type State = {
 	t0: number,
 	lockUntil: number, -- the server blocks a new kick until this time (run-up + show time of the previous kick)
 	showTime: number,
+	minShow: number, -- batch LV1: shortest honest show of the kick in flight (a kick into The Wall is shown faster than the model)
+	settleAt: number, -- batch LV1: a report came before the earliest time: the kick is settled at this time instead (0 = none)
+	gate: number, -- batch LV1: no new kick before this time (a kick settled early by LEAVE keeps its place in the rhythm)
+	model: boolean, -- batch AF4: the show time of the kick in flight came from shared/FlightModel
 	pending: any, -- { cash, hitN }: reward of the kick in flight, paid when the client finishes the replay (or when lockUntil passes)
 	flags: number,
 	perfectRun: number, -- consecutive PERFECT kicks (logged for later cheat review, no penalty yet)
@@ -250,7 +257,7 @@ local function onPlayerAdded(player: Player)
 end
 -- PlayerData calls this once the profile has loaded: only from here does the player have kick state and a pitch
 PlayerData.init(remotes, function(player: Player)
-	states[player] = { phase = "idle", phaseAt = 0, seed = 0, t0 = 0, lockUntil = 0, showTime = 0, pending = nil, flags = 0, perfectRun = 0 }
+	states[player] = { phase = "idle", phaseAt = 0, seed = 0, t0 = 0, lockUntil = 0, showTime = 0, minShow = 0, settleAt = 0, gate = 0, model = false, pending = nil, flags = 0, perfectRun = 0 }
 	Team.add(player)
 	require(script.Plots).sendHome(player) -- the pitch was just assigned: appear in front of its gate
 	beltTag(player)
@@ -285,6 +292,7 @@ local function finish(player: Player, s: State)
 	local pend = s.pending
 	s.pending = nil
 	s.phase = "idle"
+	s.settleAt = 0
 	local p = Profile.get(player)
 	if not p then
 		return
@@ -296,6 +304,14 @@ local function finish(player: Player, s: State)
 	end
 	Profile.push(player)
 	Team.refresh(player)
+end
+
+-- earliest server time an honest client can have finished showing the kick in flight
+local function earliestSettle(s: State): number
+	if s.model then -- batch AF4: the client flies the same model, so the show cannot honestly be shorter than its time
+		return s.phaseAt + RUNUP + s.minShow - 0.3
+	end
+	return s.phaseAt + RUNUP + 0.85 * s.minShow - 0.2
 end
 
 RequestKick.OnServerInvoke = function(player)
@@ -313,7 +329,7 @@ RequestKick.OnServerInvoke = function(player)
 	elseif s.phase == "charging" and now - s.phaseAt < Balance.Kick.ChargeTimeout then
 		return nil
 	end
-	if now - s.phaseAt < Balance.Kick.Cooldown then
+	if now - s.phaseAt < Balance.Kick.Cooldown or now < s.gate then
 		return nil
 	end
 	-- KICK ZONE: the character must be standing on the tiled strip (server check on the server's own copy of the position, with a little slack for lag)
@@ -356,7 +372,22 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 	else
 		s.perfectRun = 0
 	end
-	local res = KickSim.resolveKick(p.kick, ri, s.seed)
+	-- SECRET SHOT (batch AF3s): one random number per accepted kick, decided here; nothing from the client is read for it. The dev command
+	-- /kk secret n (place owner, server/DevCommands) forces the tier of the next kick once, also while the feature is switched off.
+	local dev: any = s
+	local secret = SecretShot.pick(Features.SecretShots, dev.forceSecret, function()
+		return rng:NextNumber()
+	end)
+	dev.forceSecret = nil
+	local res = KickSim.resolveKick(p.kick, ri, s.seed, secret)
+	if secret > 0 then
+		local book = p.stats.secret or table.create(SecretShot.Count, 0)
+		book[secret] = (book[secret] or 0) + 1
+		p.stats.secret = book
+		if secret >= SecretShot.AnnounceFrom then
+			SecretNote:FireAllClients(player.DisplayName, secret)
+		end
+	end
 	if res.d > (p.bestM or 0) then -- best distance in metres (1 stud = 1 m), shown as "BEST x m" on the HUD
 		p.bestM = res.d
 	end
@@ -370,6 +401,22 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 	end
 	local recruit = Team.recruit(player, res.luck, res.broke, Econ.clubOf(res.marks, res.wall)) -- exactly 1 player per kick; the pitch visuals update when the kick is settled
 	s.showTime = res.time / res.scale
+	-- batch LV1: the client shows a kick into The Wall at 60% of the launch speed or more (it never crawls up to the wall), so that show can
+	-- be as short as half the model time. The earliest honest report is measured against this, not against the full model time.
+	s.minShow = if res.wall then 0.5 * s.showTime else s.showTime
+	s.model = false
+	if Features.FlightV2 then
+		-- batch AF4: the show time comes from the flight model, built here from the same distance, timing and seed as on the client
+		local q = if res.special or (res.secretTier or 0) > 0 then 5 else ri
+		local T, flown = FlightModel.show(res.d, res.reach, res.wall, q, s.seed)
+		-- batch AF5: the slow motion off the foot makes the show longer by launchDelay(v0); the same pure function runs on the client
+		local delay = if Features.LaunchSlowMo then FlightModel.launchDelay(flown.v0) else 0
+		res.flight = { T = T, q = q, seed = s.seed, delay = delay }
+		s.model = true
+		s.minShow = T + delay
+		s.showTime = T + delay + (if res.wall then 1.1 else 0) -- The Wall: hit-stop and the short rebound
+	end
+	s.settleAt = 0
 	s.pending = { cash = res.cash, perfect = ri == 4 }
 	s.phase, s.phaseAt = "flying", now
 	s.lockUntil = now + RUNUP + s.showTime
@@ -399,12 +446,39 @@ ReportKick.OnServerEvent:Connect(function(player, clientHit)
 		return
 	end
 	local now = workspace:GetServerTimeNow()
-	if now < s.phaseAt + RUNUP + 0.85 * s.showTime - 0.2 then
-		s.flags += 1
+	local earliest = earliestSettle(s)
+	if now < earliest then -- too early: not dropped any more (the player stayed "busy" until the next kick), settled when the time has come
+		if s.settleAt == 0 then
+			s.flags += 1
+			s.settleAt = earliest
+		end
 		return
 	end
 	finish(player, s)
 end)
+
+-- batch LV1 safety nets. (1) A kick whose report came early is settled at its earliest time. (2) A kick in flight EXPIRES 3 seconds after
+-- its show time even if the client never reports: the reward computed at release is paid, the player is free again.
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local now = workspace:GetServerTimeNow()
+		for player, s in pairs(states) do
+			if s.phase == "flying" and ((s.settleAt > 0 and now >= s.settleAt) or now >= s.lockUntil + 3) then
+				finish(player, s)
+			end
+		end
+	end
+end)
+-- LEAVE while the kick is still playing (server/KickSpots): the kick is settled NOW (paid once, with the numbers computed at release) and
+-- the spot is given up; the next kick still has to wait until this one could have been reported honestly.
+KickSpots.onLeaveBusy = function(player: Player)
+	local s = states[player]
+	if s and s.phase == "flying" then
+		s.gate = math.max(s.gate, earliestSettle(s))
+		finish(player, s)
+	end
+end
 
 -- quick dev commands, usable only by the place owner (checked on the server)
 ItemModels.init() -- tiered boots attached to the character's feet

@@ -55,4 +55,58 @@ Tuning.defs = {
 	{ key = "CurveMax", label = "Ball: max curve", min = 0, max = 12, step = 1 },
 }
 
+-- BALL FLIGHT SHAPE (batch AF1): height, dive, swerve, spin, trail ribbons and chase camera. Presentation only (client/FlightPath, BallSim).
+Tuning.Flight = {
+	-- height of the first flight: apex = clamp(ApexK * sqrt(first flight length), ApexMin, ApexMax) * HeightQ[quality]
+	ApexK = 2.2,
+	ApexMin = 8,
+	ApexMax = 160,
+	ApexSteep = 0.6, -- the apex is never more than this share of the first flight length (tiny kicks)
+	ApexAt = 0.58, -- share of the flight where the apex comes
+	DiveExp = 2.6, -- shape of the descent: larger = stays up longer, then dives more steeply
+	HeightQ = { 0.7, 0.9, 1.0, 1.15, 1.3 }, -- Miss, OK, Good, Perfect, Chi special
+	BounceRatio = 0.42, -- each bounce apex is this share of the one before
+	MinFirstFlight = 0.6, -- seconds: a very short first flight is slowed down to this so it can be read
+	-- sideways swing of the first flight: A = clamp(SwingK * first flight length, SwingMin, SwingMax) * SwingQ[quality]
+	SwingK = 0.14,
+	SwingMin = 4,
+	SwingMax = 20,
+	SwingAt = 0.55, -- share of the flight where the swing peaks
+	SwingQ = { 0.4, 0.7, 0.85, 1.0, 1.15 },
+	MissWobble = 1.2, -- studs: a Miss also wobbles
+	MissWobbleTurns = 3,
+	LaneMargin = 6, -- the ball stays this far inside the lane edges
+	-- after the first landing
+	BounceKickMin = 3, -- degrees towards the spin side on each bounce
+	BounceKickMax = 6,
+	StopDrift = 5, -- studs: all bounce kicks together never move the ball further than this from the aim line
+	RollCurl = 1, -- studs: the roll curls this much more
+	-- zone gate crossbar (studs above the ground, measured on KK2_ZoneGate: underside 38.9, top 64.6): no arc passes between Low and High
+	GateLow = 36,
+	GateHigh = 67,
+	GateDepth = 10,
+	GateBlend = 90, -- studs over which the ball eases under or over a crossbar
+	-- spin the player can see
+	SpinRate = 13, -- radians per second in flight (about 2 turns per second)
+	SpinTilt = 0.75, -- tilt of the spin axis towards vertical (0 = pure topspin)
+	RollSpinMax = 18, -- radians per second on the ground (follows the speed up to this)
+	-- pair of thin ribbons twisting around the trail
+	RibbonCount = 10, -- segments per ribbon
+	RibbonRadius = 1.5, -- ball radii away from the path
+	RibbonWidth = 0.32, -- ball radii
+	RibbonTurn = 1, -- ribbon phase per radian of ball spin
+	-- chase camera: yaw stays on the lane axis; it follows the ball sideways and in height with a lag
+	Cam = {
+		SideLag = 0.25, -- seconds
+		MaxSide = 9, -- studs the ball may drift from the camera axis
+		Up = 3.5, -- camera height above the ball near the ground
+		UpHigh = 2.5, -- extra height at altitude (pitch goes from about 8 to about 14 degrees)
+		AltFull = 40, -- altitude at which the extra height is complete
+		RiseRate = 5, -- 1/s: how fast the camera follows a climbing ball
+		FallRate = 2.5, -- 1/s: slower on the way down, so it stays above the ball in the dive
+		MaxBelow = 5, -- studs the camera may lag below its place
+		MaxAbove = 10, -- studs the camera may stay above its place
+	},
+}
+
 return Tuning

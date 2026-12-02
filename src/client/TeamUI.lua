@@ -1026,7 +1026,7 @@ function TeamUI.init(playerGui: Instance, remotes: Instance)
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 5
 	gui.Parent = playerGui
-	gui = UILayout.root(gui) :: any -- root frame that scales with the screen (replaces UIStyle.autoScale): everything goes in this frame so /kk phone can build a fake frame
+	gui = UILayout.root(gui, 610) :: any -- root frame that scales with the screen (replaces UIStyle.autoScale): everything goes in this frame so /kk phone can build a fake frame
 
 	-- dark backdrop shown while a panel is open (click the backdrop to close)
 	local d = Instance.new("TextButton")

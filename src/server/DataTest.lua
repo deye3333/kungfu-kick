@@ -385,6 +385,39 @@ function DataTest.run(): { { name: string, pass: boolean, detail: string } }
 		return okClean and d.settings.sfxVol == 0.4 and d.settings.ambVol == 1 and d.settings.reduced == true and next(e.settings) == nil,
 			("0.33 became %s; 7 became %s; -3 became %s; NaN, infinity, text rejected; loaded 0.42 became %s, 55 became %s"):format(tostring(c(0.33)), tostring(c(7)), tostring(c(-3)), tostring(d.settings.sfxVol), tostring(d.settings.ambVol))
 	end)
+	case("uiScale: default on an old profile, clamp low and high, NaN, string, table, save and load round trip", function()
+		local Settings = require(script.Parent.Settings)
+		local c = Settings.cleanScale
+		local okClean = c(0.1) == 0.6 and c(9) == 1.4 and c(0.83) == 0.85 and c(1) == 1 and c(0 / 0) == nil and c(math.huge) == nil and c("big") == nil and c({}) == nil and c(true) == nil
+		local old = ProfileSchema.sanitize({ v = 3, settings = { reduced = true } })
+		local low = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 0.2 } })
+		local high = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 7 } })
+		local bad = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 0 / 0 } })
+		local bad2 = ProfileSchema.sanitize({ v = 3, settings = { uiScale = "1.2" } })
+		local bad3 = ProfileSchema.sanitize({ v = 3, settings = { uiScale = { 1 } } })
+		local again = ProfileSchema.sanitize({ v = 3, settings = { uiScale = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 1.23 } }).settings.uiScale } })
+		local ok = okClean and old.settings.uiScale == nil and low.settings.uiScale == 0.6 and high.settings.uiScale == 1.4 and bad.settings.uiScale == nil and bad2.settings.uiScale == nil and bad3.settings.uiScale == nil and again.settings.uiScale == 1.25
+		return ok, ("old profile: %s (client default 1.0); 0.2 became %s; 7 became %s; NaN, text, table dropped; 1.23 saved and loaded as %s"):format(tostring(old.settings.uiScale), tostring(low.settings.uiScale), tostring(high.settings.uiScale), tostring(again.settings.uiScale))
+	end)
+	case("secret shot book: missing on an old profile, clamped, wrong types dropped, save and load round trip", function()
+		local old = ProfileSchema.sanitize({ v = 3, cash = 10, stats = { kicks = 9 } })
+		local dirty = ProfileSchema.sanitize({ v = 5, stats = { kicks = 50, secret = { 3, -2, "x", 0 / 0, 7 } } })
+		local wrong = ProfileSchema.sanitize({ v = 5, stats = { kicks = 5, secret = "many" } })
+		local over = ProfileSchema.sanitize({ v = 5, stats = { kicks = 5, secret = { 1e9, 2.7, 0, 0 } } })
+		local p = { kick = KickSim.newState(1) }
+		ProfileSchema.apply(p, (ProfileSchema.sanitize(nil)), clock.t)
+		local fresh = #p.stats.secret == 4 and p.stats.secret[1] == 0 and p.stats.secret[4] == 0
+		p.stats.kicks = 2000
+		p.stats.secret = { 12, 5, 1, 0 }
+		local back = ProfileSchema.sanitize(ProfileSchema.toSaved(p, 0, clock.t))
+		local function same(t: any, a: number, b: number, c: number, d: number): boolean
+			return type(t) == "table" and #t == 4 and t[1] == a and t[2] == b and t[3] == c and t[4] == d
+		end
+		local ok = same(old.stats.secret, 0, 0, 0, 0) and old.stats.kicks == 9 and same(dirty.stats.secret, 3, 0, 0, 0) and same(wrong.stats.secret, 0, 0, 0, 0)
+			and same(over.stats.secret, 5, 2, 0, 0) and fresh and same(back.stats.secret, 12, 5, 1, 0)
+		return ok, ("old v3 profile: %s; dirty {3,-2,'x',NaN,7}: %s; text: %s; over the kick count: %s; saved and loaded: %s"):format(
+			table.concat(old.stats.secret, ","), table.concat(dirty.stats.secret, ","), table.concat(wrong.stats.secret, ","), table.concat(over.stats.secret, ","), table.concat(back.stats.secret, ","))
+	end)
 
 	return out
 end

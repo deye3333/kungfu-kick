@@ -37,7 +37,18 @@ MapV2.Style3 = { Town = true, StartKit = true, Extra = true }
 -- pieces that never cast a shadow
 MapV2.NoShadow = { StartPlaza = true, CloudA = true, CloudB = true, CloudC = true } -- Neon: ring, running arcs and bar of the interaction spot markers (client/NeonRings)
 MapV2.BoxPivot = { EquipSign = true, KickZone = true, StartPlaza = true, SellKiosk = true, PitchSign = true, KickZoneEdge = true, LaneBank = true, LaneBankEnd = true }
-MapV2.BankHeight = 7 -- the banks rise 7 studs; stands, flags and club zone props stand on top (the lane keeps its height)
+-- BRICK LANE (batch B2): true while the lane is drawn in style v2: Features.BrickLane, Features.MapStyle == "Brick" and the lane templates
+-- (tools\BuildBrick.lua) are in ReplicatedStorage.KK_MapV2. Read by server/MapBuilder, server/BrickStart and client/BrickLane.
+function MapV2.brickLane(): boolean
+	if not Features.BrickLane or Features.MapStyle ~= "Brick" then
+		return false
+	end
+	local kit = script.Parent.Parent:WaitForChild("KK_MapV2", 10)
+	return kit ~= nil and kit:FindFirstChild("KKB_LaneFloor2000") ~= nil and kit:FindFirstChild("KKB_Stand40") ~= nil and kit:FindFirstChild("KKB_MarkPillar") ~= nil
+end
+-- the banks rise 7 studs (Brick lane: 8, a whole row of bricks, as the cliffs of the Brick start area); stands, flags and club zone props
+-- stand on top (the lane keeps its height)
+MapV2.BankHeight = if MapV2.brickLane() then 8 else 7
 MapV2.BankFrom = 40 -- the banks start here (after the Dojo and the Shop); the ramp LaneBankEnd covers d = 30 .. 40
 
 -- Roblox material per mesh group (BuildPlace.lua uses this table when building the templates)
@@ -112,14 +123,18 @@ function MapV2.ready(): boolean
 	return f ~= nil and f:FindFirstChild("KK2_Dojo") ~= nil
 end
 
--- builds the whole Layout table into `parent`; returns the number of pieces placed
-function MapV2.build(parent: Instance): number
+-- builds the whole Layout table into `parent`; returns the number of pieces placed.
+-- only (batch B1b): when given, only the pieces named in it are built (Brick start area: the Cartoon pieces of the lane stay)
+function MapV2.build(parent: Instance, only: { [string]: boolean }?): number
 	local templates = script.Parent.Parent:WaitForChild("KK_MapV2")
 	local folder = Instance.new("Folder")
 	folder.Name = "MapV2"
 	local lights, count = 0, 0
 	for i, row in ipairs(MapV2.Layout) do
 		local name: string, x: number, d: number, rot: number, scale: number, up: number = row[1], row[2], row[3], row[4], row[5], row[6]
+		if only and not only[name] then
+			continue
+		end
 		if (MapV2.Decor[name] and not Features.DecorHouses) or (name == "BeltShrine" and not Features.Rebirth) then
 			continue -- parked by a feature switch (shared/Features)
 		end

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 local KKE = ReplicatedStorage:WaitForChild("KKE")
 local Econ = require(KKE.Econ)
+local SecretShot = require(KKE.SecretShot)
 local KickSim = require(KKE.KickSim)
 local Profile = require(script.Parent.Profile)
 local Team = require(script.Parent.Team)
@@ -49,7 +50,7 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 		local function int(v: any, lo: number, hi: number): number
 			return math.clamp(math.floor(tonumber(v) or lo), lo, hi)
 		end
-		local msg = "commands: /kk cash n · gems n · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · selftest · vfx normal|perfect|weak · hold <seconds> · phone on|off|<width>x<height> · slow <0.1..1> · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
+		local msg = "commands: /kk cash n · gems n · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
 		if cmd == "cash" then
 			local n = math.clamp(tonumber(a) or 0, 0, 1e30)
 			Profile.addCash(player, math.floor(n))
@@ -112,12 +113,29 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 				end
 				msg = "the whole profile has been reset"
 			end
+		elseif cmd == "secret" then -- batch AF3s: 1-4 = the next kick is that secret shot (also while Features.SecretShots is off) | off | test (Studio)
+			if a == "test" then
+				if RunService:IsStudio() then
+					local ok, detail = SecretShot.selfTest()
+					msg = (if ok then "SECRET TEST PASS: " else "SECRET TEST FAIL: ") .. detail
+					print("[KKE] " .. msg)
+				else
+					msg = "secret test runs in Studio only"
+				end
+			else
+				local n = SecretShot.clean(tonumber(a))
+				s.forceSecret = if n > 0 then n else nil
+				msg = if n > 0 then ("the next kick is %s (%s)"):format(SecretShot.Tiers[n].name, SecretShot.oddsText(n)) else "no secret shot forced"
+			end
 		elseif cmd == "selftest" then
 			local list, all = KickSim.selftest()
 			local parts = {}
 			for _, r in ipairs(list) do
 				table.insert(parts, r.name .. (if r.pass then " PASS" else " FAIL (" .. r.detail .. ")"))
 			end
+			local flightOk, flightText = require(KKE.FlightModel).selftest() -- batch AF4
+			table.insert(parts, "flight model" .. (if flightOk then " PASS" else " FAIL (" .. flightText .. ")"))
+			all = all and flightOk
 			msg = (if all then "SELFTEST PASS: " else "SELFTEST FAIL: ") .. table.concat(parts, " · ")
 			print("[KKE] " .. msg)
 		elseif cmd == "ad1test" then -- [Studio only] server checks of the batch AD1 requests: kick spots, hold-to-buy distance, BAG equip / unequip / swap, Belt Up switch
@@ -287,6 +305,18 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 			return
 		elseif cmd == "hold" then -- visual check only: hold a near freeze-frame for n seconds when the foot touches the ball (0 = off)
 			note:FireClient(player, { cmd = "hold", sec = math.clamp(tonumber(a) or 0, 0, 8) })
+			return
+		elseif cmd == "gate" then -- visual check only: a picture ball through the nearest zone gate at this height (client/GateSmash)
+			note:FireClient(player, { cmd = "gate", height = math.clamp(math.floor(tonumber(a) or 25), 1, 200) })
+			return
+		elseif cmd == "impact" then -- visual check only: ground impact level 1-5 on the next kick's first landing
+			note:FireClient(player, { cmd = "impact", level = if a == "test" then 0 else math.clamp(math.floor(tonumber(a) or 1), 1, 5) }) -- test = 20 in a row
+			return
+		elseif cmd == "strobe" then -- visual check only (batch AF4): a ghost ball every 0.1 s along the flight, cleared by the next kick
+			note:FireClient(player, { cmd = "strobe", on = a == "on" })
+			return
+		elseif cmd == "probe" then -- measurement only (batch AF5): records every rendered frame of the next kicks on the owner's device
+			note:FireClient(player, { cmd = "probe", on = a == "on" })
 			return
 		elseif cmd == "slow" then
 			note:FireClient(player, { cmd = "slow", rate = math.clamp(tonumber(a) or 1, 0.1, 1) })

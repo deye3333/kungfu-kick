@@ -18,9 +18,12 @@ local holds: { [Player]: Hold } = {}
 local taken: { [number]: Player } = {}
 local lastAction: { [Player]: number } = {}
 local charConns: { [Player]: RBXScriptConnection } = {}
-local isBusy: (Player) -> boolean = function()
+local isBusy: (Player) -> boolean = function(_player: Player)
 	return false
 end
+
+-- batch LV1: set by server/init. Called when a player leaves while the kick is still playing: the kick is settled there, LEAVE always works.
+KickSpots.onLeaveBusy = nil :: ((Player) -> ())?
 
 local function bodyOf(player: Player): (Humanoid?, BasePart?)
 	local char = player.Character
@@ -103,7 +106,10 @@ local function act(player: Player, what: any, arg: any): (boolean, string)
 			return true, ""
 		end
 		if isBusy(player) then
-			return false, "Wait for the kick to finish."
+			if not KickSpots.onLeaveBusy then
+				return false, "Wait for the kick to finish."
+			end
+			KickSpots.onLeaveBusy(player)
 		end
 		KickSpots.release(player, true)
 		return true, ""

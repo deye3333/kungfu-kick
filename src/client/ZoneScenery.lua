@@ -8,10 +8,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KKE = ReplicatedStorage:WaitForChild("KKE")
 local Econ = require(KKE.Econ)
+local Features = require(KKE.Features)
 local MapKit = require(KKE.MapKit)
 local ZoneData = require(KKE.ZoneData)
 local MapV2 = require(KKE.MapV2)
 local UIStyle = require(script.Parent.UIStyle)
+local BrickLane = require(script.Parent.BrickLane)
 
 local ZoneScenery = {}
 
@@ -20,6 +22,8 @@ local HIDE = CFrame.new(0, -900, 0)
 local BANK = MapV2.BankHeight -- everything except the gates stands on the raised banks beside the lane (batch AC4)
 local EDGE_X = 62.5 -- flags and lamps stand on the crest of the bank, in front of the stands
 local PROP_X = 96 -- big props stand behind the stands (the stands end at about x = 78)
+-- batch B2: Brick lane (client/BrickLane): zone gate, flags and lanterns are Brick pieces (pool names "B:<piece>"); the big zone props stay Cartoon
+local BRICK = BrickLane.on()
 
 local folder: Folder
 local pool: { [string]: { Model } } = {}
@@ -39,7 +43,7 @@ local function take(name: string): Model?
 	local m = list and table.remove(list)
 	if not m then
 		local folderT = templates()
-		local tpl = folderT and folderT:FindFirstChild("KK2_" .. name)
+		local tpl = if string.sub(name, 1, 2) == "B:" then BrickLane.template(string.sub(name, 3)) else folderT and folderT:FindFirstChild("KK2_" .. name)
 		if not tpl or not tpl:IsA("Model") then
 			return nil
 		end
@@ -94,7 +98,7 @@ local function tint(m: Model, main: Color3, accent: Color3)
 	for _, p in ipairs(m:GetChildren()) do
 		if p:IsA("MeshPart") then
 			local group = p:GetAttribute("Group")
-			if group == "main" then
+			if group == "main" or group == "tint" then -- "tint": the club-coloured meshes of the Brick pieces
 				p.Color = main
 			elseif group == "accent" then
 				p.Color = accent
@@ -149,10 +153,11 @@ function ZoneScenery.segment(slot: number, z: number, real: number, shown: boole
 	end
 	for _, side in ipairs({ 1, -1 }) do
 		if seg % 2 == 0 then -- batch AD1 (about 12 pieces per view): a flag on every second segment, a lamp on every fourth, alternating sides
-			put("ZoneFlag", MapKit.at(side * EDGE_X, z + 20, if side == 1 then 0 else 180, BANK), 1, true)
+			-- (the cloth of the Brick flag hangs to the other side of its pole than the Cartoon one: turned half a turn)
+			put(if BRICK then "B:ZoneFlag" else "ZoneFlag", MapKit.at(side * EDGE_X, z + 20, if (side == 1) ~= BRICK then 0 else 180, BANK), 1, true)
 		end
 		if (seg + (if side == 1 then 0 else 2)) % 4 == 1 then
-			put("ZoneLamp", MapKit.at(side * EDGE_X, z - 20, 0, BANK), 1, true)
+			put(if BRICK then "B:Lantern6" else "ZoneLamp", MapKit.at(side * EDGE_X, z - 20, 0, BANK), 1, not BRICK)
 		end
 		local offset = if side == 1 then 0 else math.floor(info.every / 2)
 		if (seg + offset) % info.every == 0 then
@@ -188,21 +193,67 @@ local function gateOf(zone: number): { model: Model, key: string }?
 	local gate = gates[zone]
 	if not gate then
 		local folderT = templates()
-		local tpl = folderT and folderT:FindFirstChild("KK2_ZoneGate")
+		local tpl = if BRICK then BrickLane.template("ZoneGate") else folderT and folderT:FindFirstChild("KK2_ZoneGate")
 		if not tpl or not tpl:IsA("Model") then
 			return nil
 		end
-		local m = tpl:Clone()
+		local m: Model
+		local boards = Features.GateBoards
+		local postL, postR = BrickLane.template("GatePostL"), BrickLane.template("GatePostR")
+		if not boards and BRICK and postL and postR then
+			-- batch AF4: gate boards off: only the two posts (tools\BuildGatePosts.lua), each its own meshes: nothing above the lane
+			m = Instance.new("Model")
+			for _, post in ipairs({ postL, postR }) do
+				for _, p in ipairs(post:GetChildren()) do
+					p:Clone().Parent = m
+				end
+			end
+			m.WorldPivot = postL:GetPivot()
+		else
+			m = tpl:Clone()
+			if not boards then -- no post templates: the old gate without the meshes that can be taken out
+				for _, p in ipairs(m:GetChildren()) do
+					if p.Name:match("__beam") or p.Name:match("__board") then
+						p:Destroy()
+					end
+				end
+			end
+		end
 		m.Name = "ZoneGate" .. zone
 		local main, accent = colors(zone)
 		tint(m, main, accent)
-		writeSign(m, string.upper(Econ.Clubs[zone].name))
+		-- gate boards off: no sign, the club name shows on the HUD when the ball enters the zone
+		if boards and BRICK then -- the club name on the dark board of the Brick gate (40 x 6, its front 3.5 studs in front of the gate centre, 25 up)
+			-- batch B2c: the name fills about 80% of the board width. TextScaled stops at 100 px, so the canvas is 16 px per stud (not 40):
+			-- one line is 5.4 studs high; a name too long for one line wraps to two.
+			local label = MapKit.sign(m:GetPivot(), CFrame.new(0, 25, -3.62), Vector2.new(39, 5.8), Enum.NormalId.Front, string.upper(Econ.Clubs[zone].name), m, Color3.new(1, 1, 1))
+			label.Font = Enum.Font.FredokaOne
+			label.TextWrapped = true
+			local pad = label:FindFirstChildOfClass("UIPadding")
+			if pad then
+				pad.PaddingTop, pad.PaddingBottom = UDim.new(0.03, 0), UDim.new(0.03, 0)
+				pad.PaddingLeft, pad.PaddingRight = UDim.new(0.02, 0), UDim.new(0.02, 0)
+			end
+			local gui = label.Parent
+			if gui and gui:IsA("SurfaceGui") then
+				gui.CanvasSize = Vector2.new(39 * 16, 5.8 * 16)
+				gui.MaxDistance = 3000
+			end
+		elseif boards then
+			writeSign(m, string.upper(Econ.Clubs[zone].name))
+		end
 		m:PivotTo(HIDE)
 		m.Parent = folder
 		gate = { model = m, key = "hidden" }
 		gates[zone] = gate
 	end
 	return gate
+end
+
+-- the gate of a zone if it has been built (batch GS1: client/GateSmash hides its board / beam for a moment)
+function ZoneScenery.gateModel(zone: number): Model?
+	local gate = gates[zone]
+	return if gate and gate.key ~= "hidden" then gate.model else nil
 end
 
 -- focus = DRAW position of the ball along the lane (0 at the kick zone); originZ = Lane.originZ; world = current world

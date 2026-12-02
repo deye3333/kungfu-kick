@@ -2,6 +2,7 @@
 -- resolveKick is the CORE of one kick: the server calls it to decide the result, the client only replays the result the server sends back.
 local Balance = require(script.Parent.Balance)
 local Econ = require(script.Parent.Econ)
+local SecretShot = require(script.Parent.SecretShot)
 local KickSim = {}
 
 local W = Balance.Wall
@@ -73,7 +74,8 @@ end
 --   E = power * timing * special;  stop distance d = 70 * (E / 10) ^ 0.725 * 1.04 ^ bounceRollLevel, clamped to The Wall
 --   marks passed = marks n with D(n) <= d;  cash = (sum R(n) passed + frac * R(next) + d / 5) * ball * streak * world * gamepass
 -- legs: what the client replays { d0, d1, v0, dir, result = "stop" | "wall" }.
-function KickSim.resolveKick(st: any, ri: number, _seed: number?)
+-- batch AF3s: secretTier (0 / nil = none) is decided by the SERVER (shared/SecretShot.pick); its force multiplies E next to the Chi special.
+function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: number?)
 	local w = st.w or 1
 	local decel = Econ.Decel
 	local special = st.chi >= Econ.ChiFull
@@ -82,7 +84,8 @@ function KickSim.resolveKick(st: any, ri: number, _seed: number?)
 	end
 	local Pw = Econ.power(st.L.pw, st.shoe)
 	local roll = Econ.Upgrades.Roll.step ^ st.L.roll -- Bounce & Roll level
-	local E = Pw * Econ.Rhythm[ri] * (if special then 2 else 1)
+	local secret = SecretShot.clean(secretTier)
+	local E = Pw * Econ.Rhythm[ri] * (if special then 2 else 1) * SecretShot.force(secret)
 	local wallD = Econ.markD(COUNT, w)
 	local reach = Econ.kickDistance(E, roll)
 	local hitTheWall = reach >= wallD
@@ -151,6 +154,7 @@ function KickSim.resolveKick(st: any, ri: number, _seed: number?)
 		ri = ri,
 		E0 = E,
 		special = special,
+		secretTier = secret, -- 0 = a normal kick
 		d = d,
 		reach = reach, -- distance before the clamp to The Wall
 		roll = roll,

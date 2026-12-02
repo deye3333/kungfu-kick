@@ -9,3 +9,7 @@ Vault dùng chung cho mọi game Roblox của anh Nhật, truy cập qua MCP ser
 - Khi rút ra bài học còn đúng ở game khác (lỗi hay gặp, quy ước, quyết định thiết kế), dùng `remember`.
 - Cuối việc lớn, dùng `record_work` để ghi lại đã làm gì ở Kungfu Kick.
 - Không Save/Publish place Roblox khi chưa hỏi anh Nhật.
+
+## Lint
+
+Trước khi báo xong việc sửa `src`, chạy selene: `& "$env:USERPROFILE\.rokit\bin\selene.exe" src` và không để thêm lỗi mới. Không chạy StyLua hàng loạt lên `src` khi chưa hỏi anh Nhật.

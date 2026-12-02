@@ -26,6 +26,9 @@ local TrainingTiers = require(KKE.TrainingTiers)
 
 local UserInputService = game:GetService("UserInputService")
 local WorldPrompt = require(script.Parent.WorldPrompt)
+local TrainFeel = require(script.Parent.TrainFeel)
+local UIBar = require(script.Parent.UIBar)
+local TweenService = game:GetService("TweenService")
 local Stations = {}
 
 local C = UIStyle.C
@@ -43,6 +46,7 @@ local trainButton: Frame, stopButton: Frame, upgradeButton: Frame, sellAllButton
 local upgradeText: TextLabel
 local xpHolder: Frame, xpFill: Frame, xpLabel: TextLabel
 local floatLayer: Frame
+local xpBar: any = nil
 local busyKick = false
 local stoppedByPlayer = false
 
@@ -106,8 +110,15 @@ local function refreshLabels()
 	local level = math.floor(attr("Up_Power"))
 	local need = Econ.trainXpFor(level)
 	local have = attr("TrainXp")
-	xpLabel.Text = ("Level %d    %s / %s"):format(level, UIStyle.num(math.floor(have)), UIStyle.num(math.ceil(need)))
-	xpFill.Size = UDim2.fromScale(math.clamp(have / math.max(need, 1), 0, 1), 1)
+	xpLabel.Text = ("Level %d   %s / %s"):format(level, UIStyle.num(math.floor(have)), UIStyle.num(math.ceil(need)))
+	local v = math.clamp(have / math.max(need, 1), 0, 1)
+	if xpHolder.Visible and v > xpBar.value then -- the fill tweens to the new value, a flash runs along it, the bar bumps (batch AE1)
+		xpBar.set(v, true)
+		xpBar.flash()
+		UIMotion.pop(xpHolder, 1.05, 0.2)
+	else
+		xpBar.set(v)
+	end
 end
 
 local function floatText(text: string, color: Color3)
@@ -200,6 +211,10 @@ end
 -- when training stops it eases back to where the normal camera was (about 0.3 seconds) and hands control back.
 local camConn: RBXScriptConnection? = nil
 local camOffset: CFrame? = nil -- the normal camera relative to the character's position when training started
+local camFov: number? = nil -- field of view before training
+Stations.viewSide = "" -- side chosen by TrainFeel.view for the running drill (read by tests)
+-- batch AE1: a scripted three-quarter side view (client/TrainFeel.view): the kicking leg, the ball path and the wall's front face are all in
+-- frame. Eases in over 0.35 s; on STOP it eases back and restores CameraType, CameraSubject and FieldOfView exactly.
 local function trainingCamera(spot: CFrame?)
 	local camera = workspace.CurrentCamera
 	if camConn then
@@ -210,20 +225,38 @@ local function trainingCamera(spot: CFrame?)
 		local at = rootPos()
 		if camOffset == nil and at then
 			camOffset = camera.CFrame.Rotation + (camera.CFrame.Position - at)
+			camFov = camera.FieldOfView
 		end
-		local goal = CFrame.lookAt(spot * Vector3.new(5, 6.4, 10.5), spot * Vector3.new(0, 2.4, -3.5))
+		local ignore: { Instance } = { folder }
+		local drills = workspace:FindFirstChild("KKETraining")
+		if drills then
+			table.insert(ignore, drills)
+		end
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+		local goal, fov, side = TrainFeel.view(spot, TrainingTiers.Spot.WallAhead, ignore)
+		Stations.viewSide = side
+		local from, fromFov, t0 = camera.CFrame, camera.FieldOfView, os.clock()
 		camera.CameraType = Enum.CameraType.Scriptable
-		camConn = RunService.RenderStepped:Connect(function(dt: number)
-			camera.CFrame = camera.CFrame:Lerp(goal, 1 - math.exp(-dt * 9))
+		camConn = RunService.RenderStepped:Connect(function()
+			local u = if UIMotion.reduced then 1 else math.clamp((os.clock() - t0) / TrainFeel.View.Ease, 0, 1)
+			local e = u * u * (3 - 2 * u)
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = from:Lerp(goal, e)
+			camera.FieldOfView = fromFov + (fov - fromFov) * e
 		end)
 	elseif camOffset then
 		local offset, from, t0 = camOffset, camera.CFrame, os.clock()
-		camOffset = nil
+		local fromFov, backFov = camera.FieldOfView, camFov or 70
+		camOffset, camFov = nil, nil
 		camConn = RunService.RenderStepped:Connect(function()
 			local u = math.clamp((os.clock() - t0) / 0.3, 0, 1)
 			local at = rootPos()
 			if at and not busyKick then
-				camera.CFrame = from:Lerp(offset.Rotation + (at + offset.Position), u * u * (3 - 2 * u))
+				local e = u * u * (3 - 2 * u)
+				camera.CFrame = from:Lerp(offset.Rotation + (at + offset.Position), e)
+				camera.FieldOfView = fromFov + (backFov - fromFov) * e
 			end
 			if u >= 1 or not at or busyKick then
 				if camConn then
@@ -231,7 +264,12 @@ local function trainingCamera(spot: CFrame?)
 					camConn = nil
 				end
 				if not busyKick then
+					camera.FieldOfView = backFov
 					camera.CameraType = Enum.CameraType.Custom
+					local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+					if hum then
+						camera.CameraSubject = hum
+					end
 				end
 			end
 		end)
@@ -298,7 +336,7 @@ function Stations.init(remotes: Instance)
 	-- Coach / Shop / Belt Up: a ring of radius MapKit.SpotOpen; the kick zone: its rectangle (Balance.KickZone).
 	local SPOT_COLORS = { coach = Color3.fromHex("FFA53A"), shop = Color3.fromHex("FF8AD8"), temple = Color3.fromHex("FF7A1F") }
 	for key, at in pairs(MapKit.Spots) do
-		NeonRings.circle(Vector3.new(at.X, MapKit.GroundY + 0.14, at.Z), MapKit.SpotOpen, SPOT_COLORS[key] or Color3.new(1, 1, 1))
+		NeonRings.circle(Vector3.new(at.X, MapKit.GroundY + NeonRings.up(0.14, 0), at.Z), MapKit.SpotOpen, SPOT_COLORS[key] or Color3.new(1, 1, 1))
 	end
 	-- (batch AD1: the kick pad has no neon frame any more; its five spot rings are drawn by the main client script, the pad edge is chalk)
 
@@ -307,10 +345,25 @@ function Stations.init(remotes: Instance)
 		stoppedByPlayer = false
 		invoke("start")
 	end)
-	stopButton = button("STOP TRAINING", UDim2.fromOffset(380, 72), UDim2.new(0.5, 0, 1, -204), C.pink, function()
+	-- batch AE2: STOP TRAINING is a small pill at the bottom right, right above the streak pill, out of the middle band where the drill is shown
+	local stopHolder, stopFace, stopLabel = UIStyle.button(PowerBar.gui :: any, "STOP TRAINING", 14, { size = UDim2.fromOffset(136, 34), pos = UDim2.new(1, -16, 1, -244), anchor = Vector2.new(1, 1), color = C.pink, radius = 17, stroke = 3, shadow = 3 }, function()
 		stoppedByPlayer = true
 		invoke("stop")
 	end)
+	stopHolder.Name = "StopTraining"
+	stopHolder.Visible = false
+	stopButton = stopHolder
+	local _ = stopLabel
+	if stopFace:IsA("GuiObject") then -- small hover feedback (the press feedback comes with UIStyle.button)
+		stopFace.MouseEnter:Connect(function()
+			if not UIMotion.reduced then
+				UIMotion.scaleOf(stopHolder).Scale = 1.06
+			end
+		end)
+		stopFace.MouseLeave:Connect(function()
+			UIMotion.scaleOf(stopHolder).Scale = 1
+		end)
+	end
 	-- batch AD2: PRESS F ONCE on the yellow disc to buy the next wall tier. The big bar at the bottom is gone; a small 3D prompt
 	-- (client/WorldPrompt: key cap "F" + price) sits where the price line of the disc label was. Green = enough Cash: F buys, the button
 	-- bounces. Red = not enough: F only makes the button wobble with the "deny" sound, nothing is sent. Grey "MAX" = top tier.
@@ -361,29 +414,15 @@ function Stations.init(remotes: Instance)
 	sellAllButton = button("SELL ALL COMMON", UDim2.fromOffset(320, 60), UDim2.new(0.5, 0, 1, -150), Color3.fromHex("FF9A3D"), function()
 		TeamUI.send("sellCommon")
 	end)
-	local holder, face = UIStyle.box(PowerBar.gui :: any, { size = UDim2.fromOffset(560, 40), pos = UDim2.new(0.5, 0, 1, -156), anchor = Vector2.new(0.5, 1), color = if UIStyle.Theme == "Cartoon" then C.barBack else C.panel, radius = 16, stroke = 5, shadow = 5 })
-	xpHolder = holder
+	-- batch AE2: the Level bar is the shared pill bar (client/UIBar): 20 design units tall, 34% of the screen wide (320 to 560), bottom centre
+	xpBar = UIBar.new(PowerBar.gui :: any, { name = "LevelBar", size = UDim2.new(0.34, 0, 0, 20), pos = UDim2.new(0.5, 0, 1, -168), anchor = Vector2.new(0.5, 1), height = 20, inset = 3, track = if UIStyle.Theme == "Cartoon" then C.barBack else C.panel, fill = if UIStyle.Theme == "Cartoon" then C.barFill else TRAIN_COLOR, fill2 = if UIStyle.Theme == "Cartoon" then C.barFill2 else nil, textSize = 13 })
+	xpHolder = xpBar.holder
 	xpHolder.Visible = false
-	local clip = Instance.new("CanvasGroup")
-	clip.BackgroundTransparency = 1
-	clip.Position = UDim2.fromOffset(6, 6)
-	clip.Size = UDim2.new(1, -12, 1, -12)
-	clip.Parent = face
-	UIStyle.corner(clip, 10)
-	xpFill = Instance.new("Frame")
-	xpFill.BorderSizePixel = 0
-	xpFill.BackgroundColor3 = if UIStyle.Theme == "Cartoon" then Color3.new(1, 1, 1) else TRAIN_COLOR
-	if UIStyle.Theme == "Cartoon" then -- style v1 progress fill: #7FF6FF to #22C8E8
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = ColorSequence.new(C.barFill, C.barFill2)
-		g.Parent = xpFill
-	end
-	xpFill.Size = UDim2.fromScale(0, 1)
-	xpFill.Parent = clip
-	xpLabel = UIStyle.text(face, "", 18, C.white)
-	xpLabel.Size = UDim2.fromScale(1, 1)
-	xpLabel.ZIndex = 3
+	xpFill = xpBar.fill
+	xpLabel = xpBar.label
+	local limit = Instance.new("UISizeConstraint")
+	limit.MinSize, limit.MaxSize = Vector2.new(320, 20), Vector2.new(560, 20)
+	limit.Parent = xpHolder
 	floatLayer = Instance.new("Frame")
 	floatLayer.BackgroundTransparency = 1
 	floatLayer.Size = UDim2.fromOffset(300, 200)
@@ -406,11 +445,7 @@ function Stations.init(remotes: Instance)
 	end)
 	-- "+XP" pops on the Hit frame of the drill (the foot meets the ball), which is the moment the server's rep lands
 	TrainingSpot.onHit = function()
-		local text = ("+%s XP"):format(UIStyle.num(Econ.trainRepXp(math.max(attr("GymTier"), 1))))
-		floatText(text, TRAIN_COLOR)
-		if attr("TrainBonus") > 0 then -- x2 reps: a second "+XP" in pink-purple, a little later
-			task.delay(0.08, floatText, text, TAP_COLOR)
-		end
+		-- batch AE1: the "+XP" text is now a 3D pop beside the wall impact (client/TrainFeel.xpPop, fired by client/TrainingSpot on the Wall frame)
 	end
 	-- TAP BONUS (batch AC7): the server offers a prompt (id, seconds); a big round purple button shows beside the character.
 	-- Tapping it sends the id back; the server decides. Reduce motion: the button does not bounce.

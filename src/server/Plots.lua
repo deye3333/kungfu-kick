@@ -10,6 +10,7 @@ local MapKit = require(KKE:WaitForChild("MapKit"))
 local MapData = require(KKE:WaitForChild("MapData"))
 local KickSim = require(KKE:WaitForChild("KickSim"))
 local Econ = require(KKE:WaitForChild("Econ"))
+local BrickStart = require(script.Parent.BrickStart)
 
 local Plots = {}
 
@@ -39,19 +40,51 @@ local function buildPlot(index: number, center: Vector3, folder: Instance): Plot
 	local origin = pitch * CFrame.new(PITCH_OFFSET, 0, 0)
 	local base = placeScaled("MiniPitch", origin, model, SCALE)
 	model.PrimaryPart = base
-	placeScaled("MiniPitchLabel", origin, model, SCALE, MapData.Accent[(index - 1) % #MapData.Accent + 1])
+	local accent = placeScaled("MiniPitchLabel", origin, model, SCALE, MapData.Accent[(index - 1) % #MapData.Accent + 1])
+	-- batch B1b (art style v2 "Brick"): the Brick pitch is the visual; the Cartoon module stays as the invisible PrimaryPart and collider
+	local brickAt = if BrickStart.on() then BrickStart.pitchOrigin(index) else nil
+	if brickAt and BrickStart.place("Pitch", brickAt, model) then
+		for _, p in ipairs({ base, accent }) do
+			p.Transparency = 1
+			p.CastShadow = false
+		end
+	else
+		brickAt = nil
+	end
 
 	-- 11 position slots (the marker disc is a Blender mesh); slot coordinates are relative to the grass centre
 	local pads = {}
 	for i, pos in ipairs(TeamConfig.Pads) do
-		local pad = placeScaled("PlayerPad", pitch * CFrame.new(pos.x * SCALE, 0.1, pos.z * SCALE), model, 0.85, PAD_LOCKED)
+		local padAt = pitch * CFrame.new(pos.x * SCALE, 0.1, pos.z * SCALE)
+		if brickAt then -- batch B2: Brick: the formation is turned a quarter turn, so the keeper stands in front of the brick goal (back of the pitch, world -Z) and the strikers by the gate
+			padAt = CFrame.new(brickAt.Position.X + pos.x, padAt.Y, brickAt.Position.Z + pos.z * BrickStart.FormationDepth)
+		end
+		local pad: BasePart? = nil
+		if brickAt then -- a 2 x 2 slot tile on the pitch slab, on whole studs (at most half a stud from the slot position)
+			pad = BrickStart.part("SlotTile", BrickStart.at(math.round(padAt.X), math.round(padAt.Z), 0, BrickStart.SlabTop), model)
+			if pad then
+				pad.Color = PAD_LOCKED
+			end
+		end
+		if not pad then
+			pad = placeScaled("PlayerPad", padAt, model, 0.85, PAD_LOCKED)
+		end
+		assert(pad, "pad template missing")
 		pad.Name = "Pad" .. i
 		pad:SetAttribute("Slot", i)
 		pad:SetAttribute("Locked", true)
 		pads[i] = pad
 	end
 	-- owner name sign on the gate, facing the kick zone
-	local label = MapKit.sign(origin, CFrame.new(0.05, 7.0 * SCALE, 0) * CFrame.Angles(0, math.rad(90), 0), Vector2.new(10.6 * SCALE, 2.4 * SCALE), Enum.NormalId.Back, "Empty pitch", model, Color3.new(1, 1, 1))
+	local label: TextLabel
+	if brickAt then -- on the dark board above the gate (the board front is 19.8 studs in front of the pitch centre)
+		label = MapKit.sign(CFrame.new(brickAt.Position + Vector3.new(0, 13.5, 19.73)), CFrame.identity, Vector2.new(9.6, 2.3), Enum.NormalId.Back, "Empty pitch", model, Color3.new(1, 1, 1))
+		label.Font = Enum.Font.FredokaOne
+		label.TextStrokeColor3 = Color3.new(0, 0, 0)
+		label.TextStrokeTransparency = 0
+	else
+		label = MapKit.sign(origin, CFrame.new(0.05, 7.0 * SCALE, 0) * CFrame.Angles(0, math.rad(90), 0), Vector2.new(10.6 * SCALE, 2.4 * SCALE), Enum.NormalId.Back, "Empty pitch", model, Color3.new(1, 1, 1))
+	end
 
 	model.Parent = folder
 	return { index = index, model = model, pads = pads, sign = label, owner = nil }

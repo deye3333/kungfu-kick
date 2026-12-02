@@ -12,7 +12,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UIMotion = require(script.Parent.UIMotion)
 
+local Features = require(ReplicatedStorage:WaitForChild("KKE"):WaitForChild("Features"))
+
 local NeonRings = {}
+
+-- height of a marker above MapKit.GroundY: `up` on the Cartoon paving, `brickUp` in the Brick start area (bare ground or a brick pad)
+function NeonRings.up(up: number, brickUp: number): number
+	local kit = ReplicatedStorage:FindFirstChild("KK_MapV2")
+	return if Features.MapStyle == "Brick" and kit and kit:FindFirstChild("KKB_UpgradePad") then brickUp else up
+end
 
 local RANGE = 150
 local LAP = 3 -- seconds per lap

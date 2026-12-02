@@ -185,8 +185,8 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	-- bottom centre: 10-slot player bar
 	slotBar = Instance.new("Frame")
 	slotBar.BackgroundTransparency = 1
-	slotBar.AnchorPoint = Vector2.new(0, 1)
-	slotBar.Position = UDim2.new(0, 259, 1, -20) -- UI v2: 11 on-pitch slots
+	slotBar.AnchorPoint = Vector2.new(0.5, 1) -- batch AE2: centred on the screen at any width and UI Scale (was 259 from the left of a 1280 frame)
+	slotBar.Position = UDim2.new(0.5, 0, 1, -20) -- UI v2: 11 on-pitch slots
 	slotBar.Size = UDim2.fromOffset(762, 62)
 	slotBar.Parent = gui
 	group(slotBar, UDim2.fromOffset(0, 160), { "main" })

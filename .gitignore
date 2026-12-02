@@ -10,3 +10,6 @@ roblox_assets/
 *.blend1
 __pycache__/
 sourcemap.json
+Packages/
+ServerPackages/
+wally.lock

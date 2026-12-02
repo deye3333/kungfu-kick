@@ -15,3 +15,126 @@
 - AD3 C: Lighting ClockTime 10.5, GeographicLatitude -10 (sun 50 deg), ShadowSoftness 0.18, Ambient (80,80,110), OutdoorAmbient (120,125,160), EnvironmentDiffuseScale 0.35, Brightness 3. Before: 14 / -8 / 0.35 / (110,105,125) / (150,150,170) / 0.5. CastShadow back on trees + EquipSign, off on WallPillar. Kick spot: 68,684 triangles, 88 draw calls (was 66,200 / 81).
 - Not seen: MCP captures show no cast shadows at all (also with the old sun), GlobalShadows true, character 18/18 parts cast; Studio quality Automatic. Lighting.Technology not readable through MCP. Owner to check by eye.
 - selftest 8/8, data test 18/18, src = place 81/81. Backup src_v3v_20261202. Not saved.
+## AE1 (2026-12-02)
+- client/TrainFeel (new): side view (t 66 deg, R 14, h 2, FOV 58, right side on all 5 pitches by raycast), wall recoil 0.25 stud + 2.5 deg in 0.06 s, rest by 0.30 s, ring + 5 pooled chunks (Shard_Brick_2), 3D +XP pop, growth burst. Stations: camera, Level bar tween/flash/bump. Main script: FOV safety net skips training. Old per-hit dust() removed. Backup src_v3w_20261202.
+- selftest 8/8, ad1test 16/16, data test 18/18. 60 fps measured in Play.
+
+## AE2 (2026-12-02)
+- client/UIBar (new shared pill bar), Level bar 20 units tall / 34% wide; STOP TRAINING pill 136x34 above the streak pill; UI Scale 0.6..1.4 (UILayout.userScale, metrics.b = auto x user; TeamUI root keeps 610 units of height so panels cap near 118%); server Settings.cleanScale + 1 write/s; ProfileSchema accepts settings.uiScale; data test 19 cases. slotBar centred. Selene 0 errors (4 old + 1 new fixed). StyLua only on the 2 new files (old files were never formatted). Backup src_v3x_20261202.
+- Other bars (boss, chi, power meter, flight progress) not converted to UIBar yet.
+
+## AF1 (2026-12-02): ball flight with height and swerve
+- New client/FlightPath.lua (shape of the flight), Tuning.Flight (all numbers), BallSim uses it; BallTrail has two spin ribbons; chase camera lags in height and sideways.
+- BallSim.Contact signal (ground / wall / stop) for AF2 and AF3; dev attributes KKE_LastFlight, KKE_LastContact, KKE_LastServerD.
+- Gate crossbars: the ball dips under or hops over near a gate (Tuning.Flight.Gate*).
+- Backup before the batch: backup\src_v3y_20261202.
+
+
+## Batch B1b (2026-12-02): START AREA in art style v2 "Brick" (sample A)
+- Switch: `Features.MapStyle = "Brick"` (src\shared\Features.lua). "Cartoon" + tools\BuildBrick.lua with STYLE = "Cartoon" brings back the old start area, walls and lighting.
+- The start area is built at RUNTIME (it never was static in Workspace): server\BrickStart.lua (layout table, colliders) is called by server\MapBuilder.lua; server\Plots.lua puts the Brick pitch over the invisible Cartoon pitch (still PrimaryPart and collider); client\TrainingSpot.lua uses the Brick wall / pad / stall templates. Result in play: workspace.KKEMap.Brick_StartArea.
+- Meshes: blender\brick\build_b1.py (+ kkb_common.soften) -> roblox_assets\brick\KKB_B1.fbx, asset 136762977611549, 30 pieces, 19,634 triangles. Templates: ServerStorage.KKB, ReplicatedStorage.KK_Training (KKB_TrainWall1..13), ReplicatedStorage.KK_MapV2 (KKB_UpgradePad, KKB_SellStall), built by tools\BuildBrick.lua.
+- Lighting preset "Brick": Brightness 2.4, Ambient (150,152,165), OutdoorAmbient (185,190,205), EnvironmentDiffuseScale 0.2, EnvironmentSpecularScale 0.1, ShadowSoftness 0.45, KK_Grade Saturation 0.10 / Contrast 0 / white, Bloom 0.4 / 24 / 1.6, Atmosphere Density 0.2 Haze 0, flat sky decal 121830712347884.
+- Measured on concept\brick\b1_wide.png (tools\kkb_measure.py): green lit_S 0.61 lit_V 0.91 shade_V 0.83; red lit_S 0.62; sky S 0.72 V 0.90.
+- Still Cartoon: the lane (grass, banks, stands, zone gates, marks, The Wall), the Coach, shop items and price tags, player pads on the HUD, neon rings.
+
+## AF2 - ground impact by strength (2026-12-02)
+- Meshes: blender\brick\build_fx_impact.py -> roblox_assets\brick\KKB_FX_Impact.fbx (10 meshes, 495 triangles), asset 86563595305011.
+  Templates: tools\BuildImpactFX.lua -> ReplicatedStorage.KK_ImpactFX (FXBrick1, FXBrick2, FXPillar, FXChip: stud recipe, never scaled;
+  FXCrack, FXRing, FXDome, FXColumn, FXDust, FXDirt: white unit pieces scaled in game).
+- Code: src\client\ImpactFX.lua (pool of 229 parts, 5 levels, roll trail, stop puff, /kk impact test); BallSim: BallSim.Live, BallSim.impulse
+  (shake, FOV, hit-stop, camera linger), contact info + curl / world / direction; old touchdown dust only when nobody listens.
+  Dev: /kk impact 1-5 (next kick), /kk impact test (20 in a row, result in workspace attribute KKE_ImpactTest).
+- Level = marks the kick reaches (from the server distance): < 3: 1, 3-6: 2, 7-11: 3, 12+: 4; +1 Perfect, +1 Chi special, -1 Miss; later bounces -1.
+- Added beyond the brief: camera linger (ImpactFX.Linger, seconds per level; false = off) and forward carry of debris, because the chase camera
+  passes the landing spot in about 0.1 s at 130 studs/s.
+- Tests: selene 0 errors; selftest 8/8; data test 19/19; ad1test 16/16 (needs a free pitch slot); impact test PASS (peak 226/229, parked 229/229,
+  worst spawn 0.72 ms, worst update 1.23 ms). Pictures: concept\af2\impact_L1..L5.png, impact_L5_b.png.
+- Backup before the change: backup\src_v4a_20261202. Patches: tools\patch_af2.py, patch_af2b.py .. patch_af2e.py.
+
+## B2 phase 2 (2026-12-02): Brick kick lane
+- 2a (saved v132): B1b fixes (keeper formation depth, pedestal height, ring heights on Brick pads, sell stall, old OwnerBoard hidden).
+- 2b (saved v134, 17:41): lane in style v2 behind Features.BrickLane (now true). New client/BrickLane.lua; shared/MapV2.brickLane(), BankHeight 8;
+  Stands (floor, banks, bank edge, stands, crowd rows, clouds), ZoneScenery (gate + club name by code, flags, lanterns), Lane (mark pillars +
+  number by code, line flat on the floor), ImpactFX (no zone tint on the Brick lane), MapBuilder (d = 0 tile invisible), BrickStart (LaneApron,
+  BankEnd + colliders). Assets: KKB_B1 rev b 134481137477606 (brighter red, bullseye tiers 5, 8, 9), KKB_B2 70814343380775 (20 meshes, 2,324 tris).
+- Tests: selene 0 errors / 70 warnings; selftest 8/8; data test 19/19; ad1test 16/16; real kick 1,127 m through gates 1-4.
+- Kick spot: down the lane 76 draw calls, 38,366 triangles; back to the base 44 draw calls, 40,002 triangles (Stats.Scene*).
+- Pictures: concept\brick\b2_lane.png, b2_gate.png, b2_stands.png. Grass lit S 0.57 V 0.91, shade V 0.74-0.80.
+- Still Cartoon: 33 zone props, The Wall + its posts and crane, Coach, Shop items and price tags, mountain backdrop.
+- Backup before 2b: backup\src_v4c_20261202. Patch: tools\patch_b2b.py. Off switch: Features.BrickLane = false.
+
+## B2c (2026-12-02): Brick lane small fixes
+- Gate name fills the board (canvas 16 px per stud, TextScaled stops at 100 px); mark number big on top, distance below (club name dropped);
+  start-area clouds use KKB_CloudB30 (BrickStart.Swap); BankEnd collision = eight 1-stud steps (walkable).
+- Grass: lane floor vertex colours are laneA 72DD56 (S 0.61) / laneB 65CE4A (S 0.64), same palette family as grassA 68D94E (S 0.64). In b2_lane.png the
+  nearest row measures S 0.61, rows further away S 0.56: the loss comes with viewing distance / grazing angle, not the palette. Kept.
+- Sunlit red brick (Sell-side torii, wall5 capture): median V 0.90 (target 0.86).
+- Kicks: 6 real kicks (54 m .. The Wall 20,577 m). Ball height when crossing gates: 2-17 at gate 1; 22 at gate 3 and 36 at gates 2 and 4 on two
+  kicks = inside the board / beam band (board 22-28, gate top 38). Not fixed: design decision.
+- Tests: selene 0 errors / 70 warnings; selftest 8/8; ad1test 16/16; data test 19/19. Backup: backup\src_v4d_20261202. Patches: tools\patch_b2c.py, patch_b2c2.py.
+
+## AF3s (2026-12-02): secret shot system (code only, no cutscene)
+- shared/SecretShot.lua: table of the 4 tiers (client: Tuning.Secret), pure roll(rng, scale), pick(enabled, forced, rng, scale), selfTest.
+  Features.SecretShots = false. Server ReleaseKick picks the tier (one random number, rarest first), KickSim.resolveKick(st, ri, seed, secretTier)
+  multiplies E next to the Chi special; result carries secretTier. Profile: stats.secret[1..4] (filled with 0 on old profiles, clamped to the kick
+  count; schema version stays 5). Remote SecretNote (server -> all) for tiers 3 and 4. /kk secret 1-4|off|test.
+- Client: SecretShotFX (banner, chat line), trail tint (BallTrail), level 5 impact (ImpactFX, already there), SecretCutscene.play frame.
+- Tests: secret test PASS (1,000,000 draws: 10052 / 4095 / 1016 / 92 hits, all within 1.6 sd; off = 0); data test 20/20 (new case: secret book);
+  fake secretTier sent on RequestKick / ReleaseKick / ReportKick ignored (result secretTier 0, E0 10); forced kicks tier 1-4; selftest 8/8;
+  ad1test 16/16 (needs a free pitch slot, a free bench place and no kick in flight). selene 0 errors / 70 warnings.
+- Backup: backup\src_v4e_20261202. Patches: tools\patch_af3s.py, patch_af3s2.py .. patch_af3s4.py.
+
+## AF2s (02/12/2026, Save v142 at 18:33): dedicated ground impact sounds for levels 3, 4, 5
+- New pack `pack_impact` (7.386 s): asset 115817601523978 (`KK_pack_impact`, moderation Approved, Use permission granted to universe 10780145320 through `PATCH /asset-permissions-api/v1/assets/permissions`). Sounds impact_l3 (0.80 s, vol 0.74, pitchVar 0.05), impact_l4 (2.50 s, 0.88, 0.04), impact_l5 (3.63 s, 0.96, 0).
+- Files from the listening page were SHA-256 checked (wav f4e7fd3a...48ae, manifest 226737b7...8049). The page's manifest uses the ORIGINAL Vietnamese sound names and categories; the game uses the English ones since the v3 rename. So `audio\manifest.json` = the English manifest + the 3 new sounds and the new pack (`tools\af2s_manifest.py`, numbers copied, asserted equal for the 54 old sounds); the page's file is kept as `audio\manifest_source_af2s.json`, the previous manifest as `audio\manifest_before_af2s.json`.
+- `SoundData.lua` regenerated: 57 sounds, 5 packs; the 54 old rows are byte-identical (`tools\af2s_compare.py`).
+- `SFX.lua`: pool pack_impact = 3 voices; the pack is OPTIONAL (Ready does not wait for it, no warning); `SFX.loaded(name)`; `SFX.ground(level)` plays impact_l3 / l4 / l5 with manifest volume and pitch variation, or crack_brick / break_brick / boss_break (gain 0.9, wallFree) while the pack is not loaded; attribute `KKE_SfxGround` = level|name|event frame|Play frame|pack or fallback. `/kk sfx test` skips an optional pack that is not loaded.
+- `init.client.lua`: the ImpactFX callback calls `SFX.ground(level)` for level >= 3 (levels 1, 2 unchanged). `ImpactFX.selfTest` now plays the sound with each of its 20 impacts.
+- Tests: sfx status 8/8 ok; sfx test 57/57; kicks forced to level 3, 4, 5: Play on the event frame, volume 0.74 / 0.88 / 0.96, speed within pitchVar, regions as in the manifest; fallback (SoundId emptied): 12/12 calls played the old sounds, none silent; impact test PASS 3 runs (worst frame 21.7, 31.0, 28.0 ms); selene 0 errors; selftest PASS; ad1test 16/16; data test 20/20. Nobody has listened to the three sounds in the game.
+
+## GS1 (02/12/2026, Save v144 at 19:25): the ball smashes the board or the beam of a zone gate
+- Gate re-exported as split meshes: `blender\brick\build_gs1.py` -> `roblox_assets\brick\KKB_GS1.fbx`, asset 115087891840369; template rebuilt by `tools\BuildGateSmash.lua` (6 meshes: stud, tint, board, beamL/M/R). RUN IT AGAIN after `tools\BuildBrick.lua` (with the one-mesh gate the game still works: the gate only shakes).
+- `client\GateSmash.lua` (new): pool of 40 pieces (FXBrick2 16, FXBrick1 12, FXChip 12) + 2 rings, made once (`workspace.KKE_GateSmash`, 42 children); `BallSim.onStep` hook; board y 21.5..28.5, beam up to y 34; parts come back after 2 s on the slowed show clock (weak device: 8 pieces, no ring, 0.5 s). Picture and sound on the kicker's device only; distance untouched. `Features.GateSmash = true`. `/kk gate <height>`.
+- Tests: `/kk gate` 10 and 60 no trigger, 25 board, 32 beam, 36 no trigger (beam top 34: the brief's 36 passes over it). Real kick: beam of zone 4 smashed, flight 8.5 s, worst frame 19.7 ms, no new Instance from GateSmash, Output clean. selene 0 errors, selftest 8/8, ad1test 16/16, data test 20/20.
+- Not seen: the ring in a picture, pitch rise over several gates, FOV bump. Backup `backup\src_v4g_20261202`, patch `tools\patch_gs1.py`.
+
+## AF3v (02/12/2026, Save v146 at 19:31): secret shot pictures, trail colour
+- `client\BallTrail.lua`: with a tint the ribbon body = tint x 0.55 and the head segments = tint (they were white and bloomed to white).
+- Pictures `concept\af3\secret_t2.png`, `secret_t3.png`, `secret_t4.png` (window 2374x1112, not 16:9). Tier 3 trail cyan, tier 4 gold; OPEN: tier 2 (orange) still shows yellow after 2 rounds.
+- First ground contact of secret kicks tier 2, 3, 4: level 5 with impact_l5 on the same frame. Second-player announcement not tested. `Features.SecretShots` stays false.
+
+## BL1 (02/12/2026, Save v147 at 19:34): build line in Settings
+- `client\SettingsUI.lua`: label `BuildLabel` under the last row, size 12, muted, 35% transparent: "Build Studio" in Studio, "Build v" .. game.PlaceVersion otherwise. No remote, nothing saved. Panel size unchanged (a first try with +16 height put the panel 7 px into the top bar strip at 140%).
+- Tests (window 2374x1112): UI Scale 0.6 / 1.0 / 1.4: label inside the panel, below the rows, text fits, panel on screen. The "Build v" branch has not been seen (it only runs in a published game).
+
+## GS2 part A (02/12/2026, NOT tested, NOT saved): second look of the gate smash behind Features.GateSmashV2 = false
+- New `client\GateBurst.lua` (brick lattice 2 x 4 / 2 x 2 in the part's colours, tear from the crossing point, crooked bricks at beam ends, 2 rings to 30 studs, 10 streaks, pools 64 + 68 + 4 + 20 built in init); `GateSmash.lua` calls it when the flag is on and the gate is the split one (else first look); shake 0.3 x 0.7^(n-1) through BallSim.impulse. Patch `tools\patch_gs2.py`, backup `backup\src_v4h_20261202`.
+- New mesh FXBrick4 (4 x 1 x 2): `blender\brick\build_gs2.py` -> `roblox_assets\brick\KKB_GS2.fbx`, asset 116841487200969, added to ReplicatedStorage.KK_ImpactFX by `tools\BuildGateBricks.lua` (run again after BuildImpactFX.lua).
+- `BallTrail.lua`: an orange tint (secret tier 2) is drawn from (255, 96, 16), body at 45%. Plain kicks: same values as before.
+- selene 0 errors / 70 warnings. Nothing has been played.
+
+## LV1 (02/12/2026, tested in Play): LEAVE refused after a kick that reached The Wall
+- Cause: BallSim shows a wall kick at >= 60% of launch speed, so the show ends about 2.4 s before the server's earliest report time (RUNUP + 0.85 x showTime - 0.2). The server dropped that early ReportKick, p.busy stayed true until the next kick: LEAVE answered "Wait for the kick to finish."
+- Server (`init.server.lua`, `KickSpots.lua`): an early report is kept and settled at the earliest honest time (wall kicks: minShow = half the show time); sweep every 0.25 s settles a flying kick at settleAt or lockUntil + 3 s; LEAVE during a kick settles it at once (`KickSpots.onLeaveBusy`, paid once), next RequestKick refused until the left kick's earliest report time (`s.gate`).
+- Client (`init.client.lua`, `BallSim.abort`, `GateSmash.restore`, `GateBurst.clear`): LEAVE shown during the flight; pressing it ends the show (camera, effects, hidden parts back); flight aborted 3 s past its show time. Patch `tools\patch_leave1.py`, backup `backup\src_v4i_20261202`.
+- Tests: selftest 8/8, data 20/20, ad1test 16/16 (needs gym tier < 13 and a free pitch slot), 5 kicks with LEAVE after each, LEAVE in flight twice (paid once, re-entered and kicked again), /kk impact 5, /kk secret 1 (flag off). Not exercised: the 3 s expiry timers themselves, the "Not ready yet" gate message. During the result card the HUD is hidden as before: a tap closes the card, then LEAVE.
+
+## AF4 (02/12/2026, tested in Play, saved as version 156 at 21:35): flight from one model, gate boards off, real ball shadow, squash by impact speed
+- Flags: `Features.FlightV2 = true` (FlightModel solved to the server distance, BallSim show, server show time from the same model), `Features.GateBoards = false` (new), `Features.GateSmash = false`, `GateSmashV2 = false`, `SecretShots = false`. Ceiling = AF1 apex rule.
+- Gate = two posts only: `blender\brick\build_gateposts.py` -> `roblox_assets\brick\KKB_GatePosts.fbx`, asset 131360635416094; templates KK_MapV2.KKB_GatePostL / KKB_GatePostR built by `tools\BuildGatePosts.lua`; `ZoneScenery.gateOf` uses them, no sign, no beams; `FlightPath` drops the gate dodge; `GateSmash` does nothing, `/kk gate` answers "Gate boards are off". KKB_ZoneGate untouched.
+- Zone banner when the ball crosses a gate line: club main colour (lightened when dark), 1.2 s, at 25% screen height.
+- BallSim: blob shadow removed, `ball.CastShadow = true`; squash s = clamp(|w| / 120, 0, 1), none under 12 studs/s, scaleY = 1 - 0.32 s^0.8, sides 1 / sqrt(scaleY), bottom pinned to the lane.
+- Dev attributes on workspace: KKE_Pause, KKE_Probe (KKE_P), KKE_PauseAt, KKE_LastSquash, KKE_LastZoneBanner (plus KKE_LastModel, KKE_LastStopD, KKE_LastServerD).
+- Tests: 8 real kicks (187 to 1315 and a wall kick), stop = server each time; selftest PASS; data 20/20; ad1test 16/16; LEAVE in flight paid once; selene 0 errors / 70 warnings. Pictures in `concept\af4` (tools\af4_pics.ps1). Not exercised: kicks near 100 studs (min OK kick 187), the 3 s expiry, secret cutscene time.
+
+## AF5 (02/12/2026): kick probe, one frame clock, slow motion off the foot. Saved as version 161 (22:19), not published.
+- Flags (shared/Features): `KickSync = true`, `LaunchSlowMo = true` (needs FlightV2). Both false = batch AF4 exactly. Others unchanged (SecretShots false, GateBoards false, GateSmash false, GateSmashV2 false).
+- New: `client/FrameClock` (one BindToRenderStep at Camera+1 = 201, dt clamped to 1/20; without KickSync it is RenderStepped:Wait), `client/KickProbe` (owner only, `/kk probe on|off`, columns preallocated for 1200 frames, recorder at Last+1, summary b1..b8 and csv through the BindableFunction workspace.KKE_ProbeQuery while on).
+- shared/FlightModel: `Launch = { H = 0.30, FirstSpeed = 180 }`, `launchS0`, `launchDelay(v0) = 0.75 H (1 - s0)`, `launchTau(v0, u)`; selftest checks the 5 values of the brief. The numbers live here and not in client/Tuning because the server needs them.
+- Server: `res.flight.delay`, `minShow = T + delay`, `showTime = T + delay (+1.1 wall)`; the kick expires 3 s after that (measured about T + delay + 3, paid once).
+- Client: run-up, hit-stop, ball and kick camera on FrameClock; hit-stop at least 4 rendered frames (3 under 45 fps), ball flat and camera shake from the contact frame; KickAnim writes the pose in its own frame; BallSim: picture time by launchTau, first flight frame drawn at once, swing camera (0.5 H) then chase at clamp(14 + 0.02 speed, 14, 60) with FOV 70..88, look height eased, every easing 1 - exp(-k dt), landing shake by impact strength; BallTrail2 width 1.5 x (0.55 + 0.09 level).
+- Tools: `tools\af5_collect.py` (Studio log -> concept\af5\probe_summary.json, probe_*.csv), `tools\patch_af5_a.py`, `patch_af5_b.py`, `af5_pics.ps1`.
+- Measured at 60 fps, quality Automatic (before -> after): sync at the contact frame worst 2..4 frames -> 0; foot flat 2..4 -> 4 frames; ball off screen before the chase 2..7 frames -> 0; smallest ball before the chase 0.02..1.74 % -> 1.36..3.59 % of the screen height; chase rotation p95 1.05..1.69 -> 0.38..0.82 deg/frame; 30 fps simulation foot flat 1 -> 2.
+- Not solved in the 2 rounds: the swing turns 28..50 deg/frame at its peak; launch screen step up to 17 % (limit 12); the kicker is not in frame during the swing; in the first frames the ball is behind the LEAVE button and the distance text; the dust column of a landing hides the flat ball; under 20 fps the run-up runs slow (dt clamp), 1.93 s at 15 fps.
+- Tests: selftest PASS (with the launch checks), data 20/20, ad1test 16/16, selene 0 errors / 69 warnings, 3 last kicks (154 Miss, 435 Perfect, wall 20568.5) stop = server, quick tap, 3 presses around the result card (2 kicks, 1 press closed the card), LEAVE and re-enter then kick. No kick near 100 studs exists (shortest 154).

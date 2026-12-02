@@ -14,10 +14,12 @@ local Econ = require(KKE.Econ)
 local MapKit = require(KKE.MapKit)
 local TrainingTiers = require(KKE.TrainingTiers)
 local TeamConfig = require(KKE.TeamConfig)
+local Features = require(KKE.Features)
 local Data = require(script.Parent.TrainData)
 local UIStyle = require(script.Parent.UIStyle)
 local NeonRings = require(script.Parent.NeonRings)
 local SFX = require(script.Parent.SFX)
+local TrainFeel = require(script.Parent.TrainFeel)
 
 local TrainingSpot = {}
 
@@ -36,7 +38,7 @@ local LEAD = Econ.Train.RepSeconds - Data.hitFrames[1] / FPS -- seconds from Tra
 local BLEND_IN, BLEND_OUT = 0.25, 0.2
 local HEAR_DISTANCE = 70 -- other players' drills make sound only when the local character is this close
 
-type Drill = { player: Player, map: { [string]: any }, t0: number, started: number, ball: MeshPart?, ballSize: Vector3, frame: number, hits: number, stopAt: number?, last: { [string]: CFrame } }
+type Drill = { player: Player, map: { [string]: any }, t0: number, started: number, ball: MeshPart?, ballSize: Vector3, frame: number, hits: number, pending: number, squashUntil: number, stopAt: number?, last: { [string]: CFrame } }
 type Spot = { index: number, cf: CFrame, owner: Player?, tier: number, folder: Folder, look: Instance?, label: TextLabel?, padLabel: TextLabel?, drill: Drill?, conns: { RBXScriptConnection } }
 
 local root: Folder
@@ -123,6 +125,27 @@ local function wallCFrame(spot: Spot): CFrame
 	return spot.cf * CFrame.new(0, 0, -(S.WallAhead + S.WallThick / 2)) * CFrame.Angles(0, math.pi, 0)
 end
 
+-- ART STYLE v2 "Brick" (batch B1b): Brick templates built by tools\BuildBrick.lua, used while Features.MapStyle == "Brick" (nil = use Cartoon)
+local function brickWall(name: string): Instance?
+	local folder = templates()
+	return if Features.MapStyle == "Brick" and folder then folder:FindFirstChild("KKB_" .. name) else nil
+end
+
+local function brickKit(name: string): Instance?
+	local kit = ReplicatedStorage:FindFirstChild("KK_MapV2")
+	return if Features.MapStyle == "Brick" and kit then kit:FindFirstChild("KKB_" .. name) else nil
+end
+
+-- rest pivot of the wall MODEL. Cartoon: wallCFrame. Brick: the wall stands on the ground (there is no paving) and on whole studs across,
+-- at most half a stud from the spot; the collider and the ball contact plane stay where they are (batch B2: the bullseye face lies on it).
+local function lookCFrame(spot: Spot): CFrame
+	local cf = wallCFrame(spot)
+	if brickWall("TrainWall1") then
+		return cf.Rotation + (Vector3.new(math.round(cf.X), MapKit.GroundY, cf.Z) - cf.LookVector * 0.05)
+	end
+	return cf
+end
+
 local padPromptOn = false -- batch AD2: the local player stands on the own disc (set by client/Stations)
 
 local function refreshLabels(spot: Spot)
@@ -172,11 +195,11 @@ local function buildLook(spot: Spot)
 	end
 	local info = TrainingTiers.of(tier)
 	local folder = templates()
-	local tpl = folder and folder:FindFirstChild("KK2_" .. info.wall)
+	local tpl = brickWall(info.wall) or (folder and folder:FindFirstChild("KK2_" .. info.wall))
 	if tpl and tpl:IsA("Model") then
 		local m = tpl:Clone()
 		m.Name = "TrainingWall"
-		m:PivotTo(wallCFrame(spot))
+		m:PivotTo(lookCFrame(spot))
 		local block = Instance.new("Part") -- invisible collision so nobody walks through the wall
 		block.Name = "Collide"
 		block.Anchored = true
@@ -232,6 +255,7 @@ local function stopDrill(spot: Spot)
 		return
 	end
 	spot.drill = nil
+	TrainFeel.settle(spot.look, lookCFrame(spot)) -- batch AE1: the wall is back on its rest pivot at once
 	if drill.ball then
 		drill.ball:Destroy()
 		drill.ball = nil
@@ -256,6 +280,8 @@ local function startDrill(spot: Spot)
 		ballSize = Vector3.one * 1.5,
 		frame = -1,
 		hits = 0,
+		pending = 0,
+		squashUntil = 0,
 		stopAt = nil,
 		last = {},
 	}
@@ -280,20 +306,31 @@ local function setOwner(spot: Spot, owner: Player?)
 	end
 	spot.owner = owner
 	local ground = spot.cf.Position
+	local ringY = MapKit.GroundY + NeonRings.up(S.Up, 0) -- batch B2: Brick has no paving, the rings lie on the bare ground
 	neon[spot.index] = neon[spot.index] or {}
 	if owner == player then -- the neon ring IS the trigger area (radius S.Radius)
-		table.insert(neon[spot.index], NeonRings.circle(ground, S.Radius, NEON_TRAIN))
+		table.insert(neon[spot.index], NeonRings.circle(Vector3.new(ground.X, ringY, ground.Z), S.Radius, NEON_TRAIN))
 	end
 	spot.label = billboard((wallCFrame(spot) * CFrame.new(0, 8.6, 0)).Position, 320, 48, TRAIN_COLOR, spot.folder)
 	if owner == player then -- the upgrade pad is only useful to the owner
 		local pad = (spot.cf * CFrame.new(0, 0, S.PadBack)).Position
 		-- yellow round disc on the ground (the Blender-made pad disc, widened); stepping on it buys the next tier (client/Stations)
-		local disc = MapKit.place("PlayerPad", CFrame.new(pad) * CFrame.new(0, 0.08, 0), spot.folder, DISC_COLOR)
-		disc.Name = "UpgradeDisc"
-		flat(disc)
-		local k = S.PadRadius * 2 / math.max(disc.Size.X, disc.Size.Z)
-		disc.Size = Vector3.new(disc.Size.X * k, disc.Size.Y, disc.Size.Z * k)
-		table.insert(neon[spot.index], NeonRings.circle(Vector3.new(pad.X, ground.Y, pad.Z), S.PadRadius, NEON_UPGRADE))
+		local brickPad = brickKit("UpgradePad")
+		local ringUp = 0
+		if brickPad and brickPad:IsA("Model") then -- Brick: a round brick pad on whole studs; the neon ring lies on top of it
+			local disc = brickPad:Clone()
+			disc.Name = "UpgradeDisc"
+			disc:PivotTo(CFrame.new(math.round(pad.X), MapKit.GroundY, math.round(pad.Z)))
+			disc.Parent = spot.folder
+			ringUp = 0.4 -- the brick pad is 0.4 thick
+		else
+			local disc = MapKit.place("PlayerPad", CFrame.new(pad) * CFrame.new(0, 0.08, 0), spot.folder, DISC_COLOR)
+			disc.Name = "UpgradeDisc"
+			flat(disc)
+			local k = S.PadRadius * 2 / math.max(disc.Size.X, disc.Size.Z)
+			disc.Size = Vector3.new(disc.Size.X * k, disc.Size.Y, disc.Size.Z * k)
+		end
+		table.insert(neon[spot.index], NeonRings.circle(Vector3.new(pad.X, ringY + ringUp, pad.Z), S.PadRadius, NEON_UPGRADE))
 		spot.padLabel = billboard(pad + Vector3.new(0, 4.6, 0), 300, 96, Color3.new(1, 1, 1), spot.folder)
 		spot.padLabel.RichText = true
 	end
@@ -301,7 +338,24 @@ local function setOwner(spot: Spot, owner: Player?)
 	local kit = ReplicatedStorage:FindFirstChild("KK_MapV2")
 	local kioskTpl = kit and kit:FindFirstChild("KK2_SellKiosk")
 	local kioskAt = TrainingTiers.kioskCFrame(spot.index)
-	if kioskTpl and kioskTpl:IsA("Model") and kioskAt then
+	local stallTpl = brickKit("SellStall")
+	if stallTpl and stallTpl:IsA("Model") and kioskAt then
+		-- Brick: the stall stands on whole studs, built into the fence row (batch B2: 2 studs further back, clear of the sell ring), counter towards
+		-- the ring; an invisible block stops walking through it
+		local at = CFrame.new(math.round(kioskAt.X), MapKit.GroundY, math.round(kioskAt.Z) - 1) * CFrame.Angles(0, math.pi, 0)
+		local stall = stallTpl:Clone()
+		stall.Name = "SellKiosk"
+		stall:PivotTo(at)
+		local block = Instance.new("Part")
+		block.Name = "Collide"
+		block.Anchored = true
+		block.Transparency = 1
+		block.CanQuery, block.CanTouch, block.CastShadow = false, false, false
+		block.Size = Vector3.new(6, 5, 4)
+		block.CFrame = at * CFrame.new(0, 2.5, 0)
+		block.Parent = stall
+		stall.Parent = spot.folder
+	elseif kioskTpl and kioskTpl:IsA("Model") and kioskAt then
 		local kiosk = kioskTpl:Clone()
 		kiosk.Name = "SellKiosk"
 		kiosk:ScaleTo(TrainingTiers.Sell.KioskScale)
@@ -310,7 +364,7 @@ local function setOwner(spot: Spot, owner: Player?)
 	end
 	local sellAt = TrainingTiers.sellPosition(spot.index)
 	if owner == player and sellAt then
-		table.insert(neon[spot.index], NeonRings.circle(Vector3.new(sellAt.X, ground.Y, sellAt.Z), TrainingTiers.Sell.Radius, NEON_SELL))
+		table.insert(neon[spot.index], NeonRings.circle(Vector3.new(sellAt.X, ringY, sellAt.Z), TrainingTiers.Sell.Radius, NEON_SELL))
 		local sellLabel = billboard(sellAt + Vector3.new(0, 5.6, 0), 200, 30, NEON_SELL, spot.folder)
 		sellLabel.Text = "SELL"
 	end
@@ -370,49 +424,6 @@ local function setOwner(spot: Spot, owner: Player?)
 		task.defer(sync, spot)
 	end))
 	sync(spot)
-end
-
--- small 3D dust chunks thrown off the wall where the ball lands (Blender-made rock mesh, shrinking as they fall)
-local function dust(spot: Spot, at: Vector3, color: Color3)
-	local kit = ReplicatedStorage:FindFirstChild("KK_MapV2")
-	local rock = kit and kit:FindFirstChild("KK2_Rock")
-	local mesh = rock and rock:FindFirstChildWhichIsA("MeshPart", true)
-	if not mesh then
-		return
-	end
-	local back = spot.cf.LookVector * -1
-	local right = spot.cf.RightVector
-	local chunks = {}
-	for i = 1, 6 do
-		local p = mesh:Clone()
-		flat(p)
-		p.Name = "TrainingDust"
-		p.Material = Enum.Material.SmoothPlastic
-		p.Color = color:Lerp(Color3.new(1, 1, 1), 0.35)
-		local size = 0.16 + 0.14 * math.random()
-		p.Size = Vector3.one * size
-		p.CFrame = CFrame.new(at) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
-		p.Parent = spot.folder
-		local a = (i / 6) * math.pi * 2 + math.random() * 0.6
-		chunks[i] = { part = p, size = size, vel = back * (3 + 3 * math.random()) + right * math.cos(a) * 4.5 + Vector3.new(0, math.sin(a) * 4.5 + 2.5, 0) }
-	end
-	local t0 = os.clock()
-	local conn: RBXScriptConnection
-	conn = RunService.Heartbeat:Connect(function(dt: number)
-		local u = (os.clock() - t0) / 0.45
-		for _, c in ipairs(chunks) do
-			if u >= 1 then
-				c.part:Destroy()
-			else
-				c.vel += Vector3.new(0, -30 * dt, 0)
-				c.part.CFrame = (c.part.CFrame + c.vel * dt) * CFrame.Angles(6 * dt, 4 * dt, 0)
-				c.part.Size = Vector3.one * c.size * (1 - u * u)
-			end
-		end
-		if u >= 1 then
-			conn:Disconnect()
-		end
-	end)
 end
 
 local function audible(spot: Spot, drill: Drill): number
@@ -487,7 +498,7 @@ local function stepDrill(spot: Spot, drill: Drill, now: number)
 		local track = tracks[name]
 		local cf = track[pi + 1]:Lerp(track[pi + 2], pa)
 		if w < 1 then
-			cf = CFrame.identity:Lerp(cf, w)
+			cf = CFrame.new():Lerp(cf, w)
 		end
 		drill.last[name] = cf
 		m.Transform = cf
@@ -502,8 +513,12 @@ local function stepDrill(spot: Spot, drill: Drill, now: number)
 			ball.Transparency = 0
 			local pos = Vector3.new(sample(Data.ballEven, i, a, 1), sample(Data.ballEven, i, a, 2), sample(Data.ballEven, i, a, 3))
 			local sq = Data.ballSquash[i + 1] + (Data.ballSquash[i + 2] - Data.ballSquash[i + 1]) * a
+			local hard = os.clock() < drill.squashUntil -- batch AE1: 2 to 3 frames flat against the wall (0.7 along, 1.15 across)
+			if hard then
+				sq = math.min(sq, 0.7)
+			end
 			if sq < 0.995 then -- flattened against the wall
-				local wide = 1 + (1 - sq) * 0.5
+				local wide = if hard then 1.15 else 1 + (1 - sq) * 0.5
 				ball.Size = Vector3.new(drill.ballSize.X * wide, drill.ballSize.Y * wide, drill.ballSize.Z * sq)
 				ball.CFrame = spot.cf * CFrame.new(pos)
 			else
@@ -523,6 +538,9 @@ local function stepDrill(spot: Spot, drill: Drill, now: number)
 			local vol = audible(spot, drill)
 			if isHit[fr] and animT >= 0 then
 				drill.hits += 1
+				if drill.player:GetAttribute("Training") == true then
+					drill.pending = math.min(drill.pending + 1, 2)
+				end
 				if vol > 0 then
 					SFX.play("kick_ok", { gain = 0.45 * vol, rate = 1.05 + 0.08 * ((drill.hits % 4) - 1.5) })
 				end
@@ -535,7 +553,21 @@ local function stepDrill(spot: Spot, drill: Drill, now: number)
 				end
 				local wf = math.min(fr, LOOP - 1)
 				local at = spot.cf * Vector3.new(Data.ball[wf * 3 + 1], Data.ball[wf * 3 + 2], -(S.WallAhead - 0.1))
-				dust(spot, at, TrainingTiers.of(math.max(spot.tier, 1)).color)
+				-- batch AE1: the wall gives, a ring opens on its face, chunks pop out; the local player's "+XP" and growth burst land on the same beat
+				local bonus = attr(drill.player, "TrainBonus") > 0
+				local normal = -spot.cf.LookVector
+				drill.squashUntil = os.clock() + 0.085
+				if vol > 0 then
+					TrainFeel.wallHit(spot.look, lookCFrame(spot), at, normal, TrainingTiers.of(math.max(spot.tier, 1)).color, bonus)
+				end
+				if drill.pending > 0 then
+					drill.pending -= 1
+					if drill.player == player then
+						local xp = Econ.trainRepXp(math.max(spot.tier, 1)) * (if bonus then 2 else 1)
+						TrainFeel.xpPop(at + Vector3.new(0, 2.6, 0) - normal * 0.3, ("+%s XP"):format(UIStyle.num(xp)), bonus)
+						TrainFeel.growth(spot.cf.Position, bonus)
+					end
+				end
 			elseif isGround[fr] and animT >= firstWall and vol > 0 then
 				SFX.play("step", { gain = 0.3 * vol, rate = 1.3 })
 			end
@@ -586,6 +618,7 @@ local function buildFixed(index: number, plot: Model)
 	bb.Size = UDim2.fromScale(17, 5.4) -- studs
 	bb.MaxDistance = 300
 	bb.LightInfluence = 0
+	bb.Enabled = plot:FindFirstChild("KKB_Pitch") == nil -- batch B2: the Brick pitch shows owner and income on its own gate board (server/Plots); no floating board
 	bb.Parent = anchor
 	if UIStyle.Theme == "Cartoon" then -- batch AC13: cream plate with an ink outline behind the owner board
 		local plate = Instance.new("Frame")
@@ -669,14 +702,29 @@ local function buildFixed(index: number, plot: Model)
 	local tpl = kit and kit:FindFirstChild("KK2_PitchSign")
 	local signAt = TrainingTiers.signCFrame(index)
 	if tpl and tpl:IsA("Model") and signAt then
-		local sign = tpl:Clone()
+		local sign: Model
+		local brickPitch = plot:FindFirstChild("KKB_Pitch")
+		if brickPitch and brickPitch:IsA("Model") then
+			-- Brick: the text lies on the dark board over the gate of the Brick pitch (an invisible carrier Part just in front of it)
+			sign = Instance.new("Model")
+			local board = Instance.new("Part")
+			board.Name = "Board"
+			flat(board)
+			board.Transparency = 1
+			board.Size = Vector3.new(5.4, 2.4, 0.1)
+			board.CFrame = brickPitch:GetPivot() * CFrame.new(0, 10.5, -19.96)
+			board:SetAttribute("Group", "sign")
+			board.Parent = sign
+		else
+			sign = tpl:Clone()
+			sign:PivotTo(signAt)
+		end
 		sign.Name = "PitchSign"
-		sign:PivotTo(signAt)
 		sign.Parent = holder
 		local labels: { TextLabel } = {}
 		local bands: { TextLabel } = {}
 		for _, p in ipairs(sign:GetChildren()) do
-			if p:IsA("MeshPart") and p:GetAttribute("Group") == "sign" then
+			if p:IsA("BasePart") and p:GetAttribute("Group") == "sign" then
 				for _, faceId in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 					local gui = Instance.new("SurfaceGui")
 					gui.Face = faceId

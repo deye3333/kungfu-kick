@@ -12,6 +12,7 @@ local IconData = require(script.Parent.IconData)
 local PowerBar = require(script.Parent.PowerBar)
 local TeamUI = require(script.Parent.TeamUI)
 local SFX = require(script.Parent.SFX)
+local UILayout = require(script.Parent.UILayout)
 local UserInputService = game:GetService("UserInputService")
 
 local SettingsUI = {}
@@ -184,11 +185,107 @@ local function addSlider(name: string, title: string, desc: string)
 	sliders[name](volumes[name])
 end
 
+-- UI SCALE (batch AE2): slider 60% to 140% in 5% steps, live preview while dragging, value label, RESET. The value is applied at once
+-- (client/UILayout.setUserScale: every screen HUD root = automatic scale x this value; 3D world labels are not affected) and sent to the
+-- server only when the drag ends. The drag is measured from where it started, so the slider does not run away while the UI resizes under it.
+local uiScale = 1
+local setScaleLook: ((number) -> ())? = nil
+local function applyScale(v: number)
+	uiScale = math.floor(math.clamp(v, 0.6, 1.4) * 20 + 0.5) / 20
+	UILayout.setUserScale(uiScale)
+	if setScaleLook then
+		setScaleLook(uiScale)
+	end
+end
+local function sendScale()
+	local want = uiScale
+	task.spawn(function()
+		pcall(function()
+			return action:InvokeServer("uiScale", want)
+		end)
+	end)
+end
+local function addScaleRow()
+	local slot = SettingsUI.addRow("UI Scale", "Size of the HUD", 296)
+	local track = Instance.new("TextButton")
+	track.Name = "Slider_uiScale"
+	track.Text = ""
+	track.AutoButtonColor = false
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.new(0, 0, 0.5, 0)
+	track.Size = UDim2.fromOffset(150, 32)
+	track.BackgroundTransparency = 1
+	track.Parent = slot
+	local rail = Instance.new("Frame")
+	rail.AnchorPoint = Vector2.new(0, 0.5)
+	rail.Position = UDim2.new(0, 0, 0.5, 0)
+	rail.Size = UDim2.new(1, 0, 0, 12)
+	rail.BackgroundColor3 = Color3.fromHex("141B33")
+	rail.BorderSizePixel = 0
+	rail.Parent = track
+	UIStyle.corner(rail, 6)
+	UIStyle.stroke(rail, 3, C.ink).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = C.blue
+	fill.BorderSizePixel = 0
+	fill.Parent = rail
+	UIStyle.corner(fill, 6)
+	local knob = Instance.new("Frame")
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Size = UDim2.fromOffset(22, 22)
+	knob.BackgroundColor3 = C.white
+	knob.BorderSizePixel = 0
+	knob.Parent = track
+	UIStyle.corner(knob, 11)
+	UIStyle.stroke(knob, 3, C.ink).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pct = TeamUI.T(slot, "100%", 16, C.white, 154, 0, 50, 44, Enum.TextXAlignment.Right)
+	pct.Name = "Value_uiScale"
+	local _, _, resetLabel = UIStyle.button(slot, "RESET", 14, { size = UDim2.fromOffset(78, 36), pos = UDim2.fromOffset(214, 4), color = C.gold, radius = 12, stroke = 3, shadow = 3 }, function()
+		applyScale(1)
+		SFX.play("ui_click")
+		sendScale()
+	end)
+	resetLabel.TextColor3 = C.ink
+	setScaleLook = function(v: number)
+		local u = (v - 0.6) / 0.8
+		fill.Size = UDim2.fromScale(u, 1)
+		knob.Position = UDim2.fromScale(u, 0.5)
+		pct.Text = ("%d%%"):format(math.floor(v * 100 + 0.5))
+	end
+	local dragging, x0, v0, width = false, 0, 1, 150
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			width = math.max(track.AbsoluteSize.X, 1)
+			applyScale(0.6 + 0.8 * math.clamp((input.Position.X - track.AbsolutePosition.X) / width, 0, 1)) -- a click jumps to that value
+			x0, v0 = input.Position.X, uiScale
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			applyScale(v0 + 0.8 * (input.Position.X - x0) / width)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			SFX.play("ui_click")
+			sendScale() -- only sent when the drag ends
+		end
+	end)
+	setScaleLook(uiScale)
+end
+
 function SettingsUI.init(remotes: Instance)
 	action = remotes:WaitForChild("SettingsAction") :: RemoteFunction
 	local tutorialAction = remotes:WaitForChild("TutorialAction") :: RemoteFunction
-	local height = SettingsUI.ROW_TOP + 5 * SettingsUI.ROW_STEP + 10
+	local height = SettingsUI.ROW_TOP + 6 * SettingsUI.ROW_STEP + 10
 	body = TeamUI.makePanel("settings", "SETTINGS", Vector2.new(WIDTH, height))
+	-- batch BL1: which build is running (the place version of the published game, "Studio" in Studio). Read-only, nothing is sent or saved.
+	local build = TeamUI.T(body, if game:GetService("RunService"):IsStudio() then "Build Studio" else "Build v" .. game.PlaceVersion, 12, C.sub, 16, SettingsUI.ROW_TOP + 6 * SettingsUI.ROW_STEP - 8, WIDTH - 32, 16, Enum.TextXAlignment.Center)
+	build.Name = "BuildLabel"
+	build.TextTransparency = 0.35
+	addScaleRow() -- first row: always within reach
 	addToggle("reduced", "Reduce motion", "Less shake and screen jolts")
 	addToggle("legend", "Always show timing guide", "Show the 4 timing tiers on every kick")
 	local slot = SettingsUI.addRow("Replay tutorial", "Relearn the first 3 kicks", 132)
@@ -241,6 +338,12 @@ function SettingsUI.init(remotes: Instance)
 		syncVolume()
 		player:GetAttributeChangedSignal("Set_" .. name):Connect(syncVolume)
 	end
+	local function syncScale()
+		local v = player:GetAttribute("Set_uiScale")
+		applyScale(if typeof(v) == "number" and v == v then v else 1)
+	end
+	syncScale()
+	player:GetAttributeChangedSignal("Set_uiScale"):Connect(syncScale)
 	for _, name in ipairs({ "reduced", "legend" }) do
 		sync(name)
 		player:GetAttributeChangedSignal("Set_" .. name):Connect(function()
