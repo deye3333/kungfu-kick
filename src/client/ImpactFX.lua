@@ -2,7 +2,7 @@
 -- Level of the FIRST ground contact, 1 to 5: by the distance marks the kick reaches (< 3: 1, 3 to 6: 2, 7 to 11: 3, 12 and more: 4),
 -- +1 Perfect, +1 Chi special, -1 Miss; a secret shot (secretTier > 0) is always 5. Every later bounce is one level lower (never below 1).
 --   1 Puff   dust cubes, a thin ring                      2 Thud   1x1 bricks pop, dust ring, 4 cracks, a very light shake
---   3 Crack  2x2 floor bricks pop / tilt / settle, chips, 8 glowing cracks, shock ring, dust column, dark dirt disc, hit-stop 2 frames
+--   3 Crack  2x2 floor bricks pop / tilt / settle, chips, 8 glowing cracks, shock ring, flat dust ring, dark dirt disc, hit-stop 2 frames
 --   4 Crater two rings of bricks thrown up that stay as rubble, shock dome, a wave of bricks, FOV +4, hit-stop 0.06 s
 --   5 Meteor level 4 x 1.5, brick pillars along the ball direction, energy column, white flash, FOV +8, hit-stop 0.1 s
 -- Rolling: a trail of small dust cubes. Stop: a small puff. The real floor is never cut: bricks come out of / sink into it, and from level 3
@@ -29,7 +29,7 @@ ImpactFX.Linger = { 0, 0.1, 0.16, 0.24, 0.35 } :: { number } | false
 
 local FAR = CFrame.new(0, -600, 0)
 local G = 60 -- gravity of thrown pieces (studs/s^2): snappy
-local COUNT = { Brick1 = 56, Brick2 = 56, Pillar = 10, Chip = 60, Crack = 12, Ring = 4, Dome = 2, Column = 2, Dust = 24, Dirt = 3 }
+local COUNT = { Brick1 = 56, Brick2 = 56, Pillar = 10, Chip = 60, Crack = 12, Ring = 4, Dome = 2, Column = 2, Dust = 64, Dirt = 3 }
 local BALL, GROW, PILLAR = 1, 2, 3
 local NEON, PLASTIC = Enum.Material.Neon, Enum.Material.SmoothPlastic
 -- lane tones of the Brick style (laneA / laneB), earth, dust; multiplied by the light tint of the zone (ZoneData.Zones[n].ground).
@@ -125,10 +125,28 @@ local function dust(x: number, y: number, z: number, vx: number, vy: number, vz:
 	it.rot = CFrame.Angles(rnd(0, 3), rnd(0, 3), 0)
 end
 
+-- batch AF5b: the dust of a landing spreads FLAT along the floor as a ring with an empty middle (the squashed ball stays in view):
+-- twice as many soft puffs, born outside the ball (1.3 studs and more from the centre), no taller than half the ball there, flying
+-- outwards and gone within 0.5 s
 local function ringOfDust(n: number, x: number, floor: number, z: number, reach: number, size: number, color: Color3)
+	n *= 2
 	for i = 1, n do
 		local a = (i + rnd(-0.3, 0.3)) / n * math.pi * 2
-		dust(x + math.cos(a) * 0.6, floor + size * 0.4, z + math.sin(a) * 0.6, math.cos(a) * reach * 3 + cx * 1.2, rnd(1, 4), math.sin(a) * reach * 3 + cz * 1.2, size * 0.6, size * 1.5, rnd(0.4, 0.6), color)
+		local r0 = 1.3 + rnd(0, 0.5)
+		local s0 = math.min(size * 0.5, 0.55)
+		dust(x + math.cos(a) * r0, floor + s0 * 0.5, z + math.sin(a) * r0, math.cos(a) * reach * 4.5 + cx * 1.2, rnd(0, 0.8), math.sin(a) * reach * 4.5 + cz * 1.2, s0, math.min(size * 1.3, 1.5), rnd(0.38, 0.5), color)
+	end
+end
+
+-- batch AF5b: the tall dust of the two strongest levels: puffs rising on a circle around the spot (empty middle), starting `delay`
+-- seconds after the contact and fading as they climb, so the top is thin
+local function dustColumn(n: number, x: number, floor: number, z: number, r: number, high: number, size: number, delay: number, color: Color3)
+	for i = 1, n do
+		local a = (i + rnd(-0.3, 0.3)) / n * math.pi * 2
+		local it = grow("Dust", x + math.cos(a) * r, floor + size * 0.4, z + math.sin(a) * r, Vector3.one * size * 0.6, Vector3.one * size * 1.6, 0.6, 0.35, 0.18, rnd(0.55, 0.75), color, PLASTIC)
+		it.vx, it.vy, it.vz, it.base = math.cos(a) * 2 + cx * 0.5, high * 3 * rnd(0.6, 1), math.sin(a) * 2 + cz * 0.5, false
+		it.rot = CFrame.Angles(rnd(0, 3), rnd(0, 3), 0)
+		it.delay = delay + rnd(0, 0.06)
 	end
 end
 
@@ -347,8 +365,7 @@ function ImpactFX.play(level: number, x: number, floor: number, z: number, dir: 
 		chips(14, x, floor, z, 11, 0.9, mixed)
 		cracks(8, x, floor, z, 5, 0.8, 0.45, 1.2, trail)
 		grow("Ring", x, floor + 0.1, z, Vector3.new(2, 0.2, 2), Vector3.new(20, 0.2, 20), 0.35, 0.2, 0.15, 0.4, trail, NEON)
-		grow("Column", x, floor, z, Vector3.new(2, 0.5, 2), Vector3.new(4.5, 8, 4.5), 0.5, 0.45, 0.15, 0.7, dustTone, PLASTIC)
-		ringOfDust(6, x, floor, z, 3.5, 0.9, dustTone)
+		ringOfDust(8, x, floor, z, 3.5, 0.9, dustTone) -- batch AF5b: no dust column on this level any more, a wider flat ring instead
 		shake, stop = 0.4, 2 / 60
 	else
 		local k = if level >= 5 then 1.5 else 1
@@ -363,13 +380,15 @@ function ImpactFX.play(level: number, x: number, floor: number, z: number, dir: 
 		chips(math.round(30 * k * k * 0.9), x, floor, z, 14 * k, if level >= 5 then 1.5 else 1, mixed)
 		cracks(if level >= 5 then 12 else 8, x, floor, z, 7 * k, 0.9 * k, 0.5 * k, if level >= 5 then 2 else 1.5, trail)
 		grow("Ring", x, floor + 0.1, z, Vector3.new(2, 0.25, 2), Vector3.new(28 * k, 0.25, 28 * k), 0.35, 0.2, 0.15, 0.42, trail, NEON)
-		grow("Dome", x, floor, z, Vector3.new(4, 2, 4), Vector3.new(32 * k, 16 * k, 32 * k), 0.4, 0.82, 0.1, 0.48, trail, NEON)
+		grow("Dome", x, floor, z, Vector3.new(4, 2, 4), Vector3.new(32 * k, 16 * k, 32 * k), 0.4, 0.84, 0.1, 0.48, trail, NEON)
 		ringOfDust(10, x, floor, z, 5 * k, 1.2 * k, dustTone)
+		dustColumn(math.round(8 * k), x, floor, z, 3 * k, 8 * k, 1.1 * k, 0.12, dustTone) -- batch AF5b: hollow, late, thin at the top
 		shake, fov, stop = 0.8, 4, 0.06
 		if level >= 5 then
-			grow("Column", x, floor, z, Vector3.new(2, 1, 2), Vector3.new(7, 10, 7), 0.5, 0.45, 0.2, 0.8, dustTone, PLASTIC)
-			grow("Column", x, floor, z, Vector3.new(6, 60, 6), Vector3.new(0.6, 60, 0.6), 0.9, 0.15, 0.5, 1, trail, NEON) -- energy column
-			grow("Dome", x, floor, z, Vector3.new(3, 1.5, 3), Vector3.new(22, 11, 22), 0.12, 0.35, 0.05, 0.2, WHITE, NEON) -- white flash
+			-- batch AF5b: nothing may hide the squashed ball in the first 0.25 s: the solid dust column is gone (dustColumn above),
+			-- the energy column starts 0.25 s after the contact and the white flash is 80% see-through
+			grow("Column", x, floor, z, Vector3.new(6, 60, 6), Vector3.new(0.6, 60, 0.6), 0.9, 0.15, 0.5, 1, trail, NEON).delay = 0.25 -- energy column
+			grow("Dome", x, floor, z, Vector3.new(3, 1.5, 3), Vector3.new(22, 11, 22), 0.12, 0.8, 0.05, 0.2, WHITE, NEON) -- white flash
 			-- brick pillars rise one after another along the ball direction (30 studs), then topple
 			local side = Vector3.new(dir.Z, 0, -dir.X)
 			for i = 1, COUNT.Pillar do

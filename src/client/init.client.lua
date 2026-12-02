@@ -156,6 +156,7 @@ local kickPlaying = false -- kick motion (including recovery and walking back to
 -- batch LV1: LEAVE works during a kick too. leavable = the ball has left the foot (flight, discovery scene, result card);
 -- leaving = LEAVE was pressed in that time: the rest of the show is cut short, the result and the Cash are the server's.
 local leavable, leaving = false, false
+local ballFlying = false -- batch AF5b: the ball of this kick is in flight (BallSim.run is running)
 -- batch AF4 (Features.FlightV2): how flat the ball is pressed on the foot in the hit-stop of this kick (nil = the value of KickVFX)
 local teeSquash: number? = nil
 local kickSerial = 0
@@ -550,6 +551,7 @@ local function release()
 	local serial = kickSerial
 	local flying = true
 	leavable = true
+	ballFlying = true
 	local showTime = (tonumber(o.time) or 0) / math.max(tonumber(o.scale) or 1, 1)
 	if Features.FlightV2 and typeof(o.flight) == "table" then
 		showTime = (tonumber(o.flight.T) or showTime) + (tonumber(o.flight.delay) or 0) + (if o.wall then 1.1 else 0) -- batch AF4: the model's time, as on the server (AF5: plus the slow motion off the foot)
@@ -570,6 +572,7 @@ local function release()
 	-- res.outcome = result already computed by the server (walls broken, stop position); the client only replays it and reports when done
 	local result = BallSim.run(ballStart() + Vector3.new(0, 0.1, 0), res.outcome, plan, onBallEvent)
 	flying = false
+	ballFlying = false
 	SFX.windStop() -- ball stopped: wind fades out in 150 ms
 	if not o.wall then
 		SFX.play("ball_land", { gain = 0.5 }) -- the ball rolls to a stop
@@ -837,6 +840,22 @@ do
 		end)
 	end)
 	leaveHolder.Visible = false
+	-- batch AF5b: LEAVE works while the ball flies, so it stays on screen, but at 60% in the bottom right corner where it does not cover
+	-- the ball; it is back at its place and size when the ball has stopped (result card, standing on the spot). During the run-up
+	-- (LEAVE has no effect there) it is hidden as before.
+	local leaveScale = Instance.new("UIScale")
+	leaveScale.Parent = leaveHolder
+	local leaveHome, leaveAway = leaveHolder.Position, UDim2.new(1, -116, 1, -24)
+	local leaveSmall: boolean? = nil
+	local function leaveShape(small: boolean, instant: boolean?)
+		if small == leaveSmall then
+			return
+		end
+		leaveSmall = small
+		local info = TweenInfo.new(if instant then 0 else 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(leaveScale, info, { Scale = if small then 0.6 else 1 }):Play()
+		TweenService:Create(leaveHolder, info, { Position = if small then leaveAway else leaveHome }):Play()
+	end
 	local function glideTo(at: Vector3)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -909,6 +928,7 @@ do
 				lastAura = now
 				VfxKit.ring(Vector3.new(p.X, MapKit.GroundY + 0.5, p.Z), Vector3.yAxis, 1.1, 2.7, 0.42, PowerBar.chargeColor, 0.12, 14)
 			end
+			leaveShape(busy and ballFlying, not leaveHolder.Visible)
 			leaveHolder.Visible = on and (not busy or leavable)
 			-- camera safety net (batch AD3): outside a kick the field of view must be the default; off for more than a second -> put back.
 			-- Leaving a spot, dying or respawning also ends here (the spot attribute goes away).

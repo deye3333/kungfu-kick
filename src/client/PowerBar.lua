@@ -854,6 +854,7 @@ function PowerBar.addShot(amount: number)
 end
 
 -- start a flight
+local flightSerial = 0
 function PowerBar.beginFlight()
 	shotTotal = 0
 	shotLabel.Text = "+$0"
@@ -863,6 +864,19 @@ function PowerBar.beginFlight()
 	end
 	zoneLabel.Text = ""
 	PowerBar.setMode("flight")
+	-- batch AF5b: the timing line and the distance come in 0.3 s after the ball has left the foot, so they do not sit on the ball
+	flightSerial += 1
+	local serial = flightSerial
+	resultLabel.Visible = false
+	meterLabel.Visible = false
+	task.delay(0.3, function()
+		if serial == flightSerial then
+			meterLabel.Visible = true
+			if hudMode == "flight" then
+				resultLabel.Visible = true
+			end
+		end
+	end)
 end
 
 -- "+$X" text flying from the centre of the screen to the Cash chip (Mark passed, reward claimed)
