@@ -31,6 +31,9 @@ local WALL = { Width = 120, Height = 64, Thick = 3, Mat = "Brick" } -- The Wall:
 local GOLD = Color3.fromRGB(255, 200, 40)
 local centerX = 0
 local markFolder: Folder? = nil
+-- batch P1 (endless lane): a mark that falls behind the ball is not destroyed; its model is moved ahead and gets the number, the distance
+-- and the colours of the next mark that is needed, so nothing is created while the ball flies.
+local free: { any } = {}
 Lane.WallHeight = WALL.Height
 
 local function folder(name: string, parent: Instance): Folder
@@ -54,6 +57,30 @@ local function buildMark(n: number)
 	local rz = mark.z - Lane.originZ
 	local club = Econ.Clubs[Econ.clubOfMark(n)]
 	local clubMain, clubAccent = Color3.fromHex(club.colors[1]), Color3.fromHex(club.colors[2])
+	local old = if Econ.Endless then table.remove(free) else nil
+	if old then
+		local shift = Vector3.new(0, 0, rz - old.line.Position.Z)
+		for _, p in ipairs(old.parts) do
+			p.CFrame += shift
+		end
+		old.line.Color = clubMain
+		local w = if n % 5 == 0 then 2.6 else 1.8
+		old.line.Size = Vector3.new(old.line.Size.X, old.line.Size.Y, w)
+		old.edge.Size = Vector3.new(old.edge.Size.X, old.edge.Size.Y, w + 1.2)
+		for _, pillar in ipairs(old.pillars) do
+			BrickLane.tint(pillar, if n % 5 == 0 then GOLD else clubAccent)
+		end
+		for _, l in ipairs(old.nums) do
+			l.Text = tostring(n)
+		end
+		for _, l in ipairs(old.dists) do
+			l.Text = VirtualDistance.fmt(KickSim.wallZ(n))
+		end
+		old.model.Name = "Mark" .. n
+		mark.model, mark.built, mark.rec = old.model, true, old
+		return
+	end
+	local rec: any = { pillars = {}, nums = {}, dists = {}, parts = {} }
 	local model = Instance.new("Model")
 	local isWall = n == COUNT and not Econ.Endless -- batch EL1b step 3: the endless lane has no wall, every mark is a pair of pillars
 	model.Name = if isWall then "TheWall" else "Mark" .. n
@@ -79,12 +106,14 @@ local function buildMark(n: number)
 		line.Size = Vector3.new(Balance.Wall.Width + 10, 0.06, if n % 5 == 0 then 2.6 else 1.8)
 		line.CFrame = CFrame.new(centerX, GROUND_Y + (if BrickLane.on() then 0.05 else 0.56), rz) -- batch B2: flat on the Brick floor
 		line.Parent = model
+		rec.line = line
 		local edge = line:Clone() -- white outline under the stripe so every club colour reads on the grass
 		edge.Name = "LineEdge"
 		edge.Color = Color3.fromRGB(250, 250, 250)
 		edge.Size = line.Size + Vector3.new(0, -0.02, 1.2)
 		edge.CFrame = line.CFrame - Vector3.new(0, 0.02, 0)
 		edge.Parent = model
+		rec.edge = edge
 	end
 	for _, side in ipairs({ -1, 1 }) do
 		-- batch AC5 (lane banks): the mark posts (10.4 wide) are set into the bank slope, their lane-side face just clear of the lane edge;
@@ -99,6 +128,9 @@ local function buildMark(n: number)
 			-- batch B2c: big mark number on the upper part of the board, the distance below it (the club name is on the zone gate)
 			local num = MapKit.sign(at, CFrame.new(0, 24.05, -2.82), Vector2.new(7.6, 3.5), Enum.NormalId.Front, tostring(n), model, Color3.new(1, 1, 1))
 			local dist = MapKit.sign(at, CFrame.new(0, 21.25, -2.82), Vector2.new(7.6, 2.1), Enum.NormalId.Front, VirtualDistance.fmt(KickSim.wallZ(n)), model, Color3.new(1, 1, 1))
+			table.insert(rec.pillars, pillar)
+			table.insert(rec.nums, num)
+			table.insert(rec.dists, dist)
 			for _, l in ipairs({ num, dist }) do
 				l.Font = Enum.Font.FredokaOne
 				local pad = l:FindFirstChildOfClass("UIPadding")
@@ -117,11 +149,25 @@ local function buildMark(n: number)
 		end
 	end
 	mark.model, mark.built = model, true
+	if Econ.Endless and rec.line and #rec.pillars == 2 then -- a Brick mark: can be used again for a later mark
+		rec.model = model
+		for _, p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") then
+				table.insert(rec.parts, p)
+			end
+		end
+		mark.rec = rec
+	end
 	model.Parent = markFolder
 end
 
 local function dropMark(n: number)
 	local mark = Lane.marks[n]
+	if mark and mark.built and mark.rec then -- endless lane: kept for the next mark ahead (it stays where it stands until then)
+		table.insert(free, mark.rec)
+		mark.built, mark.model, mark.parts, mark.rec = false, nil, nil, nil
+		return
+	end
 	if mark and mark.built then
 		if mark.model then
 			mark.model:Destroy()
@@ -165,7 +211,11 @@ function Lane.begin(cx: number, _seed: number?, _list: any, w: number?)
 	for n = 1, COUNT do
 		Lane.marks[n] = { n = n, z = LaneRuler.lane(KickSim.wallZ(n), KickSim.world), built = false } -- batch EL1b: lane position; the sign shows the real distance
 	end
+	free = {}
 	Lane.update(0)
+	if Econ.Endless then -- a few marks more than one view needs, so a far kick finds a spare model for every mark ahead
+		Lane.update(BUILD_BEHIND + 320)
+	end
 end
 
 -- floating origin: when the ball is far away, move the origin in steps of 2048 studs and shift everything drawn on the lane. True if it moved.

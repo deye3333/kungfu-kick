@@ -384,3 +384,21 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   share 1.3 x 10 x 2 studs of bounding box. Animation (KickData, _Perfect, _Weak: 92 samples at 30 fps, sampled, so no key times): all
   quaternions unit length, travel never goes back; the right ankle turns 147 and 159 degrees within one sample at 0.50 s and 0.60 s
   (run-up) in all three takes: looks like a flip of the foot, to be checked in the .blend. Not checked: feet against the pitch surface.
+
+## 03/12 night: batch P1, clean-up after S1 - S3 (place version 199)
+
+- Side walls (client/Stands): a darker base band up to 40 studs (KKB_SideWallBase, tone 95,110,150) in front of the wall body (150,170,205); the white
+  trim is the top of the standing floor piece. Tone by club zone: not done (the pillars carry the club colour).
+- Start area closed: two outer walls at x = +-172 from z -960 to 1040 and one back wall at z -138 (the back cliff reaches z -136).
+- Flight (shared/FlightModel): ApexMax = 100 under EndlessLane; the solved arc is scaled down in height only (plan.yScale), distance and time
+  untouched. Measured: kick 1e9 and 1e12 camera max height 105.6 (wall 120). Selftest "one arc" compares against min(old apex, 100).
+- Prebuilt: mark records are pooled (client/Lane), zone props prewarmed 6 per kind and size (ZoneScenery.prewarm), spare marks built at begin.
+  Instances created in a far flight: 1,118 before, 522 after round 1, 91 - 144 after round 2 (flags, lanterns, some props).
+  Longest frame 34.0 - 35.4 ms on far kicks; a normal kick with 0 instances created gave 38.8 ms once, so the rest is not instance creation.
+  Limit "under 34 ms" NOT safely met; two rounds used, left as it is.
+- Dojo lanterns moved from x -108.5 to -106.5 (out of the Dojo block). Off-grid edges of KickPad, Shop, Dojo, Pitch left as they are
+  (trigger zones and neon rims would shift).
+- Kick animation, right ankle 147/159 degrees at 0.50/0.60 s: REAL flip in the Blender source (kick_vfx_v4.blend, action Additive_Body_v4,
+  RightFoot quaternion w 0.965 -> 0.197/0.072/0.087 -> 0.97 at frames 16 - 18). Not a conversion error; data not changed. Fix belongs in Blender.
+- /kk gems n now SETS the amount (help: "cash n (adds) · gems n (sets)"). Test profile back to best 20, Gems 290.
+- Tests: selftest PASS, data test 21/21, ad1test 16/16, kicks 1e12 (X 15,574.85 = server) and a normal kick. Picture: concept\p1\start_side_wall.png.

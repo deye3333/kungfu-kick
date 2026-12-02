@@ -76,6 +76,37 @@ local function give(name: string, m: Model)
 	table.insert(list, m)
 end
 
+-- batch P1: makes one spare of every big prop of every zone in every size (at most 4 ms per frame). With the endless lane the ball
+-- can reach zones whose props were never needed near the kick spot; they must not be made while it flies.
+function ZoneScenery.prewarm()
+	local t0 = os.clock()
+	for _, info in ipairs(ZoneData.Zones) do
+		for _, name in ipairs(info.props) do
+			for class = 1, #SIZES do
+				local key = name .. "@" .. class
+				for _ = 1, 6 do
+					local list = pool[key]
+					if not list or #list < 6 then
+						local folderT = templates()
+						local tpl = folderT and folderT:FindFirstChild("KK2_" .. name)
+						if tpl and tpl:IsA("Model") then
+							local made = tpl:Clone()
+							made:ScaleTo(SIZES[class])
+							give(key, made)
+							made.Parent = folder
+							ZoneScenery.made += 1
+						end
+					end
+				end
+				if os.clock() - t0 > 0.004 then
+					task.wait()
+					t0 = os.clock()
+				end
+			end
+		end
+	end
+end
+
 local function tint(m: Model, main: Color3, accent: Color3)
 	for _, p in ipairs(m:GetChildren()) do
 		if p:IsA("MeshPart") then

@@ -53,6 +53,13 @@ local PILLARS = math.ceil((Tuning.Lane.ViewAhead + Tuning.Lane.ViewBehind) / PIL
 local POST_H = 34
 local ENDLESS = (Features :: any).EndlessLane == true -- batch EL1b step 3: no wall at the end; the sides follow the ball
 local WALL_TONE = Color3.fromRGB(150, 170, 205)
+-- batch P1: the wall face in bands: a darker foot up to BASE_TOP (a second floor piece, sunk, 0.2 in front of the wall; its white touch
+-- line is the trim between the bands), the lighter body above it, the white touch line of the body as the top edge.
+local BASE_TONE = Color3.fromRGB(95, 110, 150)
+local BASE_TOP = 40
+-- batch P1: the start area is closed too: an outer wall on each side outside the cliffs (z = -960 .. 1,040, so nothing is seen through the
+-- gap between it and the lane wall) and a back wall across, behind the back cliff.
+local START_X, BACK_Z = 172, -138
 
 type Row = { parts: { BasePart }, origin: CFrame, phase: number, pose: number, offs: { CFrame }? }
 type Slot = { id: number, index: number, shown: boolean, far: boolean, shade: { BasePart }, z: number, tile: BasePart, bank: Model?, stands: { BasePart }, bstands: { Model }, rows: { Row } }
@@ -245,6 +252,27 @@ function Stands.init()
 	local brickBanks: { Model } = {}
 	local bankBlocks: { BasePart } = {}
 	local sideWalls: { Model } = {}
+	local baseWalls: { Model } = {}
+	local startWalls: { { model: Model, at: CFrame } } = {}
+	local function wallPiece(name: string, tone: Color3): Model
+		local w = BrickLane.model("LaneFloor2000", f) :: Model
+		w.Name = name
+		for _, d in ipairs(w:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.CastShadow, d.CanCollide, d.CanQuery, d.CanTouch = false, false, false, false
+				if d:GetAttribute("Group") == "chk4" then
+					d.Color = tone
+				end
+			end
+		end
+		return w
+	end
+	if WALLS then
+		for _, side in ipairs({ 1, -1 }) do
+			table.insert(startWalls, { model = wallPiece("KKB_StartWall", WALL_TONE), at = BrickLane.at(side * START_X, -960, 0, WALL_H / 2) * CFrame.Angles(0, 0, side * math.pi / 2) })
+		end
+		table.insert(startWalls, { model = wallPiece("KKB_StartWall", WALL_TONE), at = BrickLane.at(0, BACK_Z, 1, WALL_H / 2) * CFrame.Angles(0, 0, math.pi / 2) * CFrame.new(0, 0, -1000) })
+	end
 	local pillars: { { posts: { Model }, side: number, key: string } } = {}
 	if WALLS then
 		for _ = 1, PILLARS do
@@ -275,17 +303,8 @@ function Stands.init()
 			for s = 1, 2 do
 				bankBlocks[(k - 1) * 2 + s] = BrickLane.block(Vector3.new(108, BANK, LONG), f)
 				if WALLS then
-					local w = BrickLane.model("LaneFloor2000", f) :: Model
-					w.Name = "KKB_SideWall2000"
-					for _, d in ipairs(w:GetDescendants()) do
-						if d:IsA("BasePart") then
-							d.CastShadow, d.CanCollide, d.CanQuery, d.CanTouch = false, false, false, false
-							if d:GetAttribute("Group") == "chk4" then
-								d.Color = WALL_TONE -- darker than the grass, so the stands and the ball stand out
-							end
-						end
-					end
-					sideWalls[(k - 1) * 2 + s] = w
+					sideWalls[(k - 1) * 2 + s] = wallPiece("KKB_SideWall2000", WALL_TONE) -- darker than the grass, so the stands and the ball stand out
+					baseWalls[(k - 1) * 2 + s] = wallPiece("KKB_SideWallBase", BASE_TONE)
 				end
 			end
 		end
@@ -311,6 +330,7 @@ function Stands.init()
 		repeat
 			task.wait()
 		until laidOut
+		ZoneScenery.prewarm() -- batch P1: one spare of every zone prop, made now, so a far kick finds them ready
 		Stands.ready = true
 		Stands.buildSeconds = os.clock() - buildT0
 		workspace:SetAttribute("KKE_StandsBuildMs", math.floor(Stands.buildSeconds * 1000))
@@ -329,6 +349,9 @@ function Stands.init()
 		local key = ("%d|%d"):format(baseN, Lane.originZ)
 		if key ~= longKey then -- only moved when the ball enters another piece or the floating origin shifts
 			longKey = key
+			for _, sw in ipairs(startWalls) do
+				sw.model:PivotTo(sw.at - Vector3.new(0, 0, Lane.originZ))
+			end
 			for k = 1, 4 do
 				local n = baseN - 2 + k
 				local at = if n >= 0 then MapKit.at(0, LONG_FROM + n * LONG + LONG / 2 - Lane.originZ) else HIDE
@@ -349,6 +372,7 @@ function Stands.init()
 						local w = sideWalls[(k - 1) * 2 + s]
 						if w then -- the piece lies along +z from its origin; a quarter turn about the lane axis stands it up, top face to the lane
 							w:PivotTo(if n >= 0 then BrickLane.at(side * WALL_X, d0 + LONG_FROM, 0, WALL_H / 2) * CFrame.Angles(0, 0, side * math.pi / 2) else HIDE)
+							baseWalls[(k - 1) * 2 + s]:PivotTo(if n >= 0 then BrickLane.at(side * (WALL_X - 0.2), d0 + LONG_FROM, 0, BASE_TOP - WALL_H / 2) * CFrame.Angles(0, 0, side * math.pi / 2) else HIDE)
 						end
 					end
 				end

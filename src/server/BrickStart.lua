@@ -109,7 +109,7 @@ BrickStart.Layout = {
 	-- lanterns: kick pad corners, the path between the pitches and the kick pad, in front of the shop and the dojo
 	{ "Lantern6", -28.5, -7.5, 0, 0 }, { "Lantern6", 28.5, -7.5, 0, 0 }, { "Lantern6", -28.5, -0.5, 0, 0 }, { "Lantern6", 28.5, -0.5, 0, 0 },
 	{ "Lantern6", -25.5, -20.5, 0, 0 }, { "Lantern6", 25.5, -20.5, 0, 0 }, { "Lantern6", -76.5, -20.5, 0, 0 }, { "Lantern6", 76.5, -20.5, 0, 0 },
-	{ "Lantern6", 90.5, -18.5, 0, 0 }, { "Lantern6", 90.5, 10.5, 0, 0 }, { "Lantern6", -108.5, -14.5, 0, 0 }, { "Lantern6", -108.5, 10.5, 0, 0 },
+	{ "Lantern6", 90.5, -18.5, 0, 0 }, { "Lantern6", 90.5, 10.5, 0, 0 }, { "Lantern6", -106.5, -14.5, 0, 0 }, { "Lantern6", -106.5, 10.5, 0, 0 },
 	-- trees on the cliff tops: back row and both sides
 	{ "Tree", -150, -106, 0, B }, { "Tree", -124, -112, 1, B }, { "Tree", -98, -104, 0, B }, { "Tree", -72, -116, 1, B }, { "Tree", -46, -106, 0, B },
 	{ "Tree", -20, -114, 1, B }, { "Tree", 8, -104, 0, B }, { "Tree", 34, -116, 1, B }, { "Tree", 60, -106, 0, B }, { "Tree", 86, -112, 1, B },

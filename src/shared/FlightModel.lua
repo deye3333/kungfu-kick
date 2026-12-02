@@ -62,6 +62,9 @@ local NoBounce = require(script.Parent.Features).NoBounce == true
 FlightModel.NoBounce = NoBounce
 local Endless = (require(script.Parent.Features) :: any).EndlessLane == true
 FlightModel.MaxShow = 3.2 -- endless lane: longest time in the air of one kick (seconds)
+-- batch P1 (endless lane): the ball is never DRAWN higher than ApexMax studs (the side walls are 120 high and the camera stays under
+-- them). The arc is solved as before; past that height its heights are scaled down evenly (plan.yScale). Distance and time are untouched.
+FlightModel.ApexMax = 100
 -- batch H1 (the owner, 03/12: the ball flew too high, the edge of the map came into view): the arc stays LOW. Near ceiling at most
 -- NearCap, far ceiling FarCap for every distance (FarSlope 0), both x ceiling factor of the timing (0.7 .. 1.3) x HeightScale. Before:
 -- near 160, FarCap 280, FarSlope 0.07 (a kick to The Wall peaked at 252 .. 364 studs; now 63 .. 91).
@@ -369,7 +372,8 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 		total = (t0 + rollT) * slow,
 		slow = slow,
 		r1 = hops[1].len * kx,
-		apex = hops[1].apex,
+		apex = hops[1].apex * (if Endless and hops[1].apex > FlightModel.ApexMax then FlightModel.ApexMax / hops[1].apex else 1),
+		yScale = if Endless and hops[1].apex > FlightModel.ApexMax then FlightModel.ApexMax / hops[1].apex else 1,
 		kx = kx,
 		side = side,
 		swerve = amp,
@@ -405,7 +409,8 @@ function FlightModel.at(plan: Plan, t: number): (number, number, number, number,
 			local s = t - h.t0
 			local e = math.exp(-lam * s)
 			local k = h.w + g / lam
-			return (h.x0 + h.u / lam * (1 - e)) * plan.kx, math.max(k / lam * (1 - e) - g * s / lam, 0), h.u * e * plan.kx / slow, (k * e - g / lam) / slow, i
+			local ys = plan.yScale or 1
+			return (h.x0 + h.u / lam * (1 - e)) * plan.kx, math.max(k / lam * (1 - e) - g * s / lam, 0) * ys, h.u * e * plan.kx / slow, (k * e - g / lam) / slow * ys, i
 		end
 	end
 	return 0, 0, 0, 0, 1
@@ -575,7 +580,7 @@ function FlightModel.selftest(): (boolean, string)
 				local function rel(a: number, b: number): boolean
 					return math.abs(a - b) <= math.max(math.abs(b) * 0.005, 0.05)
 				end
-				local ok = math.abs(p.angle - c[3]) <= 0.03 and rel(p.v0, c[4]) and rel(p.apex, c[5]) and math.abs(p.total - c[6]) <= 0.02 and math.abs(p.impactAngle - c[7]) <= 0.15
+				local ok = math.abs(p.angle - c[3]) <= 0.03 and rel(p.v0, c[4]) and rel(p.apex, if Endless then math.min(c[5], FlightModel.ApexMax) else c[5]) and math.abs(p.total - c[6]) <= 0.02 and math.abs(p.impactAngle - c[7]) <= 0.15
 				ok = ok and #p.hops == 1 and p.rollLen == 0 and math.abs(FlightModel.at(p, p.total - 1e-6) - c[1]) < 0.01 and FlightModel.at(p, p.total) == p.D
 				n += 1
 				nOk += if ok then 1 else 0

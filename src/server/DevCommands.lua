@@ -50,15 +50,19 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 		local function int(v: any, lo: number, hi: number): number
 			return math.clamp(math.floor(tonumber(v) or lo), lo, hi)
 		end
-		local msg = "commands: /kk cash n · gems n · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
+		local msg = "commands: /kk cash n (adds) · gems n (sets) · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
 		if cmd == "cash" then
 			local n = math.clamp(tonumber(a) or 0, 0, 1e30)
 			Profile.addCash(player, math.floor(n))
 			msg = ("added %s Cash"):format(KickSim.fmt(n))
 		elseif cmd == "gems" then
-			local n = int(a, 0, 1e9)
-			Profile.addGems(player, n)
-			msg = ("added %d Gems"):format(n)
+			local n = int(a, 0, 1e9) -- batch P1: SETS the amount (it used to add, which could not take Gems back after a test)
+			local prof = Profile.get(player)
+			if prof then
+				prof.gems = n
+				player:SetAttribute("Gems", n)
+			end
+			msg = ("Gems set to %d"):format(n)
 		elseif cmd == "lv" then
 			local key = ({ power = "Power", roll = "Roll", luck = "Luck", train = "Train" })[a or ""]
 			if key then
