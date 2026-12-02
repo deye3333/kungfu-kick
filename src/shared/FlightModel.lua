@@ -64,6 +64,10 @@ FlightModel.NoBounce = NoBounce
 -- NearCap, far ceiling FarCap for every distance (FarSlope 0), both x ceiling factor of the timing (0.7 .. 1.3) x HeightScale. Before:
 -- near 160, FarCap 280, FarSlope 0.07 (a kick to The Wall peaked at 252 .. 364 studs; now 63 .. 91).
 FlightModel.NearCap = 60
+-- batch F2: a far kick must be in the air longer than a near one although both peak at the ceiling. A flight whose apex sits on the far
+-- ceiling is played SLOWER by the factor 1 + SlowMax x (X - SlowFrom) / (SlowTo - SlowFrom) (clamped to 0 .. 1): the same arc, every
+-- speed divided by the factor (as if gravity were weaker). The Wall (X 2,892): x 1.45, about 2.3 s for an OK kick.
+FlightModel.SlowFrom, FlightModel.SlowTo, FlightModel.SlowMax = 850, 2892.42, 0.45
 FlightModel.FarCap = 70 -- far ceiling with NoBounce: max(FarCap, FarSlope x D) x ceiling factor of the timing x HeightScale
 FlightModel.FarSlope = 0.02 -- only matters beyond 3,500 studs of lane (the lane ends at The Wall, X 2,892): keeps a very long arc solvable
 FlightModel.WallOver = 26 -- NoBounce, a kick into The Wall: the arc is aimed this far behind the wall
@@ -126,6 +130,7 @@ export type Plan = {
 	total: number, -- seconds until the ball stands still
 	r1: number, -- length of the first hop
 	apex: number, -- of the first hop
+	slow: number, -- batch F2: time factor of a capped far flight (1 = none)
 	kx: number, -- horizontal stretch that makes the sum exactly D (1 unless the solve could not close the gap)
 	side: number, -- 1 / -1: side the first hop swerves to
 	swerve: number, -- studs (unsigned)
@@ -314,6 +319,17 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 		end
 	end
 	local rollT = if d > 1e-9 then u / d else 0
+	-- batch F2: the slow factor of a capped far flight (1 = none). Impact level and landing hold stay those of the real arc.
+	local slow = 1
+	if NoBounce and hops[1].apex >= far * 0.999 then
+		slow = 1 + FlightModel.SlowMax * math.clamp((D - FlightModel.SlowFrom) / (FlightModel.SlowTo - FlightModel.SlowFrom), 0, 1)
+	end
+	local level, hold = FlightModel.impactLevel(hops[1].wT), if NoBounce then FlightModel.landingHold(hops[1].wT) else 0
+	local impactW = math.abs(hops[1].wT)
+	if slow > 1 then
+		v0 /= slow
+		hops[1].T *= slow -- one arc (NoBounce): t0 is 0
+	end
 	-- sideways (picture only). The random numbers are drawn in a fixed order so a plan is the same wherever it is built.
 	local side = if opts and opts.side then (if opts.side < 0 then -1 else 1) else 1
 	local amp = math.clamp(0.07 * hops[1].len, 3, 14) * Q.swerve
@@ -343,7 +359,8 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 		rollD = d,
 		rollLen = rollLen,
 		rollT = rollT,
-		total = t0 + rollT,
+		total = (t0 + rollT) * slow,
+		slow = slow,
 		r1 = hops[1].len * kx,
 		apex = hops[1].apex,
 		kx = kx,
@@ -352,10 +369,10 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 		drift = drift,
 		curl = curl,
 		impactU = hops[1].uT * kx,
-		impactW = math.abs(hops[1].wT),
+		impactW = impactW,
 		impactAngle = math.deg(math.atan2(math.abs(hops[1].wT), math.max(hops[1].uT * kx, 1e-9))),
-		impactLevel = FlightModel.impactLevel(hops[1].wT),
-		landingHold = if NoBounce then FlightModel.landingHold(hops[1].wT) else 0,
+		impactLevel = level,
+		landingHold = hold,
 	}
 end
 
@@ -366,6 +383,8 @@ function FlightModel.at(plan: Plan, t: number): (number, number, number, number,
 	if t >= plan.total then
 		return plan.D, 0, 0, 0, n + 2
 	end
+	local slow = plan.slow
+	t /= slow -- batch F2: the arc is played `slow` times slower
 	if t >= plan.rollT0 then
 		local s = t - plan.rollT0
 		local x = plan.rollX0 + plan.rollU * s - plan.rollD * s * s / 2
@@ -379,7 +398,7 @@ function FlightModel.at(plan: Plan, t: number): (number, number, number, number,
 			local s = t - h.t0
 			local e = math.exp(-lam * s)
 			local k = h.w + g / lam
-			return (h.x0 + h.u / lam * (1 - e)) * plan.kx, math.max(k / lam * (1 - e) - g * s / lam, 0), h.u * e * plan.kx, k * e - g / lam, i
+			return (h.x0 + h.u / lam * (1 - e)) * plan.kx, math.max(k / lam * (1 - e) - g * s / lam, 0), h.u * e * plan.kx / slow, (k * e - g / lam) / slow, i
 		end
 	end
 	return 0, 0, 0, 0, 1
@@ -536,11 +555,11 @@ function FlightModel.selftest(): (boolean, string)
 		-- batch NB1: one arc. X, quality, angle, v0, apex, seconds in the air, angle of descent (no variation)
 		local nb: { [string]: { { number } } } = {
 			mid = { { 60, 2, 24.00, 157.5, 8.3, 0.58, 35.7 }, { 115, 2, 22.79, 222.4, 15.0, 0.79, 34.1 }, { 154, 1, 11.00, 363.7, 9.5, 0.63, 18.3 }, { 187, 2, 18.23, 310.9, 19.1, 0.89, 28.0 },
-				{ 428, 2, 16.00, 498.1, 38.1, 1.25, 24.8 }, { 435, 4, 21.00, 441.5, 51.3, 1.45, 31.1 }, { 858.29, 2, 13.29, 767.6, 63.0, 1.61, 20.8 }, { 980, 2, 11.69, 871.1, 63.0, 1.61, 18.4 },
-				{ 980, 4, 14.97, 767.5, 80.5, 1.82, 22.8 }, { 1903.33, 2, 6.08, 1666.1, 63.0, 1.61, 9.7 }, { 2308.7, 2, 5.02, 2017.3, 63.0, 1.61, 8.1 }, { 2892.42, 2, 4.01, 2523.8, 63.0, 1.61, 6.4 },
-				{ 2892.42, 4, 5.17, 2197.3, 80.5, 1.82, 8.1 }, { 2892.42, 5, 5.91, 2032.3, 91.0, 1.93, 9.0 }, { 4492.42, 4, 4.28, 3008.4, 103.3, 2.06, 6.7 }, { 6092.42, 2, 3.31, 4026.1, 109.7, 2.12, 5.3 } },
+				{ 428, 2, 16.00, 498.1, 38.1, 1.25, 24.8 }, { 435, 4, 21.00, 441.5, 51.3, 1.45, 31.1 }, { 858.29, 2, 13.29, 766.2, 63.0, 1.61, 20.8 }, { 980, 2, 11.69, 846.8, 63.0, 1.65, 18.4 },
+				{ 980, 4, 14.97, 746.1, 80.5, 1.87, 22.8 }, { 1903.33, 2, 6.08, 1352.2, 63.0, 1.98, 9.7 }, { 2308.7, 2, 5.02, 1526.6, 63.0, 2.13, 8.1 }, { 2892.42, 2, 4.01, 1740.6, 63.0, 2.33, 6.4 },
+				{ 2892.42, 4, 5.17, 1515.4, 80.5, 2.64, 8.1 }, { 2892.42, 5, 5.91, 1401.6, 91.0, 2.80, 9.0 }, { 4492.42, 4, 4.28, 2074.7, 103.3, 2.99, 6.7 }, { 6092.42, 2, 3.31, 2776.6, 109.7, 3.08, 5.3 } },
 			cur = { { 428, 2, 12.28, 562.3, 29.0, 1.09, 19.3 }, { 980, 2, 8.19, 1033.2, 43.8, 1.34, 13.1 }, { 2892.42, 4, 4.44, 2370.7, 69.0, 1.68, 6.9 } },
-			high = { { 187, 2, 24.00, 278.0, 25.9, 1.03, 35.7 }, { 980, 2, 11.69, 871.1, 63.0, 1.61, 18.4 }, { 980, 4, 14.97, 767.5, 80.5, 1.82, 22.8 }, { 1903.33, 2, 6.08, 1666.1, 63.0, 1.61, 9.7 } },
+			high = { { 187, 2, 24.00, 278.0, 25.9, 1.03, 35.7 }, { 980, 2, 11.69, 846.8, 63.0, 1.65, 18.4 }, { 980, 4, 14.97, 746.1, 80.5, 1.87, 22.8 }, { 1903.33, 2, 6.08, 1352.2, 63.0, 1.98, 9.7 } },
 		}
 		local n, nOk = 0, 0
 		for _, name in ipairs(FlightModel.StyleNames) do

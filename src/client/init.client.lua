@@ -24,6 +24,7 @@ local SecretCutscene = require(script.SecretCutscene)
 Tuning.Secret = SecretShot.Tiers -- batch AF3s: the secret shot table (shared, because the server rolls with it)
 task.spawn(SecretShotFX.init, remotes)
 task.spawn(require(script.NoticeCard).init, remotes) -- batch PK1: what the other players did (server/Notices)
+task.spawn(require(script.FarHaze).init) -- batch F1: haze of the sky colour at the far end of the view
 task.spawn(require(script.PrivateScene).init) -- batch PK1: the other players are hidden around a kick
 local ShotPath = require(script.ShotPath)
 local PlotView = require(script.PlotView)

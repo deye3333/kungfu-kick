@@ -323,3 +323,24 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   further). Unanchored loose parts in workspace: 0. StreamingEnabled false (nothing at the lane sides can stream out). Flags: BrickTex v2,
   NoBounce, ImpactFrames, LaneRuler, ContactBeat on; SecretShots, Rebirth, GateBoards off. NOT checked: objects off the grid or overlapping,
   colours against the palette, animation keys (KickData, stance), assets "not authorized". Saved as version 190.
+## F1 - F4 (03/12, about 01:50 - 02:00)
+- F2 far kicks fly longer (shared/FlightModel, server and client): a flight whose apex sits on the far ceiling is played slower by
+  1 + 0.45 x (X - 850) / (2,892.42 - 850), clamped (plan.slow; the same arc, speeds divided by the factor). Apex unchanged (63 .. 91).
+  Impact level and landing hold stay those of the real arc. Table (style mid, OK timing; T before H / after H / now):
+  X 858 (980): 1.77 / 1.61 / 1.61 s; X 1,903 (5,000): 2.64 / 1.61 / 1.98 s; X 2,309 (8,983): 2.91 / 1.61 / 2.13 s;
+  The Wall OK: 3.22 / 1.61 / 2.33 s (show to the wall face 2.30); Perfect: 3.63 / 1.82 / 2.64; special: 3.86 / 1.93 / 2.80.
+  Play: 980 = 980 (T 1.611), 5,000 = 5,000 (T 1.983), The Wall 20,568.6 vs server 20,568.5 (special, T 2.766, level 5).
+  selftest PASS (check values updated, fuzz 1000 / 1000; 2000 / 2000 in Edit), data test 20 / 20, ad1test 16 / 16, 0 errors.
+- F1 far haze: client/FarHaze + Features.FarHaze written, flag left OFF. It sets Atmosphere Density and Haze at run time only (the place
+  Lighting is unchanged: Density 0.2, Haze 0). Three tries, measured in pictures from the kick spot (average colour R,G,B):
+  place values: near grass 123,222,101; far end of the lane 104,212,196; sky at the horizon 64,192,231.
+  Density 0.33 Haze 1.5: near grass 118,219,116 (blue +15%), far end 44,178,215, horizon 25,167,230 (a dark blue band).
+  Density 0.27 Haze 0: no visible change. Density 0.30 Haze 0.8: near grass 120,221,107 (blue +6%), far end 73,196,207, horizon
+  46,182,230 (band still darker than the sky). None meets "sky colour, near scene within 5%", and haze cannot hide the outer grass edge
+  150 studs beside the camera. Pictures: concept\el1a\haze_spot.png (0.33 / 1.5), haze_try_d030_h08.png. No backdrop band was built.
+- F3 scene transition hold of 1.5 s: dropped. The sides are built 1.22 s after the client starts; a player cannot be on a kick spot
+  before that (data load and the walk to the ring take longer). Stands.ready exists if it is ever needed.
+- F4 detail check (MCP): the 2 KKB_ meshes without texture are Neon light parts (KKB_MarkPillar__neon_FFFFFF, KKB_Lantern6__neon_FFE14A):
+  intended, nothing to fix. Flags as expected except FarHaze (off, see F1). NOT checked: pieces off the stud grid or overlapping (the map
+  models in workspace are not named KKB_ / KK2_, the query found none), colours against the palette, animation keys of KickData and the
+  stance.

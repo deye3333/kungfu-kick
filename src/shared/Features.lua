@@ -63,4 +63,9 @@ Features.ImpactFrames = true
 -- position; every number on the screen is the real distance. false = the lane 1 : 1 as before (server and client read it through LaneRuler).
 Features.LaneRuler = true
 
+-- FAR HAZE (batch F1): the far end of the lane and the outer edge of the grass fade into haze of the sky colour (client/FarHaze sets
+-- Atmosphere Density, Offset, Haze and Color while the game runs; the Lighting saved in the place is not changed). false = the
+-- Atmosphere of the place as it is.
+Features.FarHaze = false -- off: the tries of 03/12 gave a dark blue band at the horizon and a bluer grass close by (docs\AD1_log.md, F1)
+
 return Features
