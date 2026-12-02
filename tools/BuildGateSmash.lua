@@ -5,7 +5,7 @@
 -- gate; the game still works with it, the gate then only shakes instead of losing its board).
 assert(game.PlaceId == 139201773593979, "wrong place: " .. tostring(game.PlaceId))
 local ASSET = 115087891840369 -- roblox_assets\brick\KKB_GS1.fbx
-local TEX = { stud = "rbxassetid://86702431349468", normal = "rbxassetid://114108310014090", rough = "rbxassetid://115027790081037" }
+local TEX = require(game:GetService("ReplicatedStorage").KKE.BrickTex).current() -- batch TX1: ids live in src\shared\BrickTex.lua
 local kit = game:GetService("ReplicatedStorage"):WaitForChild("KK_MapV2")
 local old = kit:FindFirstChild("KKB_ZoneGate")
 local pack = game:GetObjects("rbxassetid://" .. ASSET)[1]

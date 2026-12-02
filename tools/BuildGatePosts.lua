@@ -5,7 +5,7 @@
 -- Paste into the Studio Command Bar (Edit mode). Idempotent.
 assert(game.PlaceId == 139201773593979, "wrong place: " .. tostring(game.PlaceId))
 local ASSET = 131360635416094 -- roblox_assets\brick\KKB_GatePosts.fbx
-local TEX = { stud = "rbxassetid://86702431349468", normal = "rbxassetid://114108310014090", rough = "rbxassetid://115027790081037" }
+local TEX = require(game:GetService("ReplicatedStorage").KKE.BrickTex).current() -- batch TX1: ids live in src\shared\BrickTex.lua
 local kit = game:GetService("ReplicatedStorage"):WaitForChild("KK_MapV2")
 local gate = kit:FindFirstChild("KKB_ZoneGate")
 local pack = game:GetObjects("rbxassetid://" .. ASSET)[1]

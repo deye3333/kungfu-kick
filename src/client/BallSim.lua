@@ -207,7 +207,8 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		local roomBack = Balance.Wall.Width / 2 - FT.LaneMargin - math.max(-spinSide * (aimX0 - laneX), -spinSide * (aimX1 - laneX))
 		local q = math.clamp(math.floor(tonumber(outcome.flight.q) or quality), 1, 5)
 		local plan2
-		fmT, plan2 = FlightModel.show(total, outcome.reach, leg.result == "wall", q, tonumber(outcome.flight.seed), { side = spinSide, roomSide = room, roomBack = roomBack })
+		local style = FlightModel.style(outcome.flight.style) -- batch AF6: the style the server used for this kick (unknown = the default)
+		fmT, plan2 = FlightModel.show(total, outcome.reach, leg.result == "wall", q, tonumber(outcome.flight.seed), { side = spinSide, roomSide = room, roomBack = roomBack }, style)
 		fm = plan2
 		path = { r1 = math.min(plan2.r1, total) } :: any
 		for _, h in ipairs(plan2.hops) do
@@ -230,8 +231,8 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 			m.delay = math.round((tonumber(outcome.flight.delay) or 0) * 1000) / 1000
 			m.level = level
 		end
-		workspace:SetAttribute("KKE_LastModel", ("v0 %.1f angle %.1f first %.1f in %.2f apex %.1f total %.2f show %.2f hops %d swerve %.1f level %d"):format(
-			plan2.v0, plan2.angle, plan2.r1, plan2.hops[1].T, plan2.apex, plan2.total, fmT, #plan2.hops, plan2.swerve * plan2.side, level))
+		workspace:SetAttribute("KKE_LastModel", ("v0 %.1f angle %.2f first %.1f in %.2f apex %.1f total %.2f show %.3f hops %d swerve %.1f level %d style %s"):format(
+			plan2.v0, plan2.angle, plan2.r1, plan2.hops[1].T, plan2.apex, plan2.total, fmT, #plan2.hops, plan2.swerve * plan2.side, level, style))
 	end
 	local arcIndex = 1
 	local d = leg.d0

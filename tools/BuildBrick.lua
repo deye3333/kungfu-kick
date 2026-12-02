@@ -13,7 +13,7 @@ assert(game.PlaceId == 139201773593979, "wrong place: " .. tostring(game.PlaceId
 local ASSET = 134481137477606 -- KKB_B1.fbx rev b (batch B2: brighter red, target bullseye on the walls of tiers 5, 8, 9); rev a 136762977611549
 local ASSET2 = 70814343380775 -- KKB_B2.fbx (blender\brick\build_b2.py -- export): the pieces of the kick lane + a Pedestal as origin reference
 local SKY_DECAL = 121830712347884 -- ui_assets\brick\kkb_sky_flat2.png (flat 84, 190, 255; shows as about 62, 191, 230 in game). First try: 89415335957985 (67, 176, 240), too dark
-local TEX = { stud = "rbxassetid://86702431349468", chk4 = "rbxassetid://74243139103391", normal = "rbxassetid://114108310014090", rough = "rbxassetid://115027790081037" }
+local TEX = require(game:GetService("ReplicatedStorage").KKE.BrickTex).current() -- batch TX1: ids live in src\shared\BrickTex.lua
 local CLIENT = { UpgradePad = "KK_MapV2", SellStall = "KK_MapV2", -- TrainWall<n> -> KK_Training
 	-- batch B2: the lane is drawn by the client (client\Stands.lua, ZoneScenery.lua, Lane.lua)
 	LaneFloor2000 = "KK_MapV2", LaneBank2000 = "KK_MapV2", BankEdge40 = "KK_MapV2", Stand40 = "KK_MapV2", Crowd_A = "KK_MapV2", Crowd_B = "KK_MapV2",

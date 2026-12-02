@@ -50,7 +50,7 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 		local function int(v: any, lo: number, hi: number): number
 			return math.clamp(math.floor(tonumber(v) or lo), lo, hi)
 		end
-		local msg = "commands: /kk cash n · gems n · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
+		local msg = "commands: /kk cash n · gems n · lv power|roll|luck|train n · shoe|ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
 		if cmd == "cash" then
 			local n = math.clamp(tonumber(a) or 0, 0, 1e30)
 			Profile.addCash(player, math.floor(n))
@@ -127,6 +127,17 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 				s.forceSecret = if n > 0 then n else nil
 				msg = if n > 0 then ("the next kick is %s (%s)"):format(SecretShot.Tiers[n].name, SecretShot.oddsText(n)) else "no secret shot forced"
 			end
+		elseif cmd == "flight" then -- batch AF6: launch angle style of the typer's own following kicks (kept on the server, not saved)
+			local FlightModel = require(KKE.FlightModel)
+			if a == nil or a == "" then
+				msg = "Flight style: " .. FlightModel.style(s.flightStyle)
+			elseif FlightModel.Styles[a] then
+				s.flightStyle = a
+				msg = "Flight style: " .. a
+			else
+				msg = ("Flight style stays %s. Valid styles: %s"):format(FlightModel.style(s.flightStyle), table.concat(FlightModel.StyleNames, ", "))
+			end
+			print("[KKE] " .. msg)
 		elseif cmd == "selftest" then
 			local list, all = KickSim.selftest()
 			local parts = {}
@@ -136,6 +147,17 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 			local flightOk, flightText = require(KKE.FlightModel).selftest() -- batch AF4
 			table.insert(parts, "flight model" .. (if flightOk then " PASS" else " FAIL (" .. flightText .. ")"))
 			all = all and flightOk
+			-- batch AF6: 1,000 random kicks of every style (yields while it runs)
+			local fuzzPass, fuzzN, fuzzBad = require(KKE.FlightModel).fuzz(1000, 20261202, task.wait)
+			table.insert(parts, ("flight fuzz %d/%d"):format(fuzzPass, fuzzN) .. (if fuzzPass == fuzzN then " PASS" else " FAIL (" .. fuzzBad .. ")"))
+			all = all and fuzzPass == fuzzN
+			if flightOk then
+				for line in string.gmatch(flightText, "[^\n]+") do
+					if string.find(line, "^styles") or string.find(line, "^cur =") then
+						table.insert(parts, line)
+					end
+				end
+			end
 			msg = (if all then "SELFTEST PASS: " else "SELFTEST FAIL: ") .. table.concat(parts, " · ")
 			print("[KKE] " .. msg)
 		elseif cmd == "ad1test" then -- [Studio only] server checks of the batch AD1 requests: kick spots, hold-to-buy distance, BAG equip / unequip / swap, Belt Up switch

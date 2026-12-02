@@ -408,10 +408,15 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 	if Features.FlightV2 then
 		-- batch AF4: the show time comes from the flight model, built here from the same distance, timing and seed as on the client
 		local q = if res.special or (res.secretTier or 0) > 0 then 5 else ri
-		local T, flown = FlightModel.show(res.d, res.reach, res.wall, q, s.seed)
+		-- batch AF6: the launch angle style of this player (server side only, never taken from the client; unknown = the default)
+		local style = FlightModel.style(s.flightStyle)
+		local T, flown = FlightModel.show(res.d, res.reach, res.wall, q, s.seed, nil, style)
 		-- batch AF5: the slow motion off the foot makes the show longer by launchDelay(v0); the same pure function runs on the client
 		local delay = if Features.LaunchSlowMo then FlightModel.launchDelay(flown.v0) else 0
-		res.flight = { T = T, q = q, seed = s.seed, delay = delay }
+		res.flight = { T = T, q = q, seed = s.seed, delay = delay, style = style }
+		if game:GetService("RunService"):IsStudio() then -- [DEV] compared with the client's own plan (workspace.KKE_LastModel)
+			print(("[KKE] flight %s: T %.3f delay %.3f v0 %.1f angle %.2f apex %.1f"):format(style, T, delay, flown.v0, flown.angle, flown.apex))
+		end
 		s.model = true
 		s.minShow = T + delay
 		s.showTime = T + delay + (if res.wall then 1.1 else 0) -- The Wall: hit-stop and the short rebound

@@ -5,7 +5,7 @@
 --   fx pieces (FXCrack, FXRing, FXDome, FXColumn, FXDust, FXDirt): plain white, no texture; size, material and colour are set in game
 assert(game.PlaceId == 139201773593979, "wrong place: " .. tostring(game.PlaceId))
 local ASSET = 86563595305011 -- KKB_FX_Impact.fbx
-local TEX = { stud = "rbxassetid://86702431349468", normal = "rbxassetid://114108310014090", rough = "rbxassetid://115027790081037" }
+local TEX = require(game:GetService("ReplicatedStorage").KKE.BrickTex).current() -- batch TX1: ids live in src\shared\BrickTex.lua
 local SIZE = { -- expected size of every mesh (Roblox axes)
 	FXBrick1 = Vector3.new(1, 1, 1), FXBrick2 = Vector3.new(2, 1, 2), FXPillar = Vector3.new(2, 4, 2), FXChip = Vector3.new(0.5, 0.5, 0.5),
 	FXCrack = Vector3.new(1.14, 1, 1), FXRing = Vector3.new(2, 0.12, 2), FXDome = Vector3.new(2, 1, 2), FXColumn = Vector3.new(2, 1, 2),

@@ -3,7 +3,7 @@
 -- RUN IT AGAIN AFTER tools\BuildImpactFX.lua (that script rebuilds the folder without this piece; the game then keeps the first look).
 assert(game.PlaceId == 139201773593979, "wrong place: " .. tostring(game.PlaceId))
 local ASSET = 116841487200969 -- roblox_assets\brick\KKB_GS2.fbx
-local TEX = { stud = "rbxassetid://86702431349468", normal = "rbxassetid://114108310014090", rough = "rbxassetid://115027790081037" }
+local TEX = require(game:GetService("ReplicatedStorage").KKE.BrickTex).current() -- batch TX1: ids live in src\shared\BrickTex.lua
 local folder = game:GetService("ReplicatedStorage"):WaitForChild("KK_ImpactFX")
 local pack = game:GetObjects("rbxassetid://" .. ASSET)[1]
 local src: MeshPart? = nil
