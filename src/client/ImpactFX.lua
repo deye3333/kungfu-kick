@@ -233,7 +233,11 @@ local function land(level: number, x: number, floor: number, z: number, dir: Vec
 	local dustTone = tint(DUST, zoneTint)
 	local k = 1 + 0.15 * (level - 1)
 	local stay = 4
-	trench(x, floor, z, 3.2 * k, math.clamp(speed / 45, 0, 22) * (0.5 + 0.1 * level), stay + 1)
+	-- batch NB2b: the drag of the pit is short (it read as a flat brown patch), and from level 2 a rim of earth bricks stands around it
+	trench(x, floor, z, 3.2 * k, math.clamp(speed / 45, 0, 3.2 * k * 1.9) * (0.5 + 0.1 * level), stay + 1)
+	if level >= 2 then
+		crackRing("Brick1", 7 + level, x, floor, z, 1.9 * k, 0.9, 0.32, 0, stay, EARTH, 0.7)
+	end
 	dustRing(6 + 2 * level, x, floor, z, 1.6 * k, 1.2 + 0.7 * level, 0.4 + 0.12 * level, dustTone)
 	grow("Ring", x, floor + 0.05, z, Vector3.new(2, 0.1, 2), Vector3.new(5 + 4 * level, 0.1, 5 + 4 * level), 0.3, 0.3, 0.12, 0.38, if level >= 3 then glow else dustTone, if level >= 3 then NEON else PLASTIC)
 	if level >= 2 then

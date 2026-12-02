@@ -16,6 +16,7 @@ local UIStyle = require(script.Parent.UIStyle)
 local BrickLane = require(script.Parent.BrickLane)
 
 local ZoneScenery = {}
+ZoneScenery.made = 0 -- [DEV] models cloned so far (must not grow while the ball flies)
 
 local SEG = 40
 local HIDE = CFrame.new(0, -900, 0)
@@ -38,8 +39,11 @@ local function templates(): Instance?
 	return ReplicatedStorage:FindFirstChild("KK_Zones")
 end
 
-local function take(name: string): Model?
-	local list = pool[name]
+-- batch EL1a: a prop has one of three sizes, set ONCE when it is made (pool key = name @ size class); nothing is scaled, cloned or
+-- destroyed while the ball flies once the lane has been laid out.
+local SIZES = { 0.95, 1.1, 1.25 }
+local function take(key: string, name: string, class: number): Model?
+	local list = pool[key]
 	local m = list and table.remove(list)
 	if not m then
 		local folderT = templates()
@@ -47,18 +51,20 @@ local function take(name: string): Model?
 		if not tpl or not tpl:IsA("Model") then
 			return nil
 		end
-		m = tpl:Clone()
-		m.Parent = folder
+		local made = tpl:Clone()
+		if class > 0 then
+			made:ScaleTo(SIZES[class])
+		end
+		made:PivotTo(HIDE)
+		made.Parent = folder
+		m = made
+		ZoneScenery.made += 1
 	end
 	return m
 end
 
 -- POOL CAP (batch AC5): a returned prop is kept only while its pool is short; when the ball enters a new zone the props of zones that are
 -- not the current one or its neighbours are destroyed. Flags and lamps are shared by every zone and always stay.
-local KEEP_PER_PROP = 2
-local function isProp(name: string): boolean
-	return string.match(name, "^Z%d") ~= nil
-end
 
 local function give(name: string, m: Model)
 	local list = pool[name]
@@ -66,32 +72,8 @@ local function give(name: string, m: Model)
 		list = {}
 		pool[name] = list
 	end
-	if isProp(name) and #list >= KEEP_PER_PROP then
-		m:Destroy()
-		return
-	end
 	m:PivotTo(HIDE)
 	table.insert(list, m)
-end
-
-local function trimPool(zone: number)
-	local keep: { [string]: boolean } = {}
-	for z = zone - 1, zone + 1 do
-		local info = ZoneData.Zones[z]
-		if info then
-			for _, name in ipairs(info.props) do
-				keep[name] = true
-			end
-		end
-	end
-	for name, list in pairs(pool) do
-		if isProp(name) and not keep[name] then
-			for _, m in ipairs(list) do
-				m:Destroy()
-			end
-			table.clear(list)
-		end
-	end
 end
 
 local function tint(m: Model, main: Color3, accent: Color3)
@@ -131,8 +113,12 @@ function ZoneScenery.segment(slot: number, z: number, real: number, shown: boole
 			give(item.name, item.model)
 		end
 	end
-	list = {}
-	used[slot] = list
+	if list then
+		table.clear(list)
+	else
+		list = {}
+		used[slot] = list
+	end
 	if not shown then
 		return
 	end
@@ -140,31 +126,31 @@ function ZoneScenery.segment(slot: number, z: number, real: number, shown: boole
 	local info = ZoneData.Zones[zone]
 	local main, accent = colors(zone)
 	local seg = math.floor(real / SEG)
-	local function put(name: string, cf: CFrame, scale: number, tinted: boolean)
-		local m = take(name)
+	local function put(name: string, cf: CFrame, class: number, tinted: boolean)
+		local key = if class > 0 then name .. "@" .. class else name
+		local m = take(key, name, class)
 		if m then
 			if tinted then
 				tint(m, main, accent)
 			end
-			m:ScaleTo(scale)
 			m:PivotTo(cf)
-			table.insert(list, { name = name, model = m })
+			table.insert(list, { name = key, model = m })
 		end
 	end
 	for _, side in ipairs({ 1, -1 }) do
 		if seg % 2 == 0 then -- batch AD1 (about 12 pieces per view): a flag on every second segment, a lamp on every fourth, alternating sides
 			-- (the cloth of the Brick flag hangs to the other side of its pole than the Cartoon one: turned half a turn)
-			put(if BRICK then "B:ZoneFlag" else "ZoneFlag", MapKit.at(side * EDGE_X, z + 20, if (side == 1) ~= BRICK then 0 else 180, BANK), 1, true)
+			put(if BRICK then "B:ZoneFlag" else "ZoneFlag", MapKit.at(side * EDGE_X, z + 20, if (side == 1) ~= BRICK then 0 else 180, BANK), 0, true)
 		end
 		if (seg + (if side == 1 then 0 else 2)) % 4 == 1 then
-			put(if BRICK then "B:Lantern6" else "ZoneLamp", MapKit.at(side * EDGE_X, z - 20, 0, BANK), 1, not BRICK)
+			put(if BRICK then "B:Lantern6" else "ZoneLamp", MapKit.at(side * EDGE_X, z - 20, 0, BANK), 0, not BRICK)
 		end
 		local offset = if side == 1 then 0 else math.floor(info.every / 2)
 		if (seg + offset) % info.every == 0 then
 			local pick = info.props[1 + math.floor(hash(seg, side) * #info.props)]
 			local x = side * (PROP_X + hash(seg, side * 7) * 8)
 			local rot = (if side == 1 then 90 else -90) + (hash(seg, side * 13) - 0.5) * 40 -- the front faces the lane, turned a little
-			put(pick, MapKit.at(x, z + (hash(seg, side * 3) - 0.5) * 14, rot, BANK), 0.9 + hash(seg, side * 5) * 0.4, false)
+			put(pick, MapKit.at(x, z + (hash(seg, side * 3) - 0.5) * 14, rot, BANK), 1 + math.floor(hash(seg, side * 5) * #SIZES), false)
 		end
 	end
 end
@@ -263,9 +249,6 @@ function ZoneScenery.update(focus: number, originZ: number, world: number)
 	if zone > lastZone and ZoneScenery.onEnter then
 		ZoneScenery.onEnter(zone)
 	end
-	if zone ~= lastZone then
-		trimPool(zone)
-	end
 	lastZone = zone
 	-- shown: the gate of the zone the ball is in (behind it) and the gate of the next zone (ahead); the gate after that is built early, hidden
 	for z = 1, #ZoneData.Zones do
@@ -286,6 +269,12 @@ function ZoneScenery.init(parent: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "Zones"
 	folder.Parent = parent
+	task.spawn(function() -- batch EL1a: every zone gate is built at the start (hidden), one per frame
+		for z = 1, #ZoneData.Zones do
+			gateOf(z)
+			task.wait()
+		end
+	end)
 end
 
 return ZoneScenery

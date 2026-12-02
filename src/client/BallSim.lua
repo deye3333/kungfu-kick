@@ -557,7 +557,7 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 					end
 					flightUpdate(base, flyDir, 0, dtr)
 					if power then
-						power.update(base, flyDir, 0, dtr)
+						power.finish() -- batch NB2b: the shapes of a Special Move shrink away in 0.3 s at the landing (a cone used to stick out of the resting ball)
 					end
 					if camKick.shake > 0 or camKick.fov > 0 or camKick.stop > 0 then
 						shake = math.max(shake, camKick.shake)

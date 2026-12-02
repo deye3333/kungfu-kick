@@ -11,16 +11,26 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KKE = ReplicatedStorage:WaitForChild("KKE")
 local MapKit = require(KKE:WaitForChild("MapKit"))
 local Lane = require(script.Parent.Lane)
+local Tuning = require(script.Parent.Tuning)
+local LaneRuler = require(KKE:WaitForChild("LaneRuler"))
 local UIMotion = require(script.Parent.UIMotion)
 local ZoneScenery = require(script.Parent.ZoneScenery)
 local MapV2 = require(KKE:WaitForChild("MapV2"))
 local BrickLane = require(script.Parent.BrickLane)
 
 local Stands = {}
+Stands.ready = false -- batch EL1a: every segment is built
+Stands.buildSeconds = 0
+Stands.popIns = 0
 
 local SEG = 40
-local SLOTS = 10 -- segments per side (covering 400 studs around the ball)
-local BEHIND = 3 -- segments kept behind
+-- batch EL1a: the sides of the lane stand READY as far as Tuning.Lane.ViewAhead (4,000 studs: the whole lane up to The Wall on the lane
+-- ruler), so nothing appears while the ball flies. Near and far segments follow the same rule by position. All of it is built once when
+-- the game starts, in slices of at most 4 ms per frame; a segment that leaves the back of the view is moved to the far end (PivotTo only).
+local VIEW = Tuning.Lane
+local SLOTS = math.ceil((VIEW.ViewAhead + VIEW.ViewBehind) / SEG) -- segments per side
+local BEHIND = math.floor(VIEW.ViewBehind / SEG) -- segments kept behind
+local BUDGET = 0.004 -- seconds of building or placing per frame
 local STANDS_FROM = MapV2.BankFrom + SEG / 2 -- = 60; batch AC3: the pitches moved behind the kick zone, so the stands start right after the Dojo and the Shop (segment d 40..80)
 local STATIC_END = 120 -- the server's static map covers up to d = 120
 local BANK = MapV2.BankHeight -- stands and spectators stand on the raised earth banks beside the lane (batch AC4)
@@ -29,11 +39,11 @@ local POSES = { "Spectator_A", "Spectator_B", "Spectator_C" }
 -- batch B2: Brick lane (client/BrickLane): floor, banks, jagged grass edge, stands, spectator rows and clouds are Brick pieces
 local BRICK = BrickLane.on()
 local BRICK_POSES = { "Crowd_A", "Crowd_B", "Crowd_C" }
-local CLOUD_STEP, CLOUDS = 150, 12 -- sparse brick clouds: one every 150 studs or so, 60 to 160 studs up
+local CLOUD_STEP, CLOUDS = 150, math.ceil((Tuning.Lane.ViewAhead + Tuning.Lane.ViewBehind) / 150) -- sparse brick clouds: one every 150 studs or so, 60 to 160 studs up
 local ANIM_RANGE = 240
 
 type Row = { parts: { BasePart }, origin: CFrame, phase: number, pose: number, offs: { CFrame }? }
-type Slot = { id: number, index: number, shown: boolean, z: number, tile: BasePart, bank: Model?, stands: { BasePart }, bstands: { Model }, rows: { Row } }
+type Slot = { id: number, index: number, shown: boolean, far: boolean, shade: { BasePart }, z: number, tile: BasePart, bank: Model?, stands: { BasePart }, bstands: { Model }, rows: { Row } }
 local slots: { Slot } = {}
 local hills: { { part: BasePart, x: number, dz: number, rot: number } } = {}
 local folder: Folder? = nil
@@ -48,7 +58,7 @@ local function hash(a: number, b: number): number
 end
 
 local function buildSlot(i: number, parent: Instance): Slot
-	local slot: Slot = { id = i, index = -9999, shown = false, z = 0, tile = MapKit.place("GrassLane", HIDE, parent), bank = nil, stands = {}, bstands = {}, rows = {} }
+	local slot: Slot = { id = i, index = -9999, shown = false, far = false, shade = {}, z = 0, tile = MapKit.place("GrassLane", HIDE, parent), bank = nil, stands = {}, bstands = {}, rows = {} }
 	local kit = ReplicatedStorage:FindFirstChild("KK_MapV2")
 	-- batch AD1: the banks are long pieces now (see Stands.init), not one segment per slot. batch B2: Brick: the jagged grass edge of both banks
 	local bankTpl: any = if BRICK and kit then kit:FindFirstChild("KKB_BankEdge40") else nil
@@ -64,6 +74,11 @@ local function buildSlot(i: number, parent: Instance): Slot
 			local stand = BrickLane.model("Stand40", parent)
 			if stand then
 				table.insert(slot.bstands, stand)
+				for _, d in ipairs(stand:GetDescendants()) do -- the parts that cast a shadow while the stand is near
+					if d:IsA("BasePart") and d.CastShadow then
+						table.insert(slot.shade, d)
+					end
+				end
 			end
 		else
 			table.insert(slot.stands, MapKit.place("Stand", HIDE, parent))
@@ -92,7 +107,13 @@ end
 -- place a segment at draw position z (segment centre); real = true distance along the lane of the segment centre
 local function placeSlot(slot: Slot, z: number, real: number)
 	slot.z = z
-	slot.shown = real >= STANDS_FROM
+	-- batch EL1a: on the lane ruler the lane ends at The Wall; nothing stands behind it
+	local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil
+	slot.shown = real >= STANDS_FROM and (wall == nil or real <= wall.z + SEG)
+	if slot.shown and focusZ > 100 and z > focusZ and z - focusZ < VIEW.ViewAhead - 2 * SEG then -- [DEV] a segment switched on INSIDE the view
+		Stands.popIns += 1
+		workspace:SetAttribute("KKE_StandPopIns", Stands.popIns)
+	end
 	local tileOn = real >= STATIC_END + SEG / 2 -- the floor of the d < 120 stretch already exists in the static map
 	if not slot.shown then
 		slot.tile.CFrame = HIDE
@@ -146,14 +167,31 @@ local function placeSlot(slot: Slot, z: number, real: number)
 	ZoneScenery.segment(slot.id, z, real, true, Lane.world) -- flags, lamps and the big props of the club zone this segment lies in
 end
 
+-- batch EL1a: on the lane ruler the whole lane (to The Wall) fits in the view, so the sides stay where they are for the whole kick: the
+-- conveyor is laid out around the kick spot and never moves. Without the ruler it follows the ball as before.
+local function viewZ(): number
+	local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil
+	if wall and Lane.originZ == 0 and wall.z + 2 * SEG <= VIEW.ViewAhead then
+		return 0
+	end
+	return focusZ
+end
+
+local laidOut = false
 local function layout()
+	local t0 = os.clock()
 	local phase = Lane.originZ % SEG -- the floating origin shifts in steps of 2048 (not divisible by 40): compensate the phase so the scenery does not jump
-	local first = math.floor((focusZ + phase) / SEG) - BEHIND
+	local first = math.floor((viewZ() + phase) / SEG) - BEHIND
+	laidOut = true
 	for i, slot in ipairs(slots) do
 		-- each slot holds the segment index ≡ i (mod SLOTS) nearest the ball
 		local idx = first + ((i - 1 - first) % SLOTS)
 		local z = idx * SEG + SEG / 2 - phase
 		if idx ~= slot.index or math.abs(z - slot.z) > 0.01 then
+			if os.clock() - t0 > BUDGET then -- the rest in the next frame
+				laidOut = false
+				break
+			end
 			slot.index = idx
 			placeSlot(slot, z, z + Lane.originZ)
 		end
@@ -168,7 +206,8 @@ function Stands.init()
 	f.Name = "KKEScenery"
 	folder = f
 	ZoneScenery.init(f)
-	for i = 1, SLOTS do
+	local buildT0 = os.clock()
+	for i = 1, math.min(SLOTS, 10) do -- the first ten at once (as before); the rest in slices, see the end of this function
 		slots[i] = buildSlot(i, f)
 	end
 	for _, h in ipairs({ { x = 0, dz = 640, rot = 0 }, { x = -230, dz = 380, rot = 70 }, { x = 230, dz = 380, rot = -70 } }) do
@@ -213,6 +252,22 @@ function Stands.init()
 	local longKey = ""
 	f.Parent = workspace
 	layout()
+	task.spawn(function() -- batch EL1a: the other segments, at most 4 ms of building per frame
+		local t0 = os.clock()
+		for i = 11, SLOTS do
+			slots[i] = buildSlot(i, f)
+			if os.clock() - t0 > BUDGET then
+				task.wait()
+				t0 = os.clock()
+			end
+		end
+		repeat
+			task.wait()
+		until laidOut
+		Stands.ready = true
+		Stands.buildSeconds = os.clock() - buildT0
+		workspace:SetAttribute("KKE_StandsBuildMs", math.floor(Stands.buildSeconds * 1000))
+	end)
 	local inStudio = RunService:IsStudio()
 	RunService.RenderStepped:Connect(function(dt)
 		if inStudio then -- Studio-only review aid: workspace attribute KKPreviewD (distance along the lane) parks the scenery there
@@ -249,10 +304,11 @@ function Stands.init()
 			end
 		end
 		for _, h in ipairs(hills) do -- the mountain backdrop always stays far ahead
-			MapKit.move(h.part, "MountainBackdrop", MapKit.at(h.x, focusZ + h.dz, h.rot, -2))
+			local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil -- batch EL1a: on the lane ruler the mountains stand behind The Wall
+			MapKit.move(h.part, "MountainBackdrop", MapKit.at(h.x, (if wall then wall.z - Lane.originZ else focusZ) + h.dz, h.rot, -2))
 		end
 		if #clouds > 0 then -- Brick clouds: cloud i carries the cloud numbers = i (mod CLOUDS) nearest the ball; moved only when its number changes
-			local cBase = math.floor((focusZ + Lane.originZ) / CLOUD_STEP) - 2
+			local cBase = math.floor((viewZ() + Lane.originZ) / CLOUD_STEP) - 2
 			for i, c in ipairs(clouds) do
 				local idx = cBase + ((i - 1 - cBase) % #clouds)
 				local cloudKey = ("%d|%d"):format(idx, Lane.originZ)
@@ -269,6 +325,13 @@ function Stands.init()
 		local camZ = workspace.CurrentCamera.CFrame.Position.Z
 		local beat = math.floor(now * (1.6 + cheer * 2.4))
 		for _, slot in ipairs(slots) do
+			local far = math.abs(slot.z - camZ) > VIEW.FarShadow -- batch EL1a: far stands cast no shadow
+			if far ~= slot.far then
+				slot.far = far
+				for _, p in ipairs(slot.shade) do
+					p.CastShadow = not far
+				end
+			end
 			if slot.shown and math.abs(slot.z - camZ) < ANIM_RANGE then
 				for _, row in ipairs(slot.rows) do
 					-- pose changes on the beat; while cheering most have their hands up

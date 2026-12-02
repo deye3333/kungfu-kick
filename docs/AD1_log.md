@@ -236,3 +236,29 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
 - Place stays on v1 (0 SurfaceAppearances use a v2 id). Test parts removed. No upload tonight.
 - TX1b WAITING_UPLOAD 01:07 (part 3, the one-pixel normal v2b, needs the owner's go-ahead for the upload; not started)
 - v1 sources for comparison: kkb_stud_color / kkb_chk4_color 1024 x 1024 RGBA 32 bit, kkb_stud_normal 1024 x 1024 RGB 24 bit (60 KB; v2 normal is 1.4 MB), kkb_rough 16 x 16 RGB 24 bit (the one map that is not 1024; my guess for the next test: a 1024 rough map with the v2 pair).
+
+## EL1a: the sides of the lane stand ready up to The Wall (03/12, about 01:20)
+- Tuning.Lane = { ViewAhead = 4000, ViewBehind = 240, FarShadow = 600 } (client/Tuning): one number for stands, crowd, flags, lanterns, zone
+  props and clouds. Segments per side = ceil(4240 / 40) = 106 (before: 10). Same rule by position for near and far segments.
+- On the lane ruler the whole lane (The Wall at X 2,892) fits in the view, so the conveyor is laid out around the kick spot ONCE and does
+  not move during a kick (Stands.viewZ). Nothing stands behind The Wall. Without the ruler the conveyor follows the ball as before.
+- Build: first 10 segments at once, the rest in slices of 4 ms per frame; first layout also 4 ms per frame. Measured: 1.22 s from start to
+  "everything built and placed" (workspace attribute KKE_StandsBuildMs = 1220). NOT wired: holding the scene transition up to 1.5 s (the
+  build ends long before a player can reach the kick ring; Stands.ready is there for it).
+- ZoneScenery: no Destroy any more (trimPool and the pool cap removed), props have 3 size classes (0.95 / 1.1 / 1.25) set when cloned, pool
+  key = name @ class, no ScaleTo on placement, the list of a slot is reused; all 10 zone gates are built at the start (hidden).
+- Far = cheap: stands farther than 600 studs from the camera cast no shadow (property switch only); crowd animation range stays 240.
+- Mountain backdrop: stands behind The Wall on the lane ruler. Clouds: 29, laid over the whole view.
+- Item 5 (end of view / far haze): NOT done. Atmosphere and Lighting are off limits (standing rule of the owner); no far_before.png
+  measurement either. Features.FarHaze does not exist.
+- Test (Play, version 182 + this change): selftest PASS (fuzz 1000 / 1000, lane ruler), data test 20 / 20, ad1test 16 / 16 (after the usual
+  profile prep), selene 0 errors / 69 warnings.
+  kick 100 (T 0.759): stop 100 = server 100; kick 980 (T 1.786): 980 = 980, X 858.28; kick to The Wall (/kk dist 30000, T 3.815):
+  20,568.6 vs server 20,568.5, X 2,884.32.
+  During each kick: instances added to KKEScenery 0, removed 0, segments switched on inside the view 0 (KKE_StandPopIns never set),
+  longest frame 31.9 / 29.7 / 29.7 ms, average 60.0 FPS (Studio, this PC; no before/after FPS comparison was run).
+  Stands shown: 144 (72 segments x 2 sides), from X 60 to X 2,900.
+- Pictures: concept\el1\spot_view.png, chase_mid.png (ball at X 1,311, paused), far_end.png (camera at X 2,450 while the ball is at 1,311).
+  far_before.png was not taken.
+- N2b (same Play): BallSim calls power.finish() in the landing hold; ImpactFX pit has a rim of earth bricks and a shorter trench. Ran without
+  errors on the three kicks; NOT checked in a picture.

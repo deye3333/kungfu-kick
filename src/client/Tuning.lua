@@ -56,6 +56,10 @@ Tuning.defs = {
 }
 
 -- BALL FLIGHT SHAPE (batch AF1): height, dive, swerve, spin, trail ribbons and chase camera. Presentation only (client/FlightPath, BallSim).
+-- batch EL1a: how far the sides of the lane (stands, crowd, flags, lanterns, zone props, clouds) stand ready around the ball. One number
+-- for all of them. FarShadow: beyond this distance from the camera a stand casts no shadow.
+Tuning.Lane = { ViewAhead = 4000, ViewBehind = 240, FarShadow = 600 }
+
 Tuning.Flight = {
 	-- height of the first flight: apex = clamp(ApexK * sqrt(first flight length), ApexMin, ApexMax) * HeightQ[quality]
 	ApexK = 2.2,
