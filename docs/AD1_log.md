@@ -317,4 +317,9 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   First try (FarSlope 0) failed the fuzz 999 / 1000 at D 19,890 (far outside the lane); fixed with FarSlope 0.02 and the same slope on the
   near ceiling.
 - Still open: in the picture (concept\h1\wall_approach.png, ball at X 1,900) the outer edge of the grass (150 studs from the lane) is still
-  in view on both sides with sky behind it; far haze is not made (Lighting is off limits until the owner says so himself).
+  in view on both sides with sky behind it; far haze is not made (Lighting is off limits until the owner says so himself).- Detail check through MCP (03/12, 01:45, short): asset 203785492 ("Asset type does not match requested type") is not referenced by any
+  property or script of the place (workspace, ReplicatedStorage, ServerStorage, StarterGui, StarterPlayer, Lighting, SoundService): it
+  most likely comes with the avatar of the test account. KKB_ templates: 42 meshes, 2 without SurfaceAppearance and texture (not looked at
+  further). Unanchored loose parts in workspace: 0. StreamingEnabled false (nothing at the lane sides can stream out). Flags: BrickTex v2,
+  NoBounce, ImpactFrames, LaneRuler, ContactBeat on; SecretShots, Rebirth, GateBoards off. NOT checked: objects off the grid or overlapping,
+  colours against the palette, animation keys (KickData, stance), assets "not authorized". Saved as version 190.
