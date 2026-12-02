@@ -223,3 +223,16 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   brief (187, 492, 600 not kicked: they lie in the 1 : 1 part); pictures mark5_join, far_9000_apex, far_9000_side not taken; test profile
   not restored (cards sold by the test prep, Cash and cards from the kicks).
 - Pictures concept\el1b\: wall_new_place (ball in flight at real 9,172 m, marks 16 to 19 evenly spaced, The Wall ahead), wall_result_card.
+
+## TX1b part 0 again (03/12, 01:05): why the v2 triple shows wrong
+- Fresh clones in Edit, new SurfaceAppearance each, 40 s wait. Studio Output:
+  "Failed to load Workspace.KKE_TexTest.T_a.SurfaceAppearance. PBR textures may not be visible in game." and the same for T_c.
+  (a) stud v2 124192137178444 + normal v2 114584826127654 + rough 115027790081037: FAILED TO LOAD.
+  (c) chk4 v2 82827899277134 + normal v2 + rough: FAILED TO LOAD.
+  (b) stud v1 86702431349468 + normal v2 + rough: loads (no error; it was grey in the first test, so that one has cleared).
+- So it is not only a stuck first join: colour v2 + normal v2 + rough together still fail, while colour v2 + normal v1 + rough and
+  colour v2 + normal v2 without rough load (earlier tests). Source files: kkb2_stud_color and kkb2_chk4_color are 1024 x 1024 RGBA 32 bit
+  (alpha channel), kkb2_stud_normal 1024 x 1024 RGB 24 bit.
+- Place stays on v1 (0 SurfaceAppearances use a v2 id). Test parts removed. No upload tonight.
+- TX1b WAITING_UPLOAD 01:07 (part 3, the one-pixel normal v2b, needs the owner's go-ahead for the upload; not started)
+- v1 sources for comparison: kkb_stud_color / kkb_chk4_color 1024 x 1024 RGBA 32 bit, kkb_stud_normal 1024 x 1024 RGB 24 bit (60 KB; v2 normal is 1.4 MB), kkb_rough 16 x 16 RGB 24 bit (the one map that is not 1024; my guess for the next test: a 1024 rough map with the v2 pair).
