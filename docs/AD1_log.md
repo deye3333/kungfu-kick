@@ -1,0 +1,17 @@
+﻿# AD1 log (started 2026-12-02 12:48 machine time, backup src_v3t_20261202)
+
+## Done (about 13:45 machine time)
+- New assets: KK3_KickZone 94747470949592 (pad 34 x 6, five chalk rings), KK3_AD1 75099776560951 (LaneFloor 2,000 studs, EquipSign, Pillar3), KK3_LaneBank rev b 112917253606378 (+ LaneBankLong), KK3_People rev b 83232947426926 (low-poly spectator rows), KK3_Zones rev d 104453388308470 (flags and lamps without outline).
+- New files: shared/Features.lua, server/KickSpots.lua; patches tools/patch_ad1_a..e.py; Blender: build_ad1.py, edits in build_kick_zone.py, build_lane_bank.py, build_zones.py, build_people3.py.
+- Tests: selftest 8/8, data test 18/18, /kk ad1test 14/14 (kick spots, hold-to-buy distance, BAG equip / unequip / swap, Belt Up refused), Play: ring entry + lock + mouse hold kick + aura colours + chase camera straight behind the ball + NEW tag + LEAVE; disc does not auto-buy, 0.3 s hold does nothing, 1 s hold buys; BAG opens with EQUIPPED cards; lane floor continuous (-140..20, 20..2020, 2020..4020); gates standing to 3,260 studs.
+- Numbers at the kick spot (1 player, Studio): before 1,694 instances / 71.6k tris / 79 draw calls; after 1,197 instances / 66.2k tris / 81 draw calls. Peak during a power-400 flight (measured before the last cut of spectators and marks): 1,496 instances, 102k tris, 115 draw calls.
+- Not reached / not checked: 60k triangle ceiling at the kick spot (66k); flight peak above the ceilings; BAG swap through the UI failed once (inner EQUIP button cleared the swap) -> fixed, not re-clicked; EquipSign moved onto the shop roof after the picture (position checked by number only); no picture of the ball landing; phone / touch input not tried; tools/BuildPlace.lua updated for the new packs but not run.
+- Own choices: static lane tiles end at d = 20, long floor from 20, banks from 40; no zone ground tint on the long floor; pitch diagram kept inside the BAG; x2 / KICK button still usable; Features.Rebirth also removes the spot from MapKit.Spots; mark posts built 3,600 studs ahead (was 7,000).
+
+## AD2 + AD3 (2026-12-02)
+- AD2: client/WorldPrompt (new) + Stations: press F once on the yellow disc; green = buys (bounce), red = wobble + deny, grey MAX. Big bottom bar removed. ad1test 16/16 (2 new pad cases). Backup src_v3u_20261202.
+- AD3 A: resetCamera() (FOV 70, Custom, Humanoid) on every kick exit + safety net; base FOV fixed 70 in BallSim / PowerFX / perfect. 6 kicks (2 normal, 2 Perfect, 2 Chi-full) all ended FOV 70.
+- AD3 B: ball CastShadow on + blob shadow KKEBallShadow under the ball.
+- AD3 C: Lighting ClockTime 10.5, GeographicLatitude -10 (sun 50 deg), ShadowSoftness 0.18, Ambient (80,80,110), OutdoorAmbient (120,125,160), EnvironmentDiffuseScale 0.35, Brightness 3. Before: 14 / -8 / 0.35 / (110,105,125) / (150,150,170) / 0.5. CastShadow back on trees + EquipSign, off on WallPillar. Kick spot: 68,684 triangles, 88 draw calls (was 66,200 / 81).
+- Not seen: MCP captures show no cast shadows at all (also with the old sun), GlobalShadows true, character 18/18 parts cast; Studio quality Automatic. Lighting.Technology not readable through MCP. Owner to check by eye.
+- selftest 8/8, data test 18/18, src = place 81/81. Backup src_v3v_20261202. Not saved.

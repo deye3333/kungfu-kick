@@ -1,0 +1,12 @@
+backup/
+blender/
+audio/
+ui_assets/
+concept/
+roblox_assets/
+*.rbxlx.lock
+*.rbxl
+*.rbxlx
+*.blend1
+__pycache__/
+sourcemap.json
