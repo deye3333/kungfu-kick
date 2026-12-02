@@ -55,8 +55,9 @@ local function buildMark(n: number)
 	local club = Econ.Clubs[Econ.clubOfMark(n)]
 	local clubMain, clubAccent = Color3.fromHex(club.colors[1]), Color3.fromHex(club.colors[2])
 	local model = Instance.new("Model")
-	model.Name = if n == COUNT then "TheWall" else "Mark" .. n
-	if n == COUNT then
+	local isWall = n == COUNT and not Econ.Endless -- batch EL1b step 3: the endless lane has no wall, every mark is a pair of pillars
+	model.Name = if isWall then "TheWall" else "Mark" .. n
+	if isWall then
 		-- The Wall: one full-wall mesh (brick) inside the big gold frame, both made in Blender, scaled up
 		local wall = { n = n, z = mark.z, rz = rz, thick = WALL.Thick, boss = true }
 		local info = { cx = centerX, groundY = GROUND_Y, width = WALL.Width, height = WALL.Height, mat = WALL.Mat }
@@ -90,7 +91,7 @@ local function buildMark(n: number)
 		-- the two big posts of The Wall stand on top of the bank. Only the look moves: the mark distances are untouched.
 		-- batch B2: Brick lane: the marks are Brick pillars (4 x 4 shaft, on the lane at x = +-55, clear of the ball strip); the number is written
 		-- on the dark board inside the white neon frame. The two posts of The Wall stay Cartoon.
-		local pillar = if n ~= COUNT and BrickLane.on() then BrickLane.model("MarkPillar", model) else nil
+		local pillar = if not isWall and BrickLane.on() then BrickLane.model("MarkPillar", model) else nil
 		if pillar then
 			local at = MapKit.at(centerX + side * 55, rz)
 			pillar:PivotTo(at)
@@ -110,7 +111,7 @@ local function buildMark(n: number)
 				end
 			end
 		else
-			local o = if n == COUNT then MapKit.at(centerX + side * 64, rz, 0, BANK) else MapKit.at(centerX + side * 57.5, rz)
+			local o = if isWall then MapKit.at(centerX + side * 64, rz, 0, BANK) else MapKit.at(centerX + side * 57.5, rz)
 			MapKit.place("WallPillar", o, model, if n % 5 == 0 then GOLD else clubAccent)
 			MapKit.sign(o, CFrame.new(0, 26.5, -2.25), Vector2.new(7.2, 4.4), Enum.NormalId.Front, label(n) .. "\n" .. club.name, model)
 		end
@@ -131,7 +132,13 @@ end
 
 -- call every frame with the ball's real z: builds the marks ahead, drops the ones far behind
 function Lane.update(z: number)
-	for n = 1, COUNT do
+	-- endless lane (2,000 marks, 160 studs apart after mark 5): only the marks that can be near are looked at
+	local lo, hi = 1, COUNT
+	if Econ.Endless then
+		lo = math.max(math.floor(LaneRuler.markIndex(LaneRuler.toReal(math.max(z - BUILD_BEHIND, 0)))) - 12, 1)
+		hi = math.min(math.ceil(LaneRuler.markIndex(LaneRuler.toReal(z + BUILD_AHEAD))) + 1, COUNT)
+	end
+	for n = lo, hi do
 		local mark = Lane.marks[n]
 		local ahead = mark.z - z
 		if ahead <= BUILD_AHEAD and ahead >= -BUILD_BEHIND then

@@ -50,8 +50,20 @@ function ZoneData.startOf(zone: number, world: number): number
 	return if zone <= 1 then 0 else LaneRuler.lane(Econ.markD(2 * (zone - 1), world), world)
 end
 
--- zone (1..10) of a distance along the lane
+-- batch EL1b step 3: zone number without an end (1, 2, 3, ...) of a position on the lane. With the wall at mark 20 it is zoneAt.
+function ZoneData.fullZoneAt(d: number, world: number): number
+	if not Econ.Endless then
+		return ZoneData.zoneAt(d, world)
+	end
+	local zone = Econ.zoneOfMark(math.floor(LaneRuler.markIndex(LaneRuler.toReal(d)) + 1e-9))
+	return zone
+end
+
+-- zone (1..10) of a distance along the lane: the club zone whose scenery stands there (endless lane: the ten zones come round again)
 function ZoneData.zoneAt(d: number, world: number): number
+	if Econ.Endless then
+		return (ZoneData.fullZoneAt(d, world) - 1) % #ZoneData.Zones + 1
+	end
 	local zone = 1
 	for z = 2, #ZoneData.Zones do
 		if d >= ZoneData.startOf(z, world) then

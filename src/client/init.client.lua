@@ -458,7 +458,7 @@ local function onBallEvent(kind: string, d: any)
 		local line = wallLines[d.n]
 		if line then
 			if d.first then
-				PowerBar.popWall(d.n, line.cash + line.firstCash, true, Econ.GemsBoss[d.n] or Econ.GemsFirstWall, true)
+				PowerBar.popWall(d.n, line.cash + line.firstCash, true, Econ.gemsOfMark(d.n), true)
 			else
 				PowerBar.addShot(line.cash + line.firstCash)
 			end
@@ -1029,7 +1029,10 @@ PlotView.init()
 Stands.init()
 -- the ball flew through a zone gate: show the club name of the zone (batch AC2)
 require(script.ZoneScenery).onEnter = function(zone: number)
-	local club = Econ.Clubs[zone]
+	-- batch EL1b step 3: the zones have no end; the ten clubs come round again and carry the round in Roman numerals from round 2 on
+	local clubN = (zone - 1) % #Econ.Clubs + 1
+	local round = math.floor((zone - 1) / #Econ.Clubs) + 1
+	local club = Econ.Clubs[clubN]
 	if club and busy then -- only while a kick is in flight
 		-- batch AF4 (gate boards off): the club name in the main club colour (lightened when too dark to read on the ink outline),
 		-- top centre under the Luck number, 1.2 s, pops in
@@ -1038,8 +1041,8 @@ require(script.ZoneScenery).onEnter = function(zone: number)
 		if lum < 0.45 then
 			main = main:Lerp(Color3.new(1, 1, 1), 0.45)
 		end
-		GameUI.banner(string.upper(club.name), main, 1.2, 0.25)
-		workspace:SetAttribute("KKE_LastZoneBanner", ("%d %s"):format(zone, club.name)) -- dev check
+		GameUI.banner(Econ.clubTitle(clubN, round), main, 1.2, 0.25)
+		workspace:SetAttribute("KKE_LastZoneBanner", ("%d %s"):format(zone, Econ.clubTitle(clubN, round))) -- dev check
 	end
 end
 -- batch AC4: the rope-fence onlookers by the lane edge (client/Sideline) are no longer built: the Dojo, the Shop and the lane banks stand there now

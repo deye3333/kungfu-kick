@@ -385,6 +385,19 @@ function DataTest.run(): { { name: string, pass: boolean, detail: string } }
 		return okClean and d.settings.sfxVol == 0.4 and d.settings.ambVol == 1 and d.settings.reduced == true and next(e.settings) == nil,
 			("0.33 became %s; 7 became %s; -3 became %s; NaN, infinity, text rejected; loaded 0.42 became %s, 55 became %s"):format(tostring(c(0.33)), tostring(c(7)), tostring(c(-3)), tostring(d.settings.sfxVol), tostring(d.settings.ambVol))
 	end)
+	case("farthest mark: kept up to the last mark, over the cap, negative, NaN, infinity (batch EL1b)", function()
+		local cap = Econ.WallCount
+		local function best(v: any): number
+			return ProfileSchema.sanitize({ v = ProfileSchema.Version, best = v }).best
+		end
+		local far = ProfileSchema.sanitize({ v = ProfileSchema.Version, best = 45, bestM = 5.5e6 })
+		local p = { kick = KickSim.newState(1) }
+		ProfileSchema.apply(p, far, clock.t)
+		local back = ProfileSchema.sanitize(ProfileSchema.toSaved(p, 0, clock.t))
+		local ok = best(cap) == cap and best(cap + 1) == cap and best(-3) == 0 and best(0 / 0) == 0 and best(math.huge) == cap
+		local okFar = back.best == math.min(45, cap) and back.bestM == 5.5e6
+		return ok and okFar, ("cap %d: %d kept, %d became %d, -3 became %d, NaN became %d, infinity became %d; best 45 / 5.5e6 studs saved and loaded as %d / %g"):format(cap, best(cap), cap + 1, best(cap + 1), best(-3), best(0 / 0), best(math.huge), back.best, back.bestM)
+	end)
 	case("uiScale: default on an old profile, clamp low and high, NaN, string, table, save and load round trip", function()
 		local Settings = require(script.Parent.Settings)
 		local c = Settings.cleanScale

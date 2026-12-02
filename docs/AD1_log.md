@@ -344,3 +344,43 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   intended, nothing to fix. Flags as expected except FarHaze (off, see F1). NOT checked: pieces off the stud grid or overlapping (the map
   models in workspace are not named KKB_ / KK2_, the query found none), colours against the palette, animation keys of KickData and the
   stance.
+## 03/12 night: batch S1 - S3 (place versions 193 and 196)
+- S1 SIDE WALLS (Features.SideWalls, client/Stands): no tall wall mesh exists in the kit, so the wall is the existing piece KKB_LaneFloor2000
+  standing on its long edge (quarter turn about the lane axis, not scaled): 120 studs high, inner face at x = +-88 (stands end at 78.25),
+  2,000 studs per piece, on the same conveyor as the lane floor (4 pieces per side), tinted darker (150, 170, 205). Rhythm: a pillar of three
+  stacked KKB_GatePost pieces (102 studs, club colour of the zone) every 160 studs on both sides. No collision, no shadow, no new upload.
+  +880 instances (8 wall models, 168 post models). Numbers of 3 kicks (980, 5,000, wall): camera height at most 68.4 (wall top 120),
+  camera |x| at most 25.7 (wall at 88), camera z 3 .. 2,888 (wall from z = 40 on): every sight line to the side meets the wall. Longest frame
+  30.6 - 34.7 ms. NOT covered: the start area before z = 40 (kick spot looking sideways still shows the open grass there); no zone colour
+  band on the wall face itself (one mesh per 2,000 studs), only the pillars carry the club colour. Pictures: concept\s1\start_view.png,
+  landing_side.png (the capture came after the landing, there is no mid-flight chase picture).
+- S2 ENDLESS LANE (Features.EndlessLane, EL1b step 3; brief el1/el1b_night.txt, SHA-256 checked). Econ.WallCount is 2,000 with the flag
+  (Econ.LastWall = 20 kept for old profiles). Changed from a table to a formula or a round-robin index:
+  Econ.recordBig (every 10th mark x5), Econ.gemsOfMark (25 / 60 / 100 / 140 from mark 40 on; normal marks 2 as before), Econ.clubOf and
+  Econ.clubOfMark (ten clubs come round again), ZoneData.zoneAt (ten scenery zones come round again) + ZoneData.fullZoneAt, zone gates
+  (20 pooled models, model = (zone - 1) mod 20 + 1), the club banner (Econ.clubTitle: "BAMBOO VILLAGE FC II"), HUD pips (the 20 marks
+  around the farthest one). KickSim: no "wall" result, distance capped at mark 2,000, Cash capped at 1e300 (never infinite or NaN).
+  ProfileSchema: best and card.broke 0 .. 2,000 (through Econ.WallCount), bestM up to 1e200; the v3 migration keeps the literal 20. No
+  field added or removed, save version unchanged. FlightModel: time in the air capped at 3.2 s (MaxShow). Rebirth (off): condition is
+  always false with the flag ("needs a new condition"). Lane: mark 20 is a normal pair of pillars, marks are looked up by range; Stands:
+  no end of the stands, the conveyor follows the ball, mountains behind the far end.
+  Strings: "Mark n" instead of "n/20"; "BEST x · NEXT: MARK n  d" instead of "... · The Wall at d"; PowerBar "Mark n in d" for every mark;
+  dev text of /kk dist. Left as they are (never shown with the flag): the two THE WALL banners, the Belt Up texts, the coach text at mark 2,000.
+  Things that had an end and now have none: stands / crowd / bank edge (shown up to The Wall), mark pillars (20), zone gates (10), mountains.
+  Kicks with /kk dist (D, stop X, T, HUD): 980 -> 858.28, 1.61 s; 9,000 -> 2,310.04, 2.12 s; 193,631 -> 4,492.42, 2.64 s, best 30, Gems
+  +118 (9 x 2 + 100), the same kick again +0; 1e9 -> 10,621.8, 3.20 s, best 68, "BEST 1.00B m · NEXT: MARK 69  1.17B m", banner
+  "ALPINE EAGLES IV". Server and client distance equal in all. selftest PASS (V5 has an endless branch), data test 21/21 (new case:
+  best 2,000 kept, 2,001 -> 2,000, -3 -> 0, NaN -> 0, infinity -> 2,000; best 45 / 5.5e6 studs save and load), ad1test 16/16.
+  Flag off: selftest PASS, /kk dist 30000 stops at 20,568.6 with The Wall standing, T 2.30 s (as version 191).
+  Known limits, only for kicks past about mark 30 (lane X 4,500): the arc rises above 91 (1e9: camera height 196, over the 120 wall),
+  marks and zone props are created during the flight (scenery 4,765 -> 5,883 descendants, longest frame 49 ms), the far end of the
+  sides (4,000 studs ahead) moves with the ball. Not done from the brief: /kk probe run, pictures mark5_join / gate_round2 / hud_far
+  (one picture: concept\el1b\old_wall_gone.png), leaderboard value, tutorial text check beyond a search for "The Wall".
+  Test profile after the tests: best back to 20; Gems 290 -> 1,309 (first-time marks 21 - 68, and /kk gems ADDS: my "restore" added 290);
+  BestM 1e9; five bench cards sold, pitch slot 1 emptied for ad1test.
+- S3 detail check (MCP, numbers only, nothing changed). The map is built by the server at run time (workspace.KKEMap.Brick_StartArea, 73
+  pieces; KKEPlots.Plot1-5). Not tilted: all. Floating: only the 7 clouds. Edges off the whole-stud grid: KKB_KickPad (z edge 0.50),
+  KKB_Shop (x edge 92.70), KKB_Dojo (x edge -108.70), KKB_Pitch of the 5 plots (z edge -38.50). Overlap: KKB_Dojo and one KKB_Lantern6
+  share 1.3 x 10 x 2 studs of bounding box. Animation (KickData, _Perfect, _Weak: 92 samples at 30 fps, sampled, so no key times): all
+  quaternions unit length, travel never goes back; the right ankle turns 147 and 159 degrees within one sample at 0.50 s and 0.60 s
+  (run-up) in all three takes: looks like a flip of the foot, to be checked in the .blend. Not checked: feet against the pitch surface.

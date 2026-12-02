@@ -119,8 +119,8 @@ local MIGRATE: { [number]: (any) -> any } = {
 		return d
 	end,
 	[3] = function(d) -- v3 still carried the wall-break fields (boss walls broken, wall HP left, hit points): rule V3 has one unbreakable wall, drop them
-		if type(d.bossDead) == "table" and table.find(d.bossDead, Econ.WallCount) then -- a broken wall-20 boss means the last mark was reached
-			d.best = Econ.WallCount
+		if type(d.bossDead) == "table" and table.find(d.bossDead, Econ.LastWall) then -- a broken wall-20 boss means the last mark was reached
+			d.best = Econ.LastWall
 		end
 		d.bossDead, d.hpRem, d.hits = nil, nil, nil
 		d.v = 4
@@ -261,7 +261,7 @@ function ProfileSchema.sanitize(raw: any): ({ [string]: any }, { { pid: string, 
 	end
 	out.trainXp = num(d.trainXp, 0, BIG, 0)
 	out.gymTier = int(d.gymTier, 1, Econ.Train.TierMax, 1)
-	out.bestM = num(d.bestM, 0, 1e9, 0)
+	out.bestM = num(d.bestM, 0, if Econ.Endless then 1e200 else 1e9, 0) -- endless lane: up to the distance of mark 2,000 in the last world
 	out.tutorial = int(d.tutorial, 0, 100, 0)
 	out.tutBought = d.tutBought == true
 	out.tutDone = d.tutDone == true

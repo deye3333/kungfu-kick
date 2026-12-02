@@ -51,6 +51,7 @@ local WALL_H = 120 -- width of the floor piece = height of the wall
 local PILLAR_STEP = 160
 local PILLARS = math.ceil((Tuning.Lane.ViewAhead + Tuning.Lane.ViewBehind) / PILLAR_STEP) + 1
 local POST_H = 34
+local ENDLESS = (Features :: any).EndlessLane == true -- batch EL1b step 3: no wall at the end; the sides follow the ball
 local WALL_TONE = Color3.fromRGB(150, 170, 205)
 
 type Row = { parts: { BasePart }, origin: CFrame, phase: number, pose: number, offs: { CFrame }? }
@@ -119,7 +120,7 @@ end
 local function placeSlot(slot: Slot, z: number, real: number)
 	slot.z = z
 	-- batch EL1a: on the lane ruler the lane ends at The Wall; nothing stands behind it
-	local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil
+	local wall = if LaneRuler.on and not ENDLESS then Lane.marks[#Lane.marks] else nil
 	slot.shown = real >= STANDS_FROM and (wall == nil or real <= wall.z + SEG)
 	if slot.shown and focusZ > 100 and z > focusZ and z - focusZ < VIEW.ViewAhead - 2 * SEG then -- [DEV] a segment switched on INSIDE the view
 		Stands.popIns += 1
@@ -181,7 +182,7 @@ end
 -- batch EL1a: on the lane ruler the whole lane (to The Wall) fits in the view, so the sides stay where they are for the whole kick: the
 -- conveyor is laid out around the kick spot and never moves. Without the ruler it follows the ball as before.
 local function viewZ(): number
-	local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil
+	local wall = if LaneRuler.on and not ENDLESS then Lane.marks[#Lane.marks] else nil
 	if wall and Lane.originZ == 0 and wall.z + 2 * SEG <= VIEW.ViewAhead then
 		return 0
 	end
@@ -354,8 +355,8 @@ function Stands.init()
 			end
 		end
 		for _, h in ipairs(hills) do -- the mountain backdrop always stays far ahead
-			local wall = if LaneRuler.on then Lane.marks[#Lane.marks] else nil -- batch EL1a: on the lane ruler the mountains stand behind The Wall
-			MapKit.move(h.part, "MountainBackdrop", MapKit.at(h.x, (if wall then wall.z - Lane.originZ else focusZ) + h.dz, h.rot, -2))
+			local wall = if LaneRuler.on and not ENDLESS then Lane.marks[#Lane.marks] else nil -- batch EL1a: on the lane ruler the mountains stand behind The Wall
+			MapKit.move(h.part, "MountainBackdrop", MapKit.at(h.x, (if wall then wall.z - Lane.originZ elseif ENDLESS then focusZ + VIEW.ViewAhead - 2 * SEG else focusZ) + h.dz, h.rot, -2)) -- endless lane: behind the far end of the sides
 		end
 		if #pillars > 0 then -- wall pillars: pair i carries the pillar numbers = i (mod PILLARS) nearest the view; moved only when its number changes
 			local pBase = math.floor((viewZ() + Lane.originZ) / PILLAR_STEP) - math.floor(VIEW.ViewBehind / PILLAR_STEP) - 1

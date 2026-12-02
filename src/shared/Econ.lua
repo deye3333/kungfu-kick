@@ -3,10 +3,14 @@
 -- Do NOT change numbers here on your own; if something looks wrong, report it to the designer.
 --
 -- World w = belt + 1. Every money amount is computed in BASE UNITS and then multiplied by S when added / subtracted / displayed.
+local Features = require(script.Parent.Features)
 local Econ = {}
 
 Econ.Version = 3
-Econ.WallCount = 20
+-- batch EL1b step 3 (Features.EndlessLane): no wall at mark 20; the marks go on to mark 2,000, which only caps the numbers.
+Econ.Endless = (Features :: any).EndlessLane == true
+Econ.LastWall = 20 -- The Wall of the lane before batch EL1b (kept for old profiles and for the lane with the flag off)
+Econ.WallCount = if Econ.Endless then 2000 else Econ.LastWall -- number of marks
 Econ.BossEvery = 10
 Econ.Decel = 20 -- stud/s^2
 Econ.ShowMax = 10 -- maximum show time of one kick in seconds; longer kicks are fast-forwarded evenly
@@ -78,7 +82,14 @@ function Econ.markReward(n: number): number
 	return 75 * 1.42 ^ (n - 1)
 end
 function Econ.recordBonus(n: number): number
-	return Econ.RecordMult * Econ.markReward(n) * (Econ.RecordBig[n] or 1)
+	return Econ.RecordMult * Econ.markReward(n) * Econ.recordBig(n)
+end
+-- record bonus multiplier of mark n. Endless lane: every 10th mark is a big mark, as marks 10 and 20 were.
+function Econ.recordBig(n: number): number
+	if Econ.Endless then
+		return if n > 0 and n % 10 == 0 then 5 else 1
+	end
+	return Econ.RecordBig[n] or 1
 end
 -- Kick Power and the Coach's 3 upgrades
 function Econ.power(level: number, shoe: number): number
@@ -154,6 +165,9 @@ Econ.Clubs = {
 }
 -- club of the zone where the ball stopped: before mark 2 -> club 1; between mark 2k and 2k + 2 -> club k + 1; at The Wall -> club 10
 function Econ.clubOf(marksPassed: number, atWall: boolean?): number
+	if Econ.Endless then -- the ten clubs come round again: marks 20-21 are club 1 once more
+		return (math.floor(math.max(marksPassed, 0) / 2)) % #Econ.Clubs + 1
+	end
 	if atWall then
 		return #Econ.Clubs
 	end
@@ -184,6 +198,9 @@ function Econ.clubTitle(club: number, round: number): string
 end
 -- club that owns mark n (marks 1-2 club 1, 3-4 club 2, ... 19-20 club 10)
 function Econ.clubOfMark(n: number): number
+	if Econ.Endless then
+		return (math.max(math.ceil(n / 2), 1) - 1) % #Econ.Clubs + 1
+	end
 	return math.clamp(math.ceil(n / 2), 1, #Econ.Clubs)
 end
 -- Econ.Players[rarity][club] = display name. STABLE PLAYER IDS: "c<club 2 digits>r<rarity>", e.g. c03r5 = Zeca Ventura.
@@ -235,6 +252,13 @@ Econ.SlotPrices = { 400, 2.5e3, 15e3, 90e3, 500e3, 3e6, 18e6, 100e6 } -- ABSOLUT
 -- Gems
 Econ.GemsFirstWall = 2
 Econ.GemsBoss = { [10] = 25, [20] = 60 }
+-- Gems for passing mark n for the first time. Endless lane: every 10th mark is a big mark: 25 (mark 10), 60 (20), 100 (30), 140 (40 and on).
+function Econ.gemsOfMark(n: number): number
+	if Econ.Endless and n > 0 and n % 10 == 0 then
+		return if n == 10 then 25 elseif n == 20 then 60 elseif n == 30 then 100 else 140
+	end
+	return Econ.GemsBoss[n] or Econ.GemsFirstWall
+end
 Econ.GemsPerBelt = 50
 Econ.Belts = { "White", "Yellow", "Orange", "Green", "Blue", "Brown", "Red", "Black" }
 Econ.BeltColors = { "F4F1E8", "FFC531", "FF7A2F", "4BE36A", "39B6FF", "9A6A3C", "E5383B", "20222B" }

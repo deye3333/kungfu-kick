@@ -91,7 +91,8 @@ function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: nu
 	if forceReach and forceReach == forceReach and forceReach > 0 then -- [DEV] /kk dist (server/DevCommands): the distance of this kick is given
 		reach = math.min(forceReach, 1e300)
 	end
-	local hitTheWall = reach >= wallD
+	-- batch EL1b step 3 (Econ.Endless): there is no wall; mark 2,000 only caps the distance and every kick ends where the ball stops
+	local hitTheWall = reach >= wallD and not Econ.Endless
 	local d = math.min(reach, wallD)
 	local passed = 0
 	while passed < COUNT and Econ.markD(passed + 1, w) <= d + 1e-9 do
@@ -133,10 +134,15 @@ function KickSim.resolveKick(st: any, ri: number, _seed: number?, secretTier: nu
 	local ballMult = Econ.Balls[st.ball + 1].mult
 	local dist = d / Econ.StudsPerCash
 	local mult = ballMult * streakMult * Econ.cashW(w) * (if st.x2Cash then 2 else 1) * Econ.S(w)
-	local cash = (markCash + firstCash + dist) * mult
+	local CAP = 1e300 -- no amount is ever infinite or NaN, however far the ball goes
+	local cash = math.min((markCash + firstCash + dist) * mult, CAP)
+	if cash ~= cash then
+		cash = 0
+	end
+	markCash, firstCash = math.min(markCash, CAP), math.min(firstCash, CAP)
 	for _, line in ipairs(lines) do
-		line.cash = line.base * mult
-		line.firstCash = line.first * mult
+		line.cash = math.min(line.base * mult, CAP)
+		line.firstCash = math.min(line.first * mult, CAP)
 	end
 	local q = passed + frac
 	local luck = (Econ.luckBase(w) + Econ.LuckPerQ * q + Econ.LuckPerLevel * st.L.lk)
@@ -268,11 +274,22 @@ function KickSim.selftest()
 			sumR += Econ.markReward(n)
 			sumFirst += 2 * Econ.markReward(n) * (if n == 10 or n == 20 then 5 else 1)
 		end
-		if not r.wall or r.marks ~= 20 or r.frac ~= 0 or math.abs(r.d - 20576.7) > 0.1 then
-			table.insert(bad, ("wall = %s, marks = %d, d = %.1f"):format(tostring(r.wall), r.marks, r.d))
-		end
-		if math.abs(r.markCash - sumR) > sumR * 1e-6 or math.abs(r.firstCash - sumFirst) > sumFirst * 1e-6 or c.best ~= 20 then
-			table.insert(bad, "mark cash / record bonus / best")
+		if Econ.Endless then -- no wall: the same kick flies on past mark 20, its distance is the reach, mark 20 pays the big record bonus
+			local okGems = Econ.gemsOfMark(10) == 25 and Econ.gemsOfMark(20) == 60 and Econ.gemsOfMark(30) == 100 and Econ.gemsOfMark(40) == 140 and Econ.gemsOfMark(250) == 140 and Econ.gemsOfMark(21) == Econ.GemsFirstWall
+			local far = KickSim.resolveKick(KickSim.newState(1), 2, nil, nil, 1e250)
+			if r.wall or r.marks < 20 or r.d ~= r.reach or c.best ~= r.marks or r.lines[20].first ~= 10 * Econ.markReward(20) or not okGems then
+				table.insert(bad, ("endless: wall = %s, marks = %d, d = %.1f"):format(tostring(r.wall), r.marks, r.d))
+			end
+			if far.wall or far.marks ~= Econ.WallCount or far.cash ~= far.cash or far.cash > 1e300 or far.d > 1.6e196 then
+				table.insert(bad, ("endless cap: marks = %d, d = %g, cash = %g"):format(far.marks, far.d, far.cash))
+			end
+		else
+			if not r.wall or r.marks ~= 20 or r.frac ~= 0 or math.abs(r.d - 20576.7) > 0.1 then
+				table.insert(bad, ("wall = %s, marks = %d, d = %.1f"):format(tostring(r.wall), r.marks, r.d))
+			end
+			if math.abs(r.markCash - sumR) > sumR * 1e-6 or math.abs(r.firstCash - sumFirst) > sumFirst * 1e-6 or c.best ~= 20 then
+				table.insert(bad, "mark cash / record bonus / best")
+			end
 		end
 		add("V5", bad)
 	end

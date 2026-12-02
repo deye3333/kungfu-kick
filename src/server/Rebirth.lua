@@ -53,6 +53,9 @@ local function ascend(player: Player): (boolean, string)
 	if p.belt >= #Econ.Belts - 1 then
 		return false, "You already have the highest belt."
 	end
+	if Econ.Endless then -- batch EL1b: there is no wall to reach any more; Belt Up needs a new condition (the feature is switched off)
+		return false, "Belt Up is not available."
+	end
 	if p.kick.best < Econ.WallCount then -- V3: Belt Up unlocks when the ball has touched The Wall
 		return false, "Reach The Wall (Mark 20) first."
 	end
@@ -102,7 +105,7 @@ local function info(player: Player)
 		belt = p.belt,
 		last = last,
 		best = k.best,
-		can = k.best >= Econ.WallCount and not last,
+		can = k.best >= Econ.WallCount and not last and not Econ.Endless, -- endless lane: needs a new condition
 		runMinutes = math.floor((os.time() - p.runStart) / 60),
 		runCash = p.runCash,
 		lose = { cash = if cash then cash.Value else 0, pw = k.L.pw, roll = k.L.roll, lk = k.L.lk, hl = k.L.hl, shoe = Econ.Shoes[k.shoe + 1].name, ball = Econ.Balls[k.ball + 1].name, best = k.best },

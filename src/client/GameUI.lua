@@ -291,7 +291,7 @@ local function pipRow(parent: Instance, y: number): { Frame }
 	row.Parent = parent
 	local list = {}
 	local x = 0
-	for n = 1, Econ.WallCount do
+	for n = 1, math.min(Econ.WallCount, Econ.LastWall) do -- endless lane: the row shows the 20 marks around the farthest one
 		local boss = n % Econ.BossEvery == 0
 		local w, h = if boss then 28 else 20, if boss then 24 else 16
 		local p = Instance.new("Frame")
@@ -317,11 +317,15 @@ local function refreshHud()
 	if player:GetAttribute("NextLeft") == nil then
 		nextLeft = 1
 	end
-	bestLabel.Text = ("%d/%d"):format(best, Econ.WallCount)
+	-- batch EL1b step 3 (endless lane): no last mark. The pips show marks base + 1 .. base + 20, the chip names the next mark.
+	local pipBase = if Econ.Endless then math.floor(math.min(best, Econ.WallCount - 1) / Econ.LastWall) * Econ.LastWall else 0
+	bestLabel.Text = if Econ.Endless then ("Mark %d"):format(best) else ("%d/%d"):format(best, Econ.WallCount)
 	for n, p in ipairs(pips) do
-		p.BackgroundColor3 = pipColor(n, best, nextLeft)
+		p.BackgroundColor3 = pipColor(n, best - pipBase, nextLeft)
 	end
-	if best >= Econ.WallCount then
+	if Econ.Endless and best < Econ.WallCount then
+		nextLabel.Text = if shortNext then ("Next: Mark %d"):format(best + 1) else ("BEST %s · NEXT: MARK %d  %s"):format(UIStyle.meters(attr("BestM")), best + 1, UIStyle.meters(Econ.markD(best + 1, attr("Belt") + 1)))
+	elseif best >= Econ.WallCount then
 		nextLabel.Text = if shortNext then "The Wall reached · go to Shrine" else "The Wall reached · go to the Belt Up Shrine"
 	elseif shortNext then -- narrow screen (phone): shortened chip
 		nextLabel.Text = ("Next: Mark %d"):format(best + 1, math.floor(nextLeft * 100 + 0.5))

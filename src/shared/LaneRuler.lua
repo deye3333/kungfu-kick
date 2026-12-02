@@ -17,7 +17,10 @@ LaneRuler.Join = 5 -- the lane is 1 : 1 up to this mark
 LaneRuler.Pitch = 160 -- studs of lane per mark after it
 LaneRuler.MaxMark = 2000
 LaneRuler.D5 = K * (STEP ^ LaneRuler.Join - 1) -- 492.421875
-LaneRuler.on = Features.LaneRuler == true
+LaneRuler.on = Features.LaneRuler == true or (Features :: any).EndlessLane == true -- the endless lane always uses the ruler
+if (Features :: any).EndlessLane == true and Features.LaneRuler ~= true then
+	warn("[KKE] Features.EndlessLane needs the lane ruler: the ruler is used although Features.LaneRuler is off")
+end
 
 local JOIN, PITCH, MAX, D5 = LaneRuler.Join, LaneRuler.Pitch, LaneRuler.MaxMark, LaneRuler.D5
 

@@ -142,7 +142,7 @@ function Profile.push(player: Player)
 		seen += 1
 	end
 	player:SetAttribute("BookSeen", seen)
-	player:SetAttribute("CanRebirth", k.best >= Econ.WallCount and p.belt < #Econ.Belts - 1)
+	player:SetAttribute("CanRebirth", k.best >= Econ.WallCount and p.belt < #Econ.Belts - 1 and not Econ.Endless) -- endless lane: needs a new condition
 end
 
 return Profile

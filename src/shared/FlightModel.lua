@@ -60,6 +60,8 @@ local ContactBeat = require(script.Parent.Features).ContactBeat == true
 -- bounces, no roll. The physics of the arc and the angle rule are unchanged; only the far ceiling is new (see ceilingFar).
 local NoBounce = require(script.Parent.Features).NoBounce == true
 FlightModel.NoBounce = NoBounce
+local Endless = (require(script.Parent.Features) :: any).EndlessLane == true
+FlightModel.MaxShow = 3.2 -- endless lane: longest time in the air of one kick (seconds)
 -- batch H1 (the owner, 03/12: the ball flew too high, the edge of the map came into view): the arc stays LOW. Near ceiling at most
 -- NearCap, far ceiling FarCap for every distance (FarSlope 0), both x ceiling factor of the timing (0.7 .. 1.3) x HeightScale. Before:
 -- near 160, FarCap 280, FarSlope 0.07 (a kick to The Wall peaked at 252 .. 364 studs; now 63 .. 91).
@@ -324,9 +326,14 @@ function FlightModel.plan(D: number, quality: number, seed: number?, opts: Optio
 	if NoBounce and hops[1].apex >= far * 0.999 then
 		slow = 1 + FlightModel.SlowMax * math.clamp((D - FlightModel.SlowFrom) / (FlightModel.SlowTo - FlightModel.SlowFrom), 0, 1)
 	end
+	-- batch EL1b step 3 (endless lane): past the place of the old wall the time in the air still grows with the distance, but slowly
+	-- (the arc gets higher), and it never passes MaxShow seconds: a longer arc is played faster.
+	if NoBounce and Endless and (t0 + rollT) * slow > FlightModel.MaxShow then
+		slow = FlightModel.MaxShow / math.max(t0 + rollT, 1e-6)
+	end
 	local level, hold = FlightModel.impactLevel(hops[1].wT), if NoBounce then FlightModel.landingHold(hops[1].wT) else 0
 	local impactW = math.abs(hops[1].wT)
-	if slow > 1 then
+	if slow ~= 1 then
 		v0 /= slow
 		hops[1].T *= slow -- one arc (NoBounce): t0 is 0
 	end

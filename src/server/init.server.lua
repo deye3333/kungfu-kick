@@ -394,7 +394,7 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 	-- first-time Gems: normal mark +2, mark 10 +25, mark 20 +60
 	local gems = 0
 	for _, n in ipairs(res.firsts) do
-		gems += Econ.GemsBoss[n] or Econ.GemsFirstWall
+		gems += Econ.gemsOfMark(n) -- endless lane: every 10th mark is a big mark (25, 60, 100, then 140); each mark pays once
 	end
 	if gems > 0 then
 		Profile.addGems(player, gems)

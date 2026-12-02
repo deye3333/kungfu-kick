@@ -131,7 +131,7 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 			local n = tonumber(a)
 			if n and n == n and n > 0 then
 				s.forceDist = math.min(n, 1e300)
-				msg = ("the next kick goes %s studs (The Wall still stops it)"):format(tostring(s.forceDist))
+				msg = ("the next kick goes %s studs (with the flag EndlessLane off The Wall still stops it)"):format(tostring(s.forceDist))
 			else
 				s.forceDist = nil
 				msg = "no distance forced. Use: /kk dist <studs>"

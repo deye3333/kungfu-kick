@@ -181,8 +181,11 @@ local function writeSign(m: Model, name: string)
 	end
 end
 
-local function gateOf(zone: number): { model: Model, key: string }?
-	local gate = gates[zone]
+local GATES = 20 -- endless lane: gate models (two rounds of the ten clubs)
+local gateKey = ""
+local function gateOf(slot: number): { model: Model, key: string }?
+	local gate = gates[slot]
+	local zone = (slot - 1) % #Econ.Clubs + 1 -- the club whose colours and name the gate carries
 	if not gate then
 		local folderT = templates()
 		local tpl = if BRICK then BrickLane.template("ZoneGate") else folderT and folderT:FindFirstChild("KK2_ZoneGate")
@@ -211,7 +214,7 @@ local function gateOf(zone: number): { model: Model, key: string }?
 				end
 			end
 		end
-		m.Name = "ZoneGate" .. zone
+		m.Name = "ZoneGate" .. slot
 		local main, accent = colors(zone)
 		tint(m, main, accent)
 		-- gate boards off: no sign, the club name shows on the HUD when the ball enters the zone
@@ -237,7 +240,7 @@ local function gateOf(zone: number): { model: Model, key: string }?
 		m:PivotTo(HIDE)
 		m.Parent = folder
 		gate = { model = m, key = "hidden" }
-		gates[zone] = gate
+		gates[slot] = gate
 	end
 	return gate
 end
@@ -251,11 +254,41 @@ end
 -- focus = DRAW position of the ball along the lane (0 at the kick zone); originZ = Lane.originZ; world = current world
 function ZoneScenery.update(focus: number, originZ: number, world: number)
 	local real = focus + originZ
-	local zone = ZoneData.zoneAt(real, world)
+	local zone = ZoneData.fullZoneAt(real, world)
 	if zone > lastZone and ZoneScenery.onEnter then
 		ZoneScenery.onEnter(zone)
 	end
 	lastZone = zone
+	if Econ.Endless then
+		-- batch EL1b step 3: the zones have no end. GATES gate models; the gate of zone z uses model (z - 1) mod GATES + 1, which has the
+		-- colours of the club of that zone (GATES is a multiple of the ten clubs). Zones lie 320 studs apart, so 20 models cover the view.
+		local zLo = math.max(ZoneData.fullZoneAt(math.max(real - 600, 0), world), 1)
+		local zHi = ZoneData.fullZoneAt(real + 4500, world) + 1
+		local key0 = ("%d|%d|%d|%d"):format(zLo, zHi, originZ, world)
+		if key0 ~= gateKey then
+			gateKey = key0
+			local taken: { [number]: boolean } = {}
+			for z = zLo, math.min(zHi, zLo + GATES - 1) do
+				local gd = ZoneData.gateD(z, world)
+				if gd > real - 600 and gd < real + 4500 then
+					local slot = (z - 1) % GATES + 1
+					local gate = gateOf(slot)
+					if gate then
+						taken[slot] = true
+						gate.key = "shown"
+						gate.model:PivotTo(MapKit.at(0, gd - originZ, 0))
+					end
+				end
+			end
+			for slot, gate in pairs(gates) do
+				if not taken[slot] and gate.key ~= "hidden" then
+					gate.key = "hidden"
+					gate.model:PivotTo(HIDE)
+				end
+			end
+		end
+		return
+	end
 	-- shown: the gate of the zone the ball is in (behind it) and the gate of the next zone (ahead); the gate after that is built early, hidden
 	for z = 1, #ZoneData.Zones do
 		local gd = ZoneData.gateD(z, world)
@@ -276,7 +309,7 @@ function ZoneScenery.init(parent: Instance)
 	folder.Name = "Zones"
 	folder.Parent = parent
 	task.spawn(function() -- batch EL1a: every zone gate is built at the start (hidden), one per frame
-		for z = 1, #ZoneData.Zones do
+		for z = 1, if Econ.Endless then GATES else #ZoneData.Zones do
 			gateOf(z)
 			task.wait()
 		end

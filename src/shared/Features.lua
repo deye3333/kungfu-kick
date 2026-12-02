@@ -72,4 +72,9 @@ Features.FarHaze = false -- off: the tries of 03/12 gave a dark blue band at the
 -- colour every 160 studs (client/Stands), so the outer edge of the grass is never in the picture. false = open sides as before.
 Features.SideWalls = true
 
+-- ENDLESS LANE (batch EL1b step 3, uses the lane ruler): The Wall at mark 20 is gone, the ball flies as far as the kick carries it. The
+-- marks, their rewards and the club zones go on past mark 20 (the ten clubs come round again: "BAMBOO VILLAGE FC II"); every 10th mark
+-- is a big mark (record bonus x5; Gems once: 25, 60, 100, then 140). Mark 2,000 only caps the numbers. false = The Wall at mark 20.
+Features.EndlessLane = true
+
 return Features

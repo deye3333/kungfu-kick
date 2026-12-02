@@ -770,7 +770,7 @@ function PowerBar.setFlight(f: Flight)
 	local remain = math.floor(f.remain + 0.5)
 	if remain ~= S.remain or f.nextN ~= S.nextN then
 		S.remain, S.nextN = remain, f.nextN
-		remainLabel.Text = if f.nextN >= 20 then ("The Wall in %s"):format(UIStyle.meters(f.remain)) else ("Mark %d in %s"):format(f.nextN, UIStyle.meters(f.remain))
+		remainLabel.Text = if f.nextN >= 20 and (require(KKE:WaitForChild("Features")) :: any).EndlessLane ~= true then ("The Wall in %s"):format(UIStyle.meters(f.remain)) else ("Mark %d in %s"):format(f.nextN, UIStyle.meters(f.remain))
 	end
 	local fast10 = if f.fast > 1.05 then math.floor(f.fast * 10 + 0.5) else 0
 	if fast10 ~= S.fast then
