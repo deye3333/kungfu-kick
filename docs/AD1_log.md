@@ -1,4 +1,4 @@
-﻿# AD1 log (started 2026-12-02 12:48 machine time, backup src_v3t_20261202)
+# AD1 log (started 2026-12-02 12:48 machine time, backup src_v3t_20261202)
 
 ## Done (about 13:45 machine time)
 - New assets: KK3_KickZone 94747470949592 (pad 34 x 6, five chalk rings), KK3_AD1 75099776560951 (LaneFloor 2,000 studs, EquipSign, Pillar3), KK3_LaneBank rev b 112917253606378 (+ LaneBankLong), KK3_People rev b 83232947426926 (low-poly spectator rows), KK3_Zones rev d 104453388308470 (flags and lamps without outline).
@@ -183,7 +183,7 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
 - NOT done: slow motion of the picture at the landing (level 3+); result card timing not measured; pictures at 16 fps (Studio in the background).
 - Pictures concept\nb1\: side_980, land_1, land_hold, strong_land, dojo_technique.
 
-## NB2 (03/12, 00:50 to 01:10): the landing reads better (coordinator brief 00:45, owner asleep)
+## NB2 (03/12, about 00:36 to 00:55, PC clock): the landing reads better (coordinator brief 00:45, owner asleep)
 - Trail: fades and thins in the last 0.25 s before the landing, hidden once the ball stands (BallTrail2 update has an 8th value `vis`).
 - Dome of level 4 and 5: thin shell (transparency 0.95) gone in 0.25 s + a bright neon ring that runs out over the floor; dark pit bottom
   centred under the ball; cracks start 2.1 studs out and none runs towards the camera; energy column of level 5 stands 7 studs ahead of the ball.
@@ -201,7 +201,7 @@ Owner 02/12 23:19: kick, fly, land and done (no bounce, no roll). Server distanc
   StudioTestService:ExecutePlayModeAsync from Edit instead.
 - Pictures concept\nb1\v2\: land_980, strong_land, strong_hold.
 
-## EL1b lane ruler (03/12, 01:15 to 02:00), Features.LaneRuler = true
+## EL1b lane ruler (03/12, about 00:55 to 01:04, PC clock), Features.LaneRuler = true
 - shared/LaneRuler (pure): K = Econ.MarkK = 240, 1 : 1 up to mark 5 (D5 492.421875), then 160 studs of lane per mark, MaxMark 2000.
   markIndex, markDistance, toLane, toReal, markX; lane(d, world) / real(x, world) are what the game calls (identity while the flag is off;
   other worlds: the marks keep their lane place). Econ: MarkFirst / MarkStep / MarkK (wallD reads them, same numbers), zoneOfMark, roman,
