@@ -22,8 +22,8 @@ SFX.UseRegion = true -- false = fallback playback (TimePosition + scheduled stop
 SFX.Enabled = true -- /kk sfx on|off
 SFX.Ready = false -- the 7 assets have finished loading
 SFX.Defaults = { sfx = 0.7, amb = 0.7 }
-local POOL = { pack_kick = 4, pack_wall = 8, pack_reveal = 4, pack_ui = 5, pack_impact = 3 }
-local OPTIONAL = { pack_impact = true } -- packs the game does not wait for; their sounds have a fallback
+local POOL = { pack_kick = 4, pack_wall = 8, pack_reveal = 4, pack_ui = 5, pack_impact = 3, pack_fx = 6 } -- batch U4: pack_fx (brick reveal, tier effects, secret cutscene)
+local OPTIONAL = { pack_impact = true, pack_fx = true } -- packs the game does not wait for; their sounds have a fallback
 -- ground impact by level: { the sound of pack_impact, the wall sound used while pack_impact is not loaded }
 local GROUND = { [3] = { "impact_l3", "crack_brick" }, [4] = { "impact_l4", "break_brick" }, [5] = { "impact_l5", "boss_break" } }
 local REPEAT_GAP = 0.06 -- seconds: the same sound does not replay within this gap

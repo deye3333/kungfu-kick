@@ -4,6 +4,7 @@
 local SoundData = {}
 
 SoundData.Packs = {
+	pack_fx = { id = 120873918008982, dur = 10.845 },
 	pack_impact = { id = 115817601523978, dur = 7.386 },
 	pack_kick = { id = 138362011764229, dur = 23.266 },
 	pack_reveal = { id = 86060489228070, dur = 22.083 },
@@ -17,7 +18,7 @@ SoundData.Loops = {
 }
 SoundData.CoinSteps = { 0, 3, 5, 8, 10, 12, 15, 17 }
 SoundData.ChimeSteps = { -5, -2, 0, 3, 5, 7 }
-SoundData.Order = { "rel_tick", "rel_perfect", "step", "charge", "kick_miss", "kick_ok", "kick_good", "kick_perfect", "ball_land", "sp_force", "sp_wind", "sp_fire", "sp_thunder", "sp_tiger", "sp_dragon", "sp_divine", "crack_paper", "break_paper", "crack_wood", "break_wood", "crack_brick", "break_brick", "crack_glass", "break_glass", "boss_phase", "boss_break", "coin", "rv_common", "rv_uncommon", "rv_rare", "rv_epic", "rv_legend", "rv_mythic", "count_tick", "record", "first_break", "gem", "cheer_short", "cheer_big", "ui_click", "ui_open", "ui_close", "upgrade", "equip", "deny", "coins", "tut_pop", "tut_done", "drumroll", "rebirth", "bird_a", "bird_b", "bird_c", "chime", "impact_l3", "impact_l4", "impact_l5" }
+SoundData.Order = { "rel_tick", "rel_perfect", "step", "charge", "kick_miss", "kick_ok", "kick_good", "kick_perfect", "ball_land", "sp_force", "sp_wind", "sp_fire", "sp_thunder", "sp_tiger", "sp_dragon", "sp_divine", "crack_paper", "break_paper", "crack_wood", "break_wood", "crack_brick", "break_brick", "crack_glass", "break_glass", "boss_phase", "boss_break", "coin", "rv_common", "rv_uncommon", "rv_rare", "rv_epic", "rv_legend", "rv_mythic", "count_tick", "record", "first_break", "gem", "cheer_short", "cheer_big", "ui_click", "ui_open", "ui_close", "upgrade", "equip", "deny", "coins", "tut_pop", "tut_done", "drumroll", "rebirth", "bird_a", "bird_b", "bird_c", "chime", "impact_l3", "impact_l4", "impact_l5", "brick_burst", "brick_lock", "brick_flash", "tier_buy", "tier_equip", "cut_wind", "cut_hit", "cut_boom" }
 SoundData.Sounds = {
 	rel_tick = { pack = "pack_kick", start = 0, stop = 0.05, dur = 0.05, vol = 0.6, pitchVar = 0, cat = "Kick" },
 	rel_perfect = { pack = "pack_kick", start = 0.2, stop = 0.671995, dur = 0.471995, vol = 0.36, pitchVar = 0, cat = "Kick" },
@@ -76,6 +77,14 @@ SoundData.Sounds = {
 	impact_l3 = { pack = "pack_impact", start = 0, stop = 0.801995, dur = 0.801995, vol = 0.74, pitchVar = 0.05, cat = "Impact" },
 	impact_l4 = { pack = "pack_impact", start = 0.951995, stop = 3.453991, dur = 2.501995, vol = 0.88, pitchVar = 0.04, cat = "Impact" },
 	impact_l5 = { pack = "pack_impact", start = 3.603991, stop = 7.235986, dur = 3.631995, vol = 0.96, pitchVar = 0, cat = "Impact" },
+	brick_burst = { pack = "pack_fx", start = 0, stop = 0.61, dur = 0.61, vol = 0.8, pitchVar = 0.04, cat = "Reveal bricks" },
+	brick_lock = { pack = "pack_fx", start = 0.76, stop = 0.85, dur = 0.09, vol = 0.59, pitchVar = 0.08, cat = "Reveal bricks" },
+	brick_flash = { pack = "pack_fx", start = 1, stop = 2.431995, dur = 1.431995, vol = 0.9, pitchVar = 0, cat = "Reveal bricks" },
+	tier_buy = { pack = "pack_fx", start = 2.581995, stop = 4.153968, dur = 1.571973, vol = 0.55, pitchVar = 0, cat = "Tier effects" },
+	tier_equip = { pack = "pack_fx", start = 4.303968, stop = 4.855964, dur = 0.551995, vol = 0.31, pitchVar = 0.03, cat = "Tier effects" },
+	cut_wind = { pack = "pack_fx", start = 5.005964, stop = 7.57263, dur = 2.566667, vol = 0.41, pitchVar = 0, cat = "Secret cutscene" },
+	cut_hit = { pack = "pack_fx", start = 7.72263, stop = 8.32263, dur = 0.6, vol = 0.98, pitchVar = 0, cat = "Secret cutscene" },
+	cut_boom = { pack = "pack_fx", start = 8.47263, stop = 10.694626, dur = 2.221995, vol = 0.93, pitchVar = 0, cat = "Secret cutscene" },
 }
 
 return SoundData

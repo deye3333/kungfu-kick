@@ -15,10 +15,12 @@ local KKE = ReplicatedStorage:WaitForChild("KKE")
 local SecretShot = require(KKE:WaitForChild("SecretShot"))
 local Data = require(script.Parent.SecretCutData) :: any
 local VfxKit = require(script.Parent.VfxKit)
+local SFX = require(script.Parent.SFX)
 
 local SecretCutscene = {}
 SecretCutscene.ready = false
 SecretCutscene.last = "" -- [DEV] read-out of the last cutscene
+SecretCutscene.hitSound = false -- true = the contact sound of pack_fx was played (false: the caller plays the Perfect kick sound instead)
 SecretCutscene.endBall = nil :: Vector3? -- where the ball was when the cutscene handed over to the flight
 
 export type Context = {
@@ -133,6 +135,7 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 	local started = os.clock()
 	local clock = 0
 	local hit, landed = false, false
+	local wind = SFX.play("cut_wind") -- batch U4: rises for the 77 samples up to the contact, cut on that frame
 	local contactAt = 0
 	local total = (N - 1) / Data.fps
 	local cutAt = math.min(M.release, N - 1) / Data.fps -- the flight takes over here
@@ -181,6 +184,9 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 		if not hit and f >= M.contact - 1 then -- the foot meets the ball, upside down in the air
 			hit = true
 			contactAt = clock
+			SFX.stop(wind, 0.03)
+			wind = nil
+			SecretCutscene.hitSound = SFX.loaded("cut_hit") and SFX.play("cut_hit") ~= nil
 			VfxKit.flash(bp, 9, 0.22, edge)
 			VfxKit.ring(bp, Vector3.yAxis, 1, 9, 0.35, main, 0.5)
 			VfxKit.ring(bp, look, 0.8, 6, 0.3, edge, 0.35)
@@ -215,6 +221,10 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 		end
 	end
 	camera.FieldOfView = fovFrom
+	SFX.stop(wind, 0.05) -- cancelled before the contact
+	if whole then
+		SFX.play("cut_boom") -- the ball leaves the foot: the frame of the cut to the flight
+	end
 	SecretCutscene.endBall = lastBall
 	local took = os.clock() - started
 	SecretCutscene.last = ("tier %d, cut to the flight at %.2f s, contact at %.2f s, cancelled %s"):format(t, took, contactAt, tostring(not whole))

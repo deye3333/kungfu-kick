@@ -446,7 +446,9 @@ local function playSecretCut(tier: number, o: any): boolean
 			return leaving
 		end,
 		onContact = function(at: Vector3)
-			SFX.impact(KICK_SOUND.PERFECT)
+			if not SecretCutscene.hitSound then -- batch U4: the cutscene has its own contact sound (pack_fx); this one while it is not loaded
+				SFX.impact(KICK_SOUND.PERFECT)
+			end
 			SFX.play("cheer_short", { delay = 0.15 })
 			Stands.cheer()
 			if powerImpact then
@@ -741,11 +743,11 @@ local function release()
 		end
 		Letterbox.flash() -- white flash as the Discovery scene closes (batch AC7)
 		local rec = res.recruit
-		if bricks and rec.placed and typeof(rec.slot) == "number" then
-			GameUI.banner(("On your pitch (slot %d)"):format(rec.slot), nil, 2, 0.24) -- the brick reveal replaces the cut to the own pitch
-		elseif rec.placed and typeof(rec.slot) == "number" then
+		if rec.placed and typeof(rec.slot) == "number" then
 			task.wait(0.2) -- under the flash
-			PitchCut.play(rec.slot, rec.rarity) -- camera cut to the own pitch: the new footballer pops up on its pad (batch AC9; AD1: effect by rarity)
+			-- camera cut to the own pitch: the new footballer pops up on its pad (batch AC9; AD1: effect by rarity).
+			-- batch U5: after the brick reveal it is assembled there from bricks in 0.5 s (this replaces the "On your pitch" banner)
+			PitchCut.play(rec.slot, rec.rarity, bricks)
 		elseif not (rec.sold and rec.sold.self) and typeof(rec.bench) == "number" then
 			GameUI.banner(("Added to bench (%d/%d)"):format(rec.bench, Econ.BenchSize), nil, 2, 0.24)
 		end
@@ -903,7 +905,10 @@ local function devCommand(c: any)
 		UILayout.setPreview(if c.on then c.w else nil, if c.on then c.h else nil)
 		PowerBar.setResult(if c.on then ("[DEV] fake phone frame %d x %d"):format(c.w, c.h) else "[DEV] fake phone frame off")
 	elseif c.cmd == "reveal" then -- [DEV] the brick reveal of this rarity, picture only
-		task.spawn(RevealBricks.demo, c.rarity)
+		task.spawn(function()
+			RevealBricks.demo(c.rarity)
+			PitchCut.demo(c.rarity)
+		end)
 		PowerBar.setResult(("[DEV] brick reveal, rarity %d"):format(c.rarity))
 	elseif c.cmd == "impact" then -- the next kick's first ground contact plays this impact level
 		if c.level == 0 then

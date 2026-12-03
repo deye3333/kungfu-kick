@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local PlotView = require(script.Parent.PlotView)
 local VfxKit = require(script.Parent.VfxKit)
 local UIMotion = require(script.Parent.UIMotion)
+local SFX = require(script.Parent.SFX)
 local TeamConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("KKE"):WaitForChild("TeamConfig"))
 
 local PitchCut = {}
@@ -18,6 +19,9 @@ local BACK = 0.45 -- seconds of the glide back
 local INK = Color3.fromHex("14112B")
 local GOLD = Color3.fromHex("FFC83D")
 local DUST = Color3.fromHex("FFF8EA")
+local BUILD = 0.5 -- batch U5: seconds the bricks take to fly in and lock before the footballer appears
+local SHARDS = { "Shard_Brick_1", "Shard_Brick_2", "Shard_Brick_3" }
+PitchCut.last = "" -- [DEV] read-out of the last cut: slot, rarity, bricks, seconds until the footballer appeared
 
 local function ownPad(slot: number): BasePart?
 	local folder = workspace:FindFirstChild("KKEPlots")
@@ -63,8 +67,48 @@ local function newTag(pad: BasePart): BillboardGui
 	return gui
 end
 
--- yields until the scene is over (at most HOLD + BACK seconds). Does nothing when the pad cannot be found.
-function PitchCut.play(slot: number, rarity: number?)
+-- batch U5: bricks in the rarity colour fly in from a ring around the pad and lock into the place of the footballer, feet first
+-- (VfxKit meshes only). Yields BUILD seconds; returns the number of bricks. `stop` ends it early (skip).
+local function assemble(at: Vector3, color: Color3, r: number, stop: () -> boolean): number
+	local n = if UIMotion.reduced then 6 else 8 + 2 * r
+	local done = 0
+	for i = 1, n do
+		local u = (i - 1) / (n - 1)
+		local a = i * 2.399 -- golden angle: the bricks come from all sides
+		local from = at + Vector3.new(math.cos(a) * (5 + 2 * u), 1 + 6 * u, math.sin(a) * (5 + 2 * u))
+		local to = at + Vector3.new(math.cos(a) * 0.5, 0.5 + 4.6 * u, math.sin(a) * 0.5)
+		local size = 0.75 + 0.35 * ((i * 7) % 3) / 2
+		local brick = VfxKit.mesh(SHARDS[i % 3 + 1], color:Lerp(Color3.new(1, 1, 1), 0.25 * ((i * 5) % 3) / 2), Enum.Material.SmoothPlastic, 0)
+		local t, t0, fly = 0, 0.2 * u, BUILD - 0.2 -- feet first: the brick for the head starts 0.2 s later, every flight lasts 0.3 s
+		local spin = CFrame.Angles(a, a * 1.7, 0)
+		brick.Size = Vector3.one * size
+		brick.CFrame = CFrame.new(from) * spin
+		VfxKit.run(function(dt)
+			t += dt
+			local k = math.clamp((t - t0) / fly, 0, 1)
+			local e = k * k -- speeds up into its place
+			brick.CFrame = CFrame.new(from:Lerp(to, e)) * spin * CFrame.Angles(0, (1 - e) * 6, (1 - e) * 4)
+			if k >= 1 or stop() then
+				if k >= 1 then
+					SFX.play("brick_lock", { rate = 0.9 + 0.5 * u, gain = 0.7 })
+				end
+				VfxKit.free(brick)
+				done += 1
+				return true
+			end
+			return false
+		end)
+	end
+	local t = 0
+	while t < BUILD + 0.05 and done < n and not stop() do
+		t += RunService.RenderStepped:Wait()
+	end
+	return n
+end
+
+-- yields until the scene is over (at most HOLD + BACK seconds, plus BUILD with bricks). Does nothing when the pad cannot be found.
+-- bricks (batch U5, after the brick reveal): the footballer is first assembled from bricks on its pad, then pops up as before.
+function PitchCut.play(slot: number, rarity: number?, bricks: boolean?)
 	local pad = ownPad(slot)
 	local camera = workspace.CurrentCamera
 	if not pad or not camera then
@@ -89,6 +133,24 @@ function PitchCut.play(slot: number, rarity: number?)
 	local r = math.clamp(math.floor(rarity or 1), 1, #TeamConfig.Rarities)
 	local color = TeamConfig.Rarities[r].color
 	local k = 1 + 0.2 * (r - 1)
+	local began, count = os.clock(), 0
+	if bricks then
+		PlotView.hide(pad, true)
+		local hold = RunService.RenderStepped:Connect(function()
+			camera.CFrame = shot
+		end)
+		count = assemble(at, color, r, function()
+			return skipped
+		end)
+		hold:Disconnect()
+		PlotView.hide(pad, false)
+		if SFX.loaded("brick_flash") then
+			SFX.play("brick_flash", { rate = 1.25 - 0.05 * r, gain = 0.45 + 0.06 * r })
+		end
+		VfxKit.flash(at + Vector3.new(0, 2.6, 0), 5 * k, 0.18, color:Lerp(Color3.new(1, 1, 1), 0.5))
+	end
+	PitchCut.last = ("slot %d rarity %d: %d bricks, footballer shown after %.2f s%s"):format(slot, r, count, os.clock() - began, if skipped then " (skipped)" else "")
+	workspace:SetAttribute("KKE_PitchCut", PitchCut.last)
 	PlotView.pop(pad, k)
 	VfxKit.puffRing(at + Vector3.new(0, 0.4, 0), Vector3.yAxis, 1.2, if UIMotion.reduced then 5 else 9, 1.2 * k, 0.7, DUST)
 	VfxKit.ring(at + Vector3.new(0, 0.35, 0), Vector3.yAxis, 1, 4.5 * k, 0.6, color, 0.22, 16)
@@ -130,6 +192,17 @@ function PitchCut.play(slot: number, rarity: number?)
 	end
 	input:Disconnect()
 	camera.CameraType = fromType
+end
+
+-- [DEV] /kk reveal n: after the brick reveal, the pitch cut with bricks on the first own pad that has a footballer (picture only)
+function PitchCut.demo(rarity: number)
+	for slot = 1, 16 do
+		local pad = ownPad(slot)
+		if pad and typeof(pad:GetAttribute("Card")) == "string" then
+			PitchCut.play(slot, rarity, true)
+			return
+		end
+	end
 end
 
 return PitchCut

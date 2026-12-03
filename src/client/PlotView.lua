@@ -170,6 +170,18 @@ function PlotView.pop(pad: BasePart, strength: number?)
 	end
 end
 
+-- batch U5: hides or shows the figure on this pad for the local player (the bricks of the pitch cut assemble it first)
+function PlotView.hide(pad: BasePart, hidden: boolean)
+	local f = figures[pad]
+	if f then
+		for _, d in ipairs(f.model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = if hidden then 1 else 0
+			end
+		end
+	end
+end
+
 function PlotView.init()
 	task.spawn(function()
 		local folder = workspace:WaitForChild("KKEPlots")

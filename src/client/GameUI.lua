@@ -756,7 +756,11 @@ local function buildStore()
 				local ok, msg = shopAction:InvokeServer(TABS[tab].key, entry.tier)
 				if ok then
 					UIMotion.flash(card, C.white, C.panel2)
-					SFX.play("equip") -- buy or switch ball, Chi
+					-- batch U4: a new tier bought and an owned tier put on have their own sounds (pack_fx); the old one while it is not loaded
+					local bought = typeof(msg) == "string" and msg:sub(1, 6) == "Bought"
+					local own = if bought then "tier_buy" else "tier_equip"
+					SFX.play(if SFX.loaded(own) then own else "equip")
+					workspace:SetAttribute("KKE_ShopSound", own) -- [DEV] read-out
 				else
 					UIMotion.shake(entry.buttonHolder)
 					if typeof(msg) == "string" and msg:find("Not enough") then

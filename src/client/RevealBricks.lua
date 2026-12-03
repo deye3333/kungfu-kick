@@ -14,6 +14,7 @@ local Econ = require(KKE:WaitForChild("Econ"))
 local MapKit = require(KKE:WaitForChild("MapKit"))
 local VfxKit = require(script.Parent.VfxKit)
 local UIMotion = require(script.Parent.UIMotion)
+local SFX = require(script.Parent.SFX)
 
 local RevealBricks = {}
 
@@ -235,6 +236,12 @@ function RevealBricks.play(recruit: any, pit: Vector3, spot: Vector3, camTo: CFr
 	end
 	VfxKit.ring(pit + Vector3.new(0, 0.3, 0), Vector3.yAxis, 0.8, 5 + r, 0.45, color, 0.3)
 	local skipped, flashed, stood, palm = false, false, false, false
+	-- batch U4: sounds of pack_fx, each played on the frame of its event: the burst out of the pit, a click for every brick that reaches
+	-- its place (pitch rising from the feet to the head), the flash (lower and louder for a higher rarity). [DEV] counts in RevealBricks.last
+	local burst, locked, clicks = false, table.create(#SLOTS, false), 0
+	local function flashSound()
+		SFX.play("brick_flash", { rate = 1.15 - 0.05 * r, gain = 0.6 + 0.08 * r })
+	end
 	local input = UserInputService.InputBegan:Connect(function(io: InputObject)
 		local ty = io.UserInputType
 		if ty == Enum.UserInputType.MouseButton1 or ty == Enum.UserInputType.Touch or ty == Enum.UserInputType.Keyboard or ty == Enum.UserInputType.Gamepad1 then
@@ -275,6 +282,10 @@ function RevealBricks.play(recruit: any, pit: Vector3, spot: Vector3, camTo: CFr
 			local cs = (0.7 + 0.5 * grow) * (0.4 + 1.1 * smooth((t - tErupt) / math.max(tFlash - tErupt, 0.1))) * (1 + 0.08 * math.sin(t * 30))
 			core.Size = brickSize * cs
 			core.CFrame = if t >= tErupt then CFrame.new(coreAt) * CFrame.Angles(t * 5, t * 7, t * 3) else FAR
+			if not burst and t >= tErupt then
+				burst = true
+				SFX.play("brick_burst")
+			end
 			for i = 1, n do
 				local b = bricks[i]
 				local slot = SLOTS[i]
@@ -297,6 +308,12 @@ function RevealBricks.play(recruit: any, pit: Vector3, spot: Vector3, camTo: CFr
 						b.Material = Enum.Material.SmoothPlastic
 					else
 						b.CFrame = target
+						if not locked[i] then
+							locked[i] = true
+							if SFX.play("brick_lock", { rate = 0.9 + 0.5 * (i - 1) / math.max(#SLOTS - 1, 1) }) then
+								clicks += 1
+							end
+						end
 						local glow = t - leave - FLY < 0.09
 						b.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 						b.Color = if glow then color else partColor[slot[3]]
@@ -332,6 +349,7 @@ function RevealBricks.play(recruit: any, pit: Vector3, spot: Vector3, camTo: CFr
 		elseif not flashed then
 			flashed = true
 			hide()
+			flashSound()
 			VfxKit.flash(spot + Vector3.new(0, 3, 0), 10 + 3 * r, 0.36, color:Lerp(WHITE, 0.6))
 			VfxKit.ring(spot + Vector3.new(0, 0.3, 0), Vector3.yAxis, 1, 7 + 2 * r, 0.5, color, 0.35)
 			if r >= 3 then
@@ -374,6 +392,7 @@ function RevealBricks.play(recruit: any, pit: Vector3, spot: Vector3, camTo: CFr
 	-- the stance: always reached, skipped or not
 	if not flashed then
 		hide()
+		flashSound()
 		VfxKit.flash(spot + Vector3.new(0, 3, 0), 10 + 3 * r, 0.3, color:Lerp(WHITE, 0.6))
 	end
 	poseFigure(base, 1, 0, 1)
@@ -421,7 +440,7 @@ function RevealBricks.play(recruit: any, pit: Vector3, spot: Vector3, camTo: CFr
 			return not alive
 		end)
 	end
-	RevealBricks.last = ("rarity %d, %d bricks, %.2f s%s"):format(r, n, os.clock() - started, if wasSkipped then ", skipped" else "")
+	RevealBricks.last = ("rarity %d, %d bricks, %.2f s%s, %d lock clicks"):format(r, n, os.clock() - started, if wasSkipped then ", skipped" else "", clicks)
 	workspace:SetAttribute("KKE_RevealLast", RevealBricks.last)
 	return clubName
 end
