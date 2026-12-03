@@ -70,7 +70,7 @@ local Q = { cell = 252, step = 256, margin = 2, cols = 2, names = { gear = 0, ha
 
 -- portrait by position, read from the player's name ("Coiling Dragon Midfielder" -> pos_mf)
 function IconData.posOf(playerName: string): string
-	for pos, key in pairs(POS) do
+	for pos: string, key: string in pairs(POS) do
 		if playerName:sub(-#pos) == pos then -- English names end with the position ("Coiling Dragon Midfielder")
 			return key
 		end
@@ -146,7 +146,7 @@ local CAP = 0.82 -- capital-letter height relative to TextSize (icon cell margin
 function IconData.inline(label: TextLabel, text: string)
 	local old = label:FindFirstChild("Inline")
 	local a, b, key = text:find("{(%w+)}")
-	if not a or not index[key] then
+	if not a or not key or not index[key] then
 		if old then
 			old:Destroy()
 		end
@@ -201,7 +201,7 @@ function IconData.inline(label: TextLabel, text: string)
 		end
 		l.Parent = row
 	end
-	piece((text:sub(1, a - 1):gsub("%s+$", "")), 1)
+	piece((text:sub(1, (a :: number) - 1):gsub("%s+$", "")), 1)
 	local img = IconData.new(row, key :: string, math.floor(label.TextSize * CAP + 0.5))
 	img.LayoutOrder = 2
 	img.ZIndex = label.ZIndex

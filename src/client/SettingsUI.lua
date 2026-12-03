@@ -40,7 +40,7 @@ local function apply(name: string, value: boolean)
 	if name == "reduced" then
 		UIMotion.reduced = value -- every module with motion reads this flag
 	elseif name == "legend" then
-		PowerBar.alwaysLegend = value
+		(PowerBar :: any).alwaysLegend = value
 	end
 	local set = toggles[name]
 	if set then
@@ -261,7 +261,7 @@ local function addScaleRow()
 			x0, v0 = input.Position.X, uiScale
 		end
 	end)
-	UserInputService.InputChanged:Connect(function(input)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			applyScale(v0 + 0.6 * (input.Position.X - x0) / width)
 		end
@@ -273,7 +273,8 @@ local function addScaleRow()
 			sendScale() -- only sent when the drag ends
 		end
 	end)
-	setScaleLook(uiScale)
+	local look = setScaleLook :: (number) -> () -- assigned just above
+	look(uiScale)
 end
 
 function SettingsUI.init(remotes: Instance)

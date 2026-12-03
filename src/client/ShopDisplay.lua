@@ -43,7 +43,7 @@ local function refresh(map: Instance, folder: Folder)
 		local names = if kind.key == "ball" then { ("Ball_%d"):format(tier) } else ItemKit.group("aura_" .. tier)
 		local entry: Shown = { parts = {}, top = CFrame.new(pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2, 0)), scale = kind.scale, lift = kind.lift }
 		for _, name in ipairs(names) do
-			table.insert(entry.parts, { part = ItemKit.clone(name, folder, kind.scale), name = name })
+			table.insert(entry.parts, { part = ItemKit.clone(name, folder, kind.scale) :: BasePart, name = name })
 		end
 		shown[kind.key] = entry
 		local label = tag and tag:FindFirstChild("Label", true)

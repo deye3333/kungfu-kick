@@ -131,7 +131,7 @@ function Plots.assign(player: Player): Plot?
 				per = if typeof(per) == "number" then per else 0
 				local belt = player:GetAttribute("Belt")
 				belt = if typeof(belt) == "number" then belt else 0
-				p.sign.Text = ("%s · %s Belt\n+$%s/s"):format(player.DisplayName, Econ.Belts[belt + 1] or "?", KickSim.fmt(per))
+				p.sign.Text = ("%s · %s Belt\n+$%s/s"):format(player.DisplayName, Econ.Belts[(belt :: number) + 1] or "?", KickSim.fmt(per :: number))
 			end
 			Conns.on(player, player:GetAttributeChangedSignal("CashPerSec"), show)
 			Conns.on(player, player:GetAttributeChangedSignal("Belt"), show)

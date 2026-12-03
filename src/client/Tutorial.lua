@@ -392,8 +392,9 @@ function Tutorial.init(playerGui: Instance, remotes: Instance)
 			task.wait(0.1)
 			if finaleUntil > 0 then -- the final line only counts its 4 seconds from when it actually appears (after the result card of kick 3)
 				if shown == 8 and not finaleShownAt then
-					finaleShownAt = os.clock()
-					finaleUntil = finaleShownAt + Tutorial.FinaleSeconds
+					local at = os.clock()
+					finaleShownAt = at
+					finaleUntil = at + Tutorial.FinaleSeconds
 				elseif os.clock() >= finaleUntil then
 					finaleUntil, finaleShownAt = 0, nil
 				end

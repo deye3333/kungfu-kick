@@ -1,3 +1,4 @@
+--!strict
 -- GROUND IMPACT BY STRENGTH (batch AF2). Client only, visuals only: listens to BallSim.Contact and never decides anything.
 -- Level of the FIRST ground contact, 1 to 5: by the distance marks the kick reaches (< 3: 1, 3 to 6: 2, 7 to 11: 3, 12 and more: 4),
 -- +1 Perfect, +1 Chi special, -1 Miss; a secret shot (secretTier > 0) is always 5. Every later bounce is one level lower (never below 1).
@@ -389,7 +390,7 @@ function ensureLoop()
 	if conn then
 		return
 	end
-	conn = RunService.RenderStepped:Connect(function(dt)
+	conn = RunService.RenderStepped:Connect(function(dt: number)
 		local live = BallSim.Live
 		if live.kick ~= kickSeen then -- a new kick: the lane was rebuilt, the pieces of the last kick go back to the pool
 			kickSeen = live.kick
@@ -512,7 +513,7 @@ function ImpactFX.play(level: number, x: number, floor: number, z: number, dir: 
 	if not UIMotion.reduced then
 		local linger = ImpactFX.Linger
 		KickProbe.event("landFx")
-		BallSim.impulse(shake, fov, stop, if linger then linger[math.clamp(level, 1, 5)] else 0) -- during the hit-stop the ball and the camera stand still while the effect keeps moving
+		BallSim.impulse(shake, fov, stop, if linger then (linger :: { number })[math.clamp(level, 1, 5)] else 0) -- during the hit-stop the ball and the camera stand still while the effect keeps moving
 	end
 	ensureLoop()
 end

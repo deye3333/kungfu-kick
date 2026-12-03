@@ -1,3 +1,4 @@
+--!strict
 -- Places the MAP modules made in Blender (ReplicatedStorage.KKE.MapMeshes, asset 110920776693841, built by blender/build_map_v1.py).
 -- LANE coordinates: x = sideways offset (negative is left), d = along the lane from the kick spot (the ball flies towards positive d), height = above the ground.
 -- Each module is one MeshPart with vertex colours; the module origin is at the centre of its base. No shapes are built from Parts in Studio.
@@ -27,7 +28,7 @@ MapKit.Spots = {
 	temple = Vector3.new(-72, 0, 8), -- in front of the Belt Up Shrine
 }
 if not require(script.Parent.Features).Rebirth then
-	MapKit.Spots.temple = nil -- batch AD1: Belt Up is parked: no spot, no ring, no marker, no panel
+	(MapKit.Spots :: any).temple = nil -- batch AD1: Belt Up is parked: no spot, no ring, no marker, no panel
 end
 MapKit.SpotName = { coach = "Coach Dojo", shop = "EQUIPMENT", temple = "Belt Up Shrine" }
 MapKit.SpotOpen = 5 -- studs: the panel opens by itself inside this range; the neon ring of the spot has exactly this radius

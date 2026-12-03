@@ -230,7 +230,7 @@ function Stands.init()
 		slots[i] = buildSlot(i, f)
 	end
 	for _, h in ipairs({ { x = 0, dz = 640, rot = 0 }, { x = -230, dz = 380, rot = 70 }, { x = 230, dz = 380, rot = -70 } }) do
-		table.insert(hills, { part = MapKit.place("MountainBackdrop", HIDE, f), x = h.x, dz = h.dz, rot = h.rot })
+		table.insert(hills, { part = MapKit.place("MountainBackdrop", HIDE, f) :: BasePart, x = h.x, dz = h.dz, rot = h.rot })
 	end
 	local clouds: { { model: Model, key: string } } = {}
 	if BRICK then
@@ -336,7 +336,7 @@ function Stands.init()
 		workspace:SetAttribute("KKE_StandsBuildMs", math.floor(Stands.buildSeconds * 1000))
 	end)
 	local inStudio = RunService:IsStudio()
-	RunService.RenderStepped:Connect(function(dt)
+	RunService.RenderStepped:Connect(function(dt: number)
 		if inStudio then -- Studio-only review aid: workspace attribute KKPreviewD (distance along the lane) parks the scenery there
 			local preview = workspace:GetAttribute("KKPreviewD")
 			if typeof(preview) == "number" then

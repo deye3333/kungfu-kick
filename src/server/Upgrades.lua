@@ -62,7 +62,7 @@ end
 -- COACH HINT: how many more Kick Power levels a normal PERFECT kick needs to pass the next mark (computed with KickSim on a copy of the state).
 -- Returns { wall = next mark, need = extra levels needed (0 = already enough, nil = more than 80 levels), done = all 20 marks passed }
 local lastInfo: { [Player]: number } = {}
-local function coachInfo(player: Player)
+local function coachInfo(player: Player): { [string]: any }?
 	local p = Profile.get(player)
 	local now = os.clock()
 	if not p or now - (lastInfo[player] or 0) < 0.3 then

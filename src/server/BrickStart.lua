@@ -146,7 +146,7 @@ for i = 1, 8 do
 end
 
 local function collide(name: string, origin: CFrame, parent: Instance)
-	for _, box in ipairs(BrickStart.Collide[name] or {}) do
+	for _, box in ipairs((BrickStart.Collide[name] or {}) :: { { number } }) do
 		BrickStart.block("Collide", origin * CFrame.new(box[1], box[2], box[3]), Vector3.new(box[4], box[5], box[6]), parent)
 	end
 end
