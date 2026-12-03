@@ -443,3 +443,10 @@ The owner (02/12, 20:01): buying the ball and the aura is enough, no boots.
 - Numbers: ankle step per sample at 15 - 19 was up to 159 degrees, now 12 / 3 / 11 / 8 / 11; toe height in Blender 0.43 - 0.49 (ground 0.43 - 0.45).
   In game one OK kick: stops at 979.9 = server, largest ankle step per rendered frame 62 degrees.
 - Left: samples 28 - 31 (the back swing before the hit) still step 60 - 80 degrees per sample; it was not part of the request.
+
+## G2 (03/12): brick reveal in game
+- New `client/RevealBricks.lua` (pool of 74 parts built at start: 46 bricks, core, pillar, 6 bolts, 14 embers, 6 figure blocks; local ColorCorrection under the camera, Lighting untouched). Flag `Features.RevealBricks = true`.
+- Kick flow: pit cracks take the rarity colour (`ImpactFX.rarityTone`), bricks leave the pit, orbit the core, lock feet-first, flash, stance; then the Discovery screen (`TeamUI.reveal` with opts.figure / opts.club: no second figure, no second sound, club line, 0.7x time). The cut to the own pitch is replaced by a banner while the flag is on.
+- `/kk reveal 1-6` (dev, picture only). Skip by click / tap / key after 0.6 s.
+- Test (MCP data): time to stance 1.32 s (Common), 1.88-1.90 s (Rare, two real kicks, stop 979.9 = server), 2.72 s (Legendary, Mythic); skip gives 0.65 s; instances created during the show 0 after the first run (first run grows the VfxKit pool: 18, then 10, then 2 Star3); longest frame 19-20 ms. Picture: `concept/g2/reveal_mythic_orbit.png`.
+- Not done: no new sound of its own (the rarity sound of the old reveal is used); placed footballers no longer get the pitch cut scene (banner only).

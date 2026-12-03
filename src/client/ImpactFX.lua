@@ -176,8 +176,9 @@ end
 local ensureLoop: () -> ()
 
 -- the glow colour of the cracks comes from this ONE function (a later batch colours it by the rarity of the player won)
+ImpactFX.rarityTone = nil :: Color3? -- batch G2: set by the kick flow while a kick with a footballer to reveal is in the air
 function ImpactFX.crackColor(_info: any, timingTone: Color3): Color3
-	return timingTone
+	return ImpactFX.rarityTone or timingTone
 end
 
 -- a flat ring of dust, hollow in the middle (it starts r0 studs away from the ball and runs outwards along the ground)

@@ -77,4 +77,9 @@ Features.SideWalls = true
 -- is a big mark (record bonus x5; Gems once: 25, 60, 100, then 140). Mark 2,000 only caps the numbers. false = The Wall at mark 20.
 Features.EndlessLane = true
 
+-- BRICK REVEAL (batch G2): the footballer won by a kick is assembled from bricks beside the landing pit (client/RevealBricks), the cracks of
+-- the pit glow in the rarity colour, and the camera cut to the own pitch (client/PitchCut) is not played. false = the Discovery scene and
+-- the pitch cut as before.
+Features.RevealBricks = true
+
 return Features

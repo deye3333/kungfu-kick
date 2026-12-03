@@ -1143,6 +1143,9 @@ end
 
 -- lets other panels (Shop, Shrine) share the panel frame, dark backdrop and toast line
 TeamUI.makePanel = makePanel
+function TeamUI.revealSound(rarity: number)
+	SFX.play(REVEAL_SOUND[rarity] or "rv_common")
+end
 TeamUI.revealNote = nil :: (() -> string?)? -- Tutorial: extra line under the player's name on the first Discovery screen
 -- the BUY button of an upgrade row in the Dojo panel (the Tutorial highlights this button)
 function TeamUI.shopBuyButton(key: string): GuiObject?
@@ -1167,13 +1170,17 @@ end
 -- Two cinematic black bars slide in; the rarity tag drops down; the real camera looks at the 3D player standing where the ball stopped
 -- (Epic and above get spinning 3D light rays behind); the name appears letter by letter; "+$X/s" counts up.
 -- Every tier: a tap or key press skips at once, otherwise it closes itself after Balance.Reveal.Auto[rarity] seconds. recruit is the data sent by the server.
-function TeamUI.reveal(recruit: any, where: Vector3)
+-- batch G2: opts.figure = the footballer already stands on the spot (client/RevealBricks built it and played the sound), opts.club = club name for the banner
+function TeamUI.reveal(recruit: any, where: Vector3, opts: { figure: boolean?, club: string? }?)
+	local hasFigure = opts ~= nil and opts.figure == true
 	local R = TeamConfig.Rarities[recruit.rarity]
 	local V = TeamConfig.Variants[recruit.variant]
 	local camera = workspace.CurrentCamera
 	local spot = Vector3.new(where.X, 0.25, where.Z + 6)
 	local big = recruit.rarity >= 4 -- Epic and above: light rays, light shake, wait for a tap
-	SFX.play(REVEAL_SOUND[recruit.rarity] or "rv_common") -- sound by rarity
+	if not hasFigure then
+		SFX.play(REVEAL_SOUND[recruit.rarity] or "rv_common") -- sound by rarity
+	end
 	PowerBar.setMode("hidden")
 
 	-- temporary anchor block in KKEPlots: PlotView builds the 3D player standing on it
@@ -1186,7 +1193,9 @@ function TeamUI.reveal(recruit: any, where: Vector3)
 	pad.Position = spot
 	pad:SetAttribute("Slot", 1)
 	pad:SetAttribute("NoLabel", true)
-	pad:SetAttribute("Card", TeamConfig.encode(recruit.name, recruit.rarity, recruit.variant, recruit.income))
+	if not hasFigure then
+		pad:SetAttribute("Card", TeamConfig.encode(recruit.name, recruit.rarity, recruit.variant, recruit.income))
+	end
 	pad.Parent = workspace:WaitForChild("KKEPlots")
 	-- 3D light rays spinning behind the player, coloured by rarity
 	local rays: { BasePart } = {}
@@ -1276,6 +1285,13 @@ function TeamUI.reveal(recruit: any, where: Vector3)
 	local tag = UIStyle.text(tagFace, (RARITY_UPPER[recruit.rarity] or R.name) .. (if V then " · " .. string.upper(V.name) else ""), 30, C.white)
 	tag.Size = UDim2.fromScale(1, 1)
 	tagHolder.Visible = false
+	if opts and opts.club and opts.club ~= "" then -- batch G2: the club of the footballer under the rarity tag
+		local club = UIStyle.text(layer, string.upper(opts.club), 24, C.goldLight)
+		club.Name = "RevealClub"
+		club.AnchorPoint = Vector2.new(0.5, 0)
+		club.Position = UDim2.new(0.5, 0, 0, 190)
+		club.Size = UDim2.fromOffset(700, 30)
+	end
 	local title = UIStyle.text(layer, "", 64, C.white)
 	title.Name = "RevealName"
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1377,6 +1393,9 @@ function TeamUI.reveal(recruit: any, where: Vector3)
 		end
 	end
 	local TOTAL = Balance.Reveal.Auto[recruit.rarity] or 2.6
+	if hasFigure then
+		TOTAL = math.max(1.6, TOTAL * 0.7) -- the brick show has already taken 1.3 - 2.7 s
+	end
 	local nameEnd = TOTAL * Balance.Reveal.NameFrac * 0.92 -- the name finishes appearing within the first 60%
 	local nameStart = math.min(0.3, nameEnd * 0.3)
 	local camTime = math.min(0.8, nameEnd)

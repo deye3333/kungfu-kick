@@ -32,6 +32,7 @@ local TeamUI = require(script.TeamUI)
 local GameUI = require(script.GameUI)
 local Letterbox = require(script.Letterbox)
 local PitchCut = require(script.PitchCut)
+local RevealBricks = require(script.RevealBricks)
 local NeonRings = require(script.NeonRings)
 local MapKit = require(KKE.MapKit)
 local VfxKit = require(script.VfxKit)
@@ -623,7 +624,10 @@ local function release()
 		end
 	end)
 	-- res.outcome = result already computed by the server (walls broken, stop position); the client only replays it and reports when done
+	-- batch G2: the cracks of the landing pit glow in the rarity colour of the footballer this kick has won
+	ImpactFX.rarityTone = if Features.RevealBricks and RevealBricks.ready and res.recruit then RevealBricks.Colors[math.clamp(math.floor(tonumber(res.recruit.rarity) or 1), 1, 6)] else nil
 	local result = BallSim.run(ballStart() + Vector3.new(0, 0.1, 0), res.outcome, plan, onBallEvent)
+	ImpactFX.rarityTone = nil
 	flying = false
 	ballFlying = false
 	SFX.windStop() -- ball stopped: wind fades out in 150 ms
@@ -653,10 +657,23 @@ local function release()
 	end
 	if res.recruit and not leaving then
 		-- ball blocked by the wall: the player appears IN FRONT of the wall (back toward the Kick Spot), not mixed into the wall
-		TeamUI.reveal(res.recruit, if o.wall then result.endPos - Vector3.new(0, 0, 12) else result.endPos)
+		local where = if o.wall then result.endPos - Vector3.new(0, 0, 12) else result.endPos
+		local bricks = Features.RevealBricks and RevealBricks.ready
+		if bricks then -- batch G2: assembled from bricks beside the pit, then the Discovery screen with the footballer already standing
+			PowerBar.setMode("hidden")
+			local spot = Vector3.new(where.X, 0.25, where.Z + 6)
+			TeamUI.revealSound(res.recruit.rarity)
+			local club = RevealBricks.play(res.recruit, Vector3.new(where.X, 0.3, where.Z), spot, CFrame.lookAt(spot + Vector3.new(4, 4.5, 10), spot + Vector3.new(0, 3, 0)))
+			TeamUI.reveal(res.recruit, where, { figure = true, club = club })
+			RevealBricks.clear()
+		else
+			TeamUI.reveal(res.recruit, where)
+		end
 		Letterbox.flash() -- white flash as the Discovery scene closes (batch AC7)
 		local rec = res.recruit
-		if rec.placed and typeof(rec.slot) == "number" then
+		if bricks and rec.placed and typeof(rec.slot) == "number" then
+			GameUI.banner(("On your pitch (slot %d)"):format(rec.slot), nil, 2, 0.24) -- the brick reveal replaces the cut to the own pitch
+		elseif rec.placed and typeof(rec.slot) == "number" then
 			task.wait(0.2) -- under the flash
 			PitchCut.play(rec.slot, rec.rarity) -- camera cut to the own pitch: the new footballer pops up on its pad (batch AC9; AD1: effect by rarity)
 		elseif not (rec.sold and rec.sold.self) and typeof(rec.bench) == "number" then
@@ -814,6 +831,9 @@ local function devCommand(c: any)
 	elseif c.cmd == "phone" then
 		UILayout.setPreview(if c.on then c.w else nil, if c.on then c.h else nil)
 		PowerBar.setResult(if c.on then ("[DEV] fake phone frame %d x %d"):format(c.w, c.h) else "[DEV] fake phone frame off")
+	elseif c.cmd == "reveal" then -- [DEV] the brick reveal of this rarity, picture only
+		task.spawn(RevealBricks.demo, c.rarity)
+		PowerBar.setResult(("[DEV] brick reveal, rarity %d"):format(c.rarity))
 	elseif c.cmd == "impact" then -- the next kick's first ground contact plays this impact level
 		if c.level == 0 then
 			ImpactFX.selfTest()
@@ -1026,6 +1046,7 @@ do
 	end)
 end
 PlotView.init()
+task.spawn(RevealBricks.init) -- batch G2: pool of the brick reveal
 Stands.init()
 -- the ball flew through a zone gate: show the club name of the zone (batch AC2)
 require(script.ZoneScenery).onEnter = function(zone: number)

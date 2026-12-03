@@ -50,7 +50,7 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 		local function int(v: any, lo: number, hi: number): number
 			return math.clamp(math.floor(tonumber(v) or lo), lo, hi)
 		end
-		local msg = "commands: /kk cash n (adds) · gems n (sets) · lv power|roll|luck|train n · ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
+		local msg = "commands: /kk cash n (adds) · gems n (sets) · lv power|roll|luck|train n · ball|aura 0-6 · tier 1-13 · best 0-20 · chi · timing miss|ok|good|perfect|off · belt 0-7 · give 1-6 [gold|rainbow] · reset · secret 1-4|off|test · selftest · flight cur|mid|high · vfx normal|perfect|weak · hold <seconds> · impact 1-5|test · reveal 1-6 · gate <height> · phone on|off|<width>x<height> · slow <0.1..1> · strobe on|off · probe on|off · data save|away <seconds>|wipe|test · tut reset|done|step <1-8> · audit · sfx status|test|on|off|<name>"
 		if cmd == "cash" then
 			local n = math.clamp(tonumber(a) or 0, 0, 1e30)
 			Profile.addCash(player, math.floor(n))
@@ -346,6 +346,9 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 			return
 		elseif cmd == "gate" then -- visual check only: a picture ball through the nearest zone gate at this height (client/GateSmash)
 			note:FireClient(player, { cmd = "gate", height = math.clamp(math.floor(tonumber(a) or 25), 1, 200) })
+			return
+		elseif cmd == "reveal" then -- visual check only (batch G2): the brick reveal of rarity 1-6 on the typer's device
+			note:FireClient(player, { cmd = "reveal", rarity = math.clamp(math.floor(tonumber(a) or 1), 1, 6) })
 			return
 		elseif cmd == "impact" then -- visual check only: ground impact level 1-5 on the next kick's first landing
 			note:FireClient(player, { cmd = "impact", level = if a == "test" then 0 else math.clamp(math.floor(tonumber(a) or 1), 1, 5) }) -- test = 20 in a row
