@@ -17,6 +17,7 @@ local IconData = require(script.Parent.IconData)
 
 local C = UIStyle.C
 local PowerBar = {}
+PowerBar.alwaysLegend = nil :: boolean? -- set by SettingsUI (Settings > always show the meter legend)
 
 local gui: ScreenGui
 local bar: Frame, marker: Frame, perfectZone: Frame, hint: TextLabel, tierLabel: TextLabel, multLabel: TextLabel

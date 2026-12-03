@@ -328,7 +328,7 @@ local function refreshHud()
 	elseif best >= Econ.WallCount then
 		nextLabel.Text = if shortNext then "The Wall reached · go to Shrine" else "The Wall reached · go to the Belt Up Shrine"
 	elseif shortNext then -- narrow screen (phone): shortened chip
-		nextLabel.Text = ("Next: Mark %d"):format(best + 1, math.floor(nextLeft * 100 + 0.5))
+		nextLabel.Text = ("Next: Mark %d"):format(best + 1)
 	else
 		nextLabel.Text = ("BEST %s · Next: Mark %d at %s · The Wall at %s"):format(UIStyle.meters(attr("BestM")), best + 1, UIStyle.meters(Econ.markD(best + 1, attr("Belt") + 1)), UIStyle.meters(Econ.markD(Econ.WallCount, attr("Belt") + 1)))
 	end

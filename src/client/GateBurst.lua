@@ -65,7 +65,8 @@ local function update(dt: number)
 	local n = 0
 	local busy = false
 	for pass = 1, 2 do
-		for _, it in ipairs(if pass == 1 then big else small) do
+		local list: { Brick } = if pass == 1 then big else small
+		for _, it in ipairs(list) do
 			if it.on then
 				it.t += dt
 				local t = it.t - it.delay
@@ -159,7 +160,7 @@ local function ensureLoop()
 	if conn then
 		return
 	end
-	conn = RunService.RenderStepped:Connect(function(dt)
+	conn = RunService.RenderStepped:Connect(function(dt: number)
 		local slow = workspace:GetAttribute("KKE_Slow")
 		update(if typeof(slow) == "number" then dt * math.clamp(slow, 0.1, 1) else dt)
 	end)
@@ -294,7 +295,8 @@ end
 -- puts every flying or crooked brick away on the next frame (the kick show was ended)
 function GateBurst.clear()
 	for pass = 1, 2 do
-		for _, it in ipairs(if pass == 1 then big else small) do
+		local list: { Brick } = if pass == 1 then big else small
+		for _, it in ipairs(list) do
 			if it.on then
 				it.t = it.life
 			end

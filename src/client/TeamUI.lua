@@ -227,7 +227,7 @@ local function splitName(name: string): (string, string, string)
 		end
 		return clubName, name, initials:sub(1, 3)
 	end
-	for pos, short in pairs(POS_SHORT) do
+	for pos: string, short: string in pairs(POS_SHORT) do
 		if name:sub(-#pos) == pos then
 			return pos, name:sub(1, #name - #pos - 1), short
 		end
@@ -769,7 +769,7 @@ local function refreshNow()
 		end
 		T(cell, nick, 14, C.white, 42, 18, 84, 17).TextTruncate = Enum.TextTruncate.AtEnd
 		T(cell, UIStyle.money(c.income) .. "/s", 14, C.green, 8, 42, 60, 18)
-		local tag = Instance.new(if on then "Frame" else "TextButton")
+		local tag = Instance.new(if on then "Frame" else "TextButton") :: GuiObject
 		tag.Position = UDim2.fromOffset(64, 42)
 		tag.Size = UDim2.fromOffset(60, 19)
 		tag.BackgroundColor3 = if on then EQUIPPED else C.blue

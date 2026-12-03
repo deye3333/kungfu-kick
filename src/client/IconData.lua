@@ -205,7 +205,7 @@ function IconData.inline(label: TextLabel, text: string)
 	local img = IconData.new(row, key :: string, math.floor(label.TextSize * CAP + 0.5))
 	img.LayoutOrder = 2
 	img.ZIndex = label.ZIndex
-	piece((text:sub(b + 1):gsub("^%s+", "")), 3)
+	piece((text:sub((b :: number) + 1):gsub("^%s+", "")), 3)
 end
 
 if CARTOON then

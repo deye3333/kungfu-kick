@@ -30,7 +30,7 @@ local GateSmash = {}
 
 local FAR = CFrame.new(0, -640, 0)
 local G = 60 -- gravity of the pieces (studs/s^2), as client/ImpactFX
-local KINDS = { { "FXBrick2", 16 }, { "FXBrick1", 12 }, { "FXChip", 12 } } -- 40 pieces, mixed in the pool order below
+local KINDS: { { any } } = { { "FXBrick2", 16 }, { "FXBrick1", 12 }, { "FXChip", 12 } } -- 40 pieces, mixed in the pool order below
 local PIECES = 40
 local RINGS = 2
 local LIFE, SHRINK_AT = 1.4, 1.0
@@ -192,7 +192,7 @@ local function ensureLoop()
 	if conn then
 		return
 	end
-	conn = RunService.RenderStepped:Connect(function(dt)
+	conn = RunService.RenderStepped:Connect(function(dt: number)
 		local slow = workspace:GetAttribute("KKE_Slow")
 		update(if typeof(slow) == "number" then dt * math.clamp(slow, 0.1, 1) else dt)
 	end)
