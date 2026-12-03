@@ -196,8 +196,9 @@ function TrainFeel.xpPop(at: Vector3, text: string, bonus: boolean)
 		if #pops >= 4 then
 			return
 		end
-		pop = newPop()
-		table.insert(pops, pop)
+		local fresh = newPop()
+		pop = fresh
+		table.insert(pops, fresh)
 	end
 	local p = pop :: Pop
 	p.busy = true

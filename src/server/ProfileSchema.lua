@@ -1,3 +1,4 @@
+--!strict
 -- SAVED FORM OF THE PROFILE (DataStore KK_Profile_v1): default table, version migration, filling missing fields, CLAMPING every number on load.
 -- Pure module (no DataStore calls, no yield): DataService handles read/write and the session lock, PlayerData wires it to the runtime state.
 -- The saved table holds only numbers, strings, booleans and tables with STRING keys or contiguous arrays (DataStore rejects sparse numeric keys, NaN, infinity).

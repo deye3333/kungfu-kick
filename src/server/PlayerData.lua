@@ -1,3 +1,4 @@
+--!strict
 -- WIRES DATA SAVING INTO THE RUNNING GAME: pick the store, load the profile on join, autosave, save on leave, BindToClose, offline income.
 -- DataService handles read/write + session lock; ProfileSchema handles the saved form + number clamping; this module only coordinates per Player.
 --   * Store: `KK_Profile_v1`, key `u_<UserId>`; Studio uses its own store `KK_Profile_studio`. If Studio has API Services off it runs

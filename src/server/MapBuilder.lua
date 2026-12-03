@@ -1,3 +1,4 @@
+--!strict
 -- Builds the STATIC part of the map around the Kick Spot from modules made in Blender (via MapKit): ground, plaza, Kick Spot,
 -- Coach Dojo, Boots & Ball Shop, Belt Up Shrine, decorations. The six pitches are built by Plots (also from Blender modules).
 -- From d = 120 onward (stands, spectators, trees, flags, lane ground following the ball) the client builds it in the Stands module.
@@ -106,7 +107,7 @@ function MapBuilder.build()
 		if not stand then
 			stand = ItemKit.place("Shop_Pedestal", at, map)
 		end
-		(stand :: Instance).Name = "Pedestal_" .. key
+		(stand :: any).Name = "Pedestal_" .. key
 		local tag = ItemKit.place("Shop_Tag", MapKit.at(86, -8 + (i - 1) * 8 + 2.4, 90, 1.6), map)
 		tag.Name = "Tag_" .. key
 		local gui = Instance.new("SurfaceGui")

@@ -1,3 +1,4 @@
+--!strict
 -- SPECIAL MOVE (Chi at 100, the x2 power is already in the server's numbers): the VISUAL part on the client. The server changes nothing.
 -- Meshes made in Blender (ReplicatedStorage.KKE.PowerMeshes, blender/build_power_v1.py); the mesh's +Z lies along the ball's flight direction.
 --   No Chi       FORCE KICK    faint white cone trailing the ball + a big shock ring released every 0.25 s
@@ -61,11 +62,12 @@ local function take(name: string, color: Color3, neon: boolean, alpha: number): 
 	end
 	local p = table.remove(list)
 	if not p or not p.Parent then
-		p = (KKE:WaitForChild("PowerMeshes"):FindFirstChild(name) :: BasePart):Clone()
+		local fresh = (KKE:WaitForChild("PowerMeshes"):FindFirstChild(name) :: BasePart):Clone()
 		pcall(function()
-			(p :: any).DoubleSided = true -- cone and thin ribbons: draw both faces
+			(fresh :: any).DoubleSided = true -- cone and thin ribbons: draw both faces
 		end)
-		p.Parent = root
+		fresh.Parent = root
+		p = fresh
 	end
 	local part = p :: BasePart
 	part.Name = name

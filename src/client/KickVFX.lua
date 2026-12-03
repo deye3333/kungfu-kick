@@ -1,3 +1,4 @@
+--!strict
 -- Client-side kick effects, SEPARATE from the animation: they only follow the kicking foot (RightFoot), ball position, contact frame and level.
 -- Parameters follow blender/kick_vfx_v4_report.json. Hit-stop is only a client-side freeze of a few frames, it does not change the server result.
 --   weak     (MISS timing): almost no effect
@@ -8,6 +9,7 @@ local VfxKit = require(script.Parent.VfxKit)
 local PowerFX = require(script.Parent.PowerFX)
 
 local KickVFX = {}
+KickVFX.color = nil :: Color3? -- set by init.client on release (the meter colour); nil = white ring
 
 local WHITE, BLUE, GOLD = Color3.new(1, 1, 1), Color3.fromRGB(143, 216, 255), Color3.fromRGB(255, 197, 49)
 KickVFX.Params = {

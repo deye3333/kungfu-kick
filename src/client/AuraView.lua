@@ -44,7 +44,7 @@ local function build(player: Player, tier: number): Record
 		local p = ItemKit.clone(spec.name, folder)
 		p.Material = if spec.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		p.Transparency = spec.alpha or 0
-		table.insert(r.parts, { part = p, spec = spec, size = p.Size })
+		table.insert(r.parts, { part = p :: BasePart, spec = spec, size = p.Size })
 	end
 	records[player] = r
 	return r

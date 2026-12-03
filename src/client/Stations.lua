@@ -1,3 +1,4 @@
+--!strict
 -- STATIONS (batch W1; training moved into the mini pitches in batch AA1), HUD side for the local player:
 --   * TRAINING SPOT on the player's own mini pitch (walls, rings, labels and the drill itself are drawn by client/TrainingSpot).
 --     Stepping into the neon ring starts training (server clock, 1 rep per second): the character glides onto the stance facing the wall and is locked there;

@@ -75,7 +75,7 @@ end
 
 -- REAL NUMBERS for the Shrine panel (3 columns Lose, Keep, Gain): the server computes and sends them, the client does not recompute. Read-only, rate-limited.
 local lastInfo: { [Player]: number } = {}
-local function info(player: Player)
+local function info(player: Player): { [string]: any }?
 	local p = Profile.get(player)
 	local now = os.clock()
 	if not p or now - (lastInfo[player] or 0) < 0.3 then

@@ -104,12 +104,13 @@ function UIBar.new(parent: Instance, o: { [string]: any }): Bar
 		fill.Visible = v > 0
 		local goal = UDim2.fromScale(v, 1)
 		if animate and v > 0 and not UIMotion.reduced then
-			tween = TweenService:Create(
+			local t = TweenService:Create(
 				fill,
 				TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 				{ Size = goal }
 			)
-			tween:Play()
+			tween = t
+			t:Play()
 		else
 			fill.Size = goal
 		end

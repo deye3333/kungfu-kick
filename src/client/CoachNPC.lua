@@ -27,7 +27,7 @@ function CoachNPC.init()
 		local relBody, relLegs = home:ToObjectSpace(body.CFrame), home:ToObjectSpace(legs.CFrame)
 		local relHead = (home * NECK):ToObjectSpace(head.CFrame)
 		local yaw = 0
-		RunService.RenderStepped:Connect(function(dt)
+		RunService.RenderStepped:Connect(function(dt: number)
 			if not body.Parent then
 				return
 			end
