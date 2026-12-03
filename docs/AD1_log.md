@@ -433,3 +433,13 @@ The owner (02/12, 20:01): buying the ball and the aura is enough, no boots.
 - Left open: the HUD Kick Power icon is still a boot picture (no new asset tonight); the inactive tab text is pale; pictures concept\sh1\ball_card.png
   and bag.png (no shop_wide: picture limit); tier-growing cinematic VFX for ball and Chi needs new Blender assets (trail / burst meshes per tier).
   The test profile was reset for the test and rebuilt by commands: numbers as before, players re-given by rarity (18 instead of 15, other names).
+
+## 03/12 morning: G1, right ankle of the kick pose
+
+- Source: blender\kick_vfx_v4.blend. The right foot copies the world rotation of the empty IKTarget_Right (baked key per frame). Its keys of
+  samples 16 - 18 of all three takes (THUONG, PERFECT, YEU) were turned about 150 degrees. Replaced by a slerp between the keys of samples 15 and 19.
+  Saved as blender\kick_vfx_v5_anklefix.blend (v4 untouched); exported with blender\export_v5_lua.py to KickData.lua, KickData_Perfect.lua,
+  KickData_Weak.lua (only the RightAnkle line changed in each).
+- Numbers: ankle step per sample at 15 - 19 was up to 159 degrees, now 12 / 3 / 11 / 8 / 11; toe height in Blender 0.43 - 0.49 (ground 0.43 - 0.45).
+  In game one OK kick: stops at 979.9 = server, largest ankle step per rendered frame 62 degrees.
+- Left: samples 28 - 31 (the back swing before the hit) still step 60 - 80 degrees per sample; it was not part of the request.
