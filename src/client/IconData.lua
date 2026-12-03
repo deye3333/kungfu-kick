@@ -78,7 +78,17 @@ function IconData.posOf(playerName: string): string
 	return "pos_mf"
 end
 
+-- batch G3: icons that are one image each (blender/tierfx/build_tierfx.py: ball + fist, 256 x 256)
+IconData.Single = { kick_power = "rbxassetid://125641803015013" } :: { [string]: string }
+
 function IconData.apply(image: ImageLabel, name: string): boolean
+	local one = IconData.Single[name]
+	if one then
+		image.Image = one
+		image.ImageRectSize = Vector2.zero
+		image.ImageRectOffset = Vector2.zero
+		return true
+	end
 	local qi = Q.names[name]
 	if qi then
 		image.Image = IconData.SheetQ

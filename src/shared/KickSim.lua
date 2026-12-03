@@ -300,11 +300,11 @@ function KickSim.selftest()
 		end
 		add("V6", bad)
 	end
-	do -- B1 (batch SH1): the ball of tier k gives the Kick Power of the old boots k and the Cash of the old ball k, for the sum of both prices
+	do -- B1 (batch SH1): the ball of tier k gives the Kick Power of the old boots k and the Cash of the old ball k, for the sum of both prices (batch G3: tier 1 is 500, not the sum 1,500)
 		local bad = {}
 		local oldBoots = { 1, 1.25, 1.6, 2.0, 2.6, 3.4, 4.5 }
 		local oldBall = { 1, 1.2, 1.45, 1.75, 2.1, 2.6, 3.2 }
-		local oldPrice = { 0, 500 + 1e3, 8e3 + 15e3, 120e3 + 200e3, 1.5e6 + 2.5e6, 20e6 + 30e6, 300e6 + 400e6 }
+		local oldPrice = { 0, 500, 8e3 + 15e3, 120e3 + 200e3, 1.5e6 + 2.5e6, 20e6 + 30e6, 300e6 + 400e6 }
 		local base = KickSim.newState(1)
 		base.best = Econ.WallCount -- no first-time bonus in the comparison
 		local r0 = KickSim.resolveKick(base, 2, nil, nil, 500)

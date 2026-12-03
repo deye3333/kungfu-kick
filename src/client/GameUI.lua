@@ -660,7 +660,7 @@ local function refreshStore()
 	local info = TABS[tab]
 	for i, t in ipairs(tabFaces) do
 		t.face.BackgroundColor3 = if i == tab then C.gold else C.panel2
-		t.label.TextColor3 = if i == tab then C.ink else C.sub
+		t.label.TextColor3 = if i == tab then C.ink else C.white -- batch G3: the tab that is not selected reads clearly (was the dim sub colour)
 	end
 	local own, use = attr(info.own), attr(info.use)
 	local have = if info.gems then attr("Gems") else cashNow()

@@ -33,6 +33,7 @@ local GameUI = require(script.GameUI)
 local Letterbox = require(script.Letterbox)
 local PitchCut = require(script.PitchCut)
 local RevealBricks = require(script.RevealBricks)
+local TierFX = require(script.TierFX)
 local NeonRings = require(script.NeonRings)
 local MapKit = require(KKE.MapKit)
 local VfxKit = require(script.VfxKit)
@@ -377,6 +378,7 @@ local function filmKick(tier: string, special: boolean?)
 	end
 	KickProbe.event("stopEnd")
 	fx.release(ballPos, dir)
+	TierFX.fly(dir) -- batch G3
 	if powerImpact then -- Special Move: star flash twice as big, three shock rings, FOV +12, scene brightens again, name banner slides out
 		powerImpact(ballPos, dir)
 		powerImpact = nil
@@ -435,6 +437,7 @@ local function resetCamera()
 end
 
 local function finish()
+	TierFX.stop()
 	busy = false
 	leavable, leaving = false, false
 	resetCamera()
@@ -468,6 +471,7 @@ local function onBallEvent(kind: string, d: any)
 		if d.level < 3 then
 			SFX.play("ball_land", { gain = 1 })
 		end
+		TierFX.land(d.level) -- batch G3: the burst of the ball tier and the Chi tier
 		KickProbe.event("landSound")
 	elseif kind == "bounce" then
 		SFX.play("ball_land", { gain = math.max(1 - 0.2 * d.n, 0.3) })
@@ -737,6 +741,7 @@ local function beginCharge()
 	world = res.w
 	Lane.begin(laneX :: number, res.seed, res.walls, res.w)
 	placeTee()
+	TierFX.charge(ballStart()) -- batch G3: the pieces of the ball tier and the Chi tier gather around the ball
 	PowerBar.setResult("")
 	PowerBar.setCombo("")
 	PowerBar.start(res.t0)
@@ -1047,6 +1052,9 @@ do
 end
 PlotView.init()
 task.spawn(RevealBricks.init) -- batch G2: pool of the brick reveal
+if Features.TierFX then
+	task.spawn(TierFX.init) -- batch G3: pool of the tier effects
+end
 Stands.init()
 -- the ball flew through a zone gate: show the club name of the zone (batch AC2)
 require(script.ZoneScenery).onEnter = function(zone: number)

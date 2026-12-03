@@ -157,7 +157,7 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	end
 	powerLabel:GetPropertyChangedSignal("TextBounds"):Connect(placePlus)
 	powerRow:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePlus)
-	IconData.glyph(powerRow:FindFirstChild("Icon") :: Instance, "up_power") -- v2 icon
+	IconData.glyph(powerRow:FindFirstChild("Icon") :: Instance, "kick_power") -- batch G3: ball + fist (was the boot: boots are no longer bought)
 	powerRow.AnchorPoint = Vector2.zero -- UI v2: Power sits top left, below the belt chip
 	powerRow.Position = UDim2.fromOffset(24, 76)
 	PowerBar.plusHolder, PowerBar.plusFace = plusHolder, plus

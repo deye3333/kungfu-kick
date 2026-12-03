@@ -76,6 +76,12 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 			k[cmd] = n
 			p[own] = math.max(p[own], n)
 			msg = ("%s tier %d"):format(cmd, n)
+		elseif cmd == "own" and (a == "ball" or a == "aura") then -- batch G3: /kk own ball|aura n sets the highest tier OWNED (to test buying again)
+			local n = int(b, 0, 6)
+			local own = "own" .. string.upper(string.sub(a, 1, 1)) .. string.sub(a, 2)
+			p[own] = n
+			k[a] = math.min(k[a], n)
+			msg = ("%s owned up to tier %d"):format(a, n)
 		elseif cmd == "best" then
 			local n = int(a, 0, Econ.WallCount)
 			k.best = n

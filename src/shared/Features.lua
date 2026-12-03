@@ -82,4 +82,8 @@ Features.EndlessLane = true
 -- the pitch cut as before.
 Features.RevealBricks = true
 
+-- TIER EFFECTS (batch G3): the equipped ball tier and Chi tier add their own pieces to the charge, the flight and the landing
+-- (client/TierFX). false = kicks look the same for every tier, as before.
+Features.TierFX = true
+
 return Features

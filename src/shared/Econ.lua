@@ -127,8 +127,9 @@ end
 -- Kick Power multiplier the boots of tier k had (power), keeps its own Cash multiplier (mult) and costs what both cost together.
 --   before: boots x1 / 1.25 / 1.6 / 2.0 / 2.6 / 3.4 / 4.5 for 0 / 500 / 8e3 / 120e3 / 1.5e6 / 20e6 / 300e6
 --           balls x1 / 1.2 / 1.45 / 1.75 / 2.1 / 2.6 / 3.2 for 0 / 1e3 / 15e3 / 200e3 / 2.5e6 / 30e6 / 400e6
+-- batch G3 (03/12): the Cloud Ball (tier 1) costs 500 instead of 1,500, so a new player buys it after a few kicks; the other tiers keep the sum.
 Econ.Balls = {
-	{ name = "Leather Ball", power = 1, mult = 1, price = 0 }, { name = "Cloud Ball", power = 1.25, mult = 1.2, price = 1.5e3 }, { name = "Bronze Ball", power = 1.6, mult = 1.45, price = 23e3 },
+	{ name = "Leather Ball", power = 1, mult = 1, price = 0 }, { name = "Cloud Ball", power = 1.25, mult = 1.2, price = 500 }, { name = "Bronze Ball", power = 1.6, mult = 1.45, price = 23e3 },
 	{ name = "Jade Ball", power = 2.0, mult = 1.75, price = 320e3 }, { name = "Fire Ball", power = 2.6, mult = 2.1, price = 4e6 }, { name = "Thunder Ball", power = 3.4, mult = 2.6, price = 50e6 },
 	{ name = "Meteor Ball", power = 4.5, mult = 3.2, price = 700e6 },
 }
