@@ -87,7 +87,10 @@ end
 
 local function send(act: string, a: number?, b: number?)
 	task.spawn(function()
-		local ok, msg = action:InvokeServer(act, a, b)
+		local called, ok, msg = pcall(action.InvokeServer, action, act, a, b)
+		if not called then
+			return -- the server call failed (server error or player leaving): change nothing
+		end
 		if ok and (act == "sell" or act == "sellCommon") then
 			SFX.play("coins") -- player sold
 			require(script.Parent.VfxKit).celebrate("sell") -- style v1 stars (batch AC11)
@@ -389,8 +392,8 @@ local coachHint: TextLabel
 local coachInfoRemote: RemoteFunction
 local function askCoach()
 	task.spawn(function()
-		local info = coachInfoRemote:InvokeServer()
-		if typeof(info) ~= "table" then
+		local called, info = pcall(coachInfoRemote.InvokeServer, coachInfoRemote)
+		if not called or typeof(info) ~= "table" then
 			return
 		end
 		local text: string
@@ -439,7 +442,10 @@ end
 local function buy(key: string, count: any)
 	local card = shopCards[key]
 	task.spawn(function()
-		local ok, msg = upgradeAction:InvokeServer(key, count)
+		local called, ok, msg = pcall(upgradeAction.InvokeServer, upgradeAction, key, count)
+		if not called then
+			ok, msg = false, nil -- the server call failed: shake the row, say nothing
+		end
 		if ok then
 			UIMotion.flash(card.face, C.white, C.panel2) -- the row flashes on a successful purchase
 			UIMotion.pop(card.next, 1.3, 0.25) -- the number pops

@@ -584,7 +584,8 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 		end })
 	end
 
-	---------------------------------------------------------------- input: hold the KICK button or the F key, release to kick	local held = false
+	---------------------------------------------------------------- input: hold the KICK button or the F key, release to kick
+	local held = false
 	local function down()
 		if not held then
 			held = true

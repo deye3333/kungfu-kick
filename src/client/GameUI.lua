@@ -753,7 +753,10 @@ local function buildStore()
 		local entry: any = { holder = holder, ring = ring, name = name, mult = mult, strip = strip, viewport = viewport, camera = cam, empty = empty, tier = i - 1 }
 		local bh, bf, bl = UIStyle.button(card, "", 22, { size = UDim2.fromOffset(CARD_W - 28, 62), pos = UDim2.fromOffset(14, 344), color = C.green, radius = 16, stroke = 5, shadow = 5 }, function()
 			task.spawn(function()
-				local ok, msg = shopAction:InvokeServer(TABS[tab].key, entry.tier)
+				local called, ok, msg = pcall(shopAction.InvokeServer, shopAction, TABS[tab].key, entry.tier)
+				if not called then
+					return -- the server call failed (server error or player leaving): change nothing
+				end
 				if ok then
 					UIMotion.flash(card, C.white, C.panel2)
 					-- batch U4: a new tier bought and an owned tier put on have their own sounds (pack_fx); the old one while it is not loaded
@@ -826,8 +829,8 @@ local function refreshTemple()
 		return
 	end
 	task.spawn(function()
-		local info = rebirthInfo:InvokeServer() -- real numbers computed by the server; the client does not recompute
-		if typeof(info) ~= "table" then
+		local called, info = pcall(rebirthInfo.InvokeServer, rebirthInfo) -- real numbers computed by the server; the client does not recompute
+		if not called or typeof(info) ~= "table" then
 			return
 		end
 		templeCan = info.can == true
@@ -970,7 +973,10 @@ local function buildTemple()
 			end
 			holding += 1
 			drum = nil -- held the full 1 second: let the gong at the end of the drum roll ring out
-			local ok, msg = rebirthAction:InvokeServer()
+			local called, ok, msg = pcall(rebirthAction.InvokeServer, rebirthAction)
+			if not called then
+				ok, msg = false, nil -- the server call failed: shake the button, say nothing
+			end
 			if ok then
 				SFX.play("rebirth")
 				require(script.Parent.VfxKit).celebrate("belt") -- style v1 Belt Up burst (batch AC11)

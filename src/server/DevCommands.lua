@@ -14,6 +14,11 @@ local Team = require(script.Parent.Team)
 local Rebirth = require(script.Parent.Rebirth)
 local DevCommands = {}
 
+-- Commands that write the SAVED economy (Cash, Gems, levels, tiers, belt, cards). On a live server the owner's real
+-- profile would keep these values (and they would count on any leaderboard), so they work in Studio only unless this is true.
+local LIVE_ECONOMY_CMDS = false
+local ECONOMY_CMDS = { cash = true, gems = true, lv = true, ball = true, aura = true, own = true, best = true, tier = true, belt = true, give = true, chi = true }
+
 local function allowed(player: Player): boolean
 	if RunService:IsStudio() then
 		return true
@@ -47,6 +52,10 @@ function DevCommands.init(remotes: Instance, states: { [Player]: any })
 		end
 		local k = p.kick
 		local cmd, a, b = words[2], words[3], words[4]
+		if ECONOMY_CMDS[cmd or ""] and not LIVE_ECONOMY_CMDS and not RunService:IsStudio() then
+			note:FireClient(player, ("[DEV] /kk %s changes saved data: Studio only (LIVE_ECONOMY_CMDS in DevCommands)"):format(cmd))
+			return
+		end
 		local function int(v: any, lo: number, hi: number): number
 			return math.clamp(math.floor(tonumber(v) or lo), lo, hi)
 		end

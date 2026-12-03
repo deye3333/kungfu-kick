@@ -333,7 +333,7 @@ function Tutorial.init(playerGui: Instance, remotes: Instance)
 		finaleUntil = 0
 		hide()
 		task.spawn(function()
-			action:InvokeServer("skip")
+			pcall(action.InvokeServer, action, "skip") -- if it fails the server still sees the tutorial as open; the next join shows it again
 		end)
 	end)
 	-- pointer tip facing the target (a square rotated 45 degrees, under the bubble background)

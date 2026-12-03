@@ -10,7 +10,7 @@ local KickSim = require(KKE:WaitForChild("KickSim"))
 
 local Profile = {}
 
-Profile.Version = 2
+-- (the saved-data version lives in ProfileSchema.Version; this in-memory table has none)
 -- upgrade name (Econ.Upgrades) -> key in kick.L
 Profile.LKey = { Power = "pw", Roll = "roll", Luck = "lk", Train = "hl" }
 local MapKit = require(KKE:WaitForChild("MapKit"))
@@ -21,7 +21,6 @@ function Profile.create(player: Player)
 	local kick = KickSim.newState(1)
 	kick.L.hl = 0
 	local p = {
-		version = Profile.Version,
 		gems = 0,
 		belt = 0, -- 0 White .. 7 Black; world w = belt + 1
 		martial = 0, -- Martial Points (nowhere to spend yet)
