@@ -290,7 +290,7 @@ function ProfileSchema.sanitize(raw: any): ({ [string]: any }, { { pid: string, 
 		elseif type(key) == "string" and SETTING_VOLUMES[key] and type(val) == "number" and val == val and val ~= math.huge and val ~= -math.huge then
 			out.settings[key] = math.floor(math.clamp(val, 0, 1) * 20 + 0.5) / 20
 		elseif key == "uiScale" and type(val) == "number" and val == val and val ~= math.huge and val ~= -math.huge then -- batch AE2
-			out.settings[key] = math.floor(math.clamp(val, 0.6, 1.4) * 20 + 0.5) / 20
+			out.settings[key] = math.floor(math.clamp(val, 0.6, 1.2) * 20 + 0.5) / 20
 		end
 	end
 	return out, sold

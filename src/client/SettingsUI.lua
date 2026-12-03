@@ -185,13 +185,13 @@ local function addSlider(name: string, title: string, desc: string)
 	sliders[name](volumes[name])
 end
 
--- UI SCALE (batch AE2): slider 60% to 140% in 5% steps, live preview while dragging, value label, RESET. The value is applied at once
+-- UI SCALE (batch AE2): slider 60% to 120% in 5% steps (batch U1: was 140%), live preview while dragging, value label, RESET. The value is applied at once
 -- (client/UILayout.setUserScale: every screen HUD root = automatic scale x this value; 3D world labels are not affected) and sent to the
 -- server only when the drag ends. The drag is measured from where it started, so the slider does not run away while the UI resizes under it.
 local uiScale = 1
 local setScaleLook: ((number) -> ())? = nil
 local function applyScale(v: number)
-	uiScale = math.floor(math.clamp(v, 0.6, 1.4) * 20 + 0.5) / 20
+	uiScale = math.floor(math.clamp(v, 0.6, 1.2) * 20 + 0.5) / 20
 	UILayout.setUserScale(uiScale)
 	if setScaleLook then
 		setScaleLook(uiScale)
@@ -247,7 +247,7 @@ local function addScaleRow()
 	end)
 	resetLabel.TextColor3 = C.ink
 	setScaleLook = function(v: number)
-		local u = (v - 0.6) / 0.8
+		local u = (v - 0.6) / 0.6
 		fill.Size = UDim2.fromScale(u, 1)
 		knob.Position = UDim2.fromScale(u, 0.5)
 		pct.Text = ("%d%%"):format(math.floor(v * 100 + 0.5))
@@ -257,13 +257,13 @@ local function addScaleRow()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			width = math.max(track.AbsoluteSize.X, 1)
-			applyScale(0.6 + 0.8 * math.clamp((input.Position.X - track.AbsolutePosition.X) / width, 0, 1)) -- a click jumps to that value
+			applyScale(0.6 + 0.6 * math.clamp((input.Position.X - track.AbsolutePosition.X) / width, 0, 1)) -- a click jumps to that value
 			x0, v0 = input.Position.X, uiScale
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			applyScale(v0 + 0.8 * (input.Position.X - x0) / width)
+			applyScale(v0 + 0.6 * (input.Position.X - x0) / width)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)

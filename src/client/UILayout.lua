@@ -41,7 +41,7 @@ local P = UILayout.Phone
 local camera = workspace.CurrentCamera
 local preview: Vector2? = nil
 local roots: { { frame: Frame, scale: UIScale, minHeight: number?, minWidth: number? } } = {}
--- batch AE2: the player's own UI Scale (Settings, 0.6 to 1.4). Final scale of every root = automatic scale x this value.
+-- batch AE2: the player's own UI Scale (Settings, 0.6 to 1.2). Final scale of every root = automatic scale x this value.
 UILayout.userScale = 1
 local clusters: { any } = {}
 local listeners: { (string) -> () } = {}
@@ -155,9 +155,9 @@ function UILayout.root(screen: ScreenGui, minHeight: number?, minWidth: number?)
 	return f
 end
 
--- batch AE2: sets the player's UI Scale (clamped 0.6 to 1.4) and re-applies every root at once
+-- batch AE2: sets the player's UI Scale (clamped 0.6 to 1.2) and re-applies every root at once
 function UILayout.setUserScale(v: number)
-	UILayout.userScale = math.clamp(v, 0.6, 1.4)
+	UILayout.userScale = math.clamp(v, 0.6, 1.2)
 	if UILayout.refresh then
 		UILayout.refresh(true)
 	else

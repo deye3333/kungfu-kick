@@ -432,16 +432,16 @@ function DataTest.run(): { { name: string, pass: boolean, detail: string } }
 	case("uiScale: default on an old profile, clamp low and high, NaN, string, table, save and load round trip", function()
 		local Settings = require(script.Parent.Settings)
 		local c = Settings.cleanScale
-		local okClean = c(0.1) == 0.6 and c(9) == 1.4 and c(0.83) == 0.85 and c(1) == 1 and c(0 / 0) == nil and c(math.huge) == nil and c("big") == nil and c({}) == nil and c(true) == nil
+		local okClean = c(0.1) == 0.6 and c(9) == 1.2 and c(0.83) == 0.85 and c(1) == 1 and c(0 / 0) == nil and c(math.huge) == nil and c("big") == nil and c({}) == nil and c(true) == nil
 		local old = ProfileSchema.sanitize({ v = 3, settings = { reduced = true } })
 		local low = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 0.2 } })
 		local high = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 7 } })
 		local bad = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 0 / 0 } })
 		local bad2 = ProfileSchema.sanitize({ v = 3, settings = { uiScale = "1.2" } })
 		local bad3 = ProfileSchema.sanitize({ v = 3, settings = { uiScale = { 1 } } })
-		local again = ProfileSchema.sanitize({ v = 3, settings = { uiScale = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 1.23 } }).settings.uiScale } })
-		local ok = okClean and old.settings.uiScale == nil and low.settings.uiScale == 0.6 and high.settings.uiScale == 1.4 and bad.settings.uiScale == nil and bad2.settings.uiScale == nil and bad3.settings.uiScale == nil and again.settings.uiScale == 1.25
-		return ok, ("old profile: %s (client default 1.0); 0.2 became %s; 7 became %s; NaN, text, table dropped; 1.23 saved and loaded as %s"):format(tostring(old.settings.uiScale), tostring(low.settings.uiScale), tostring(high.settings.uiScale), tostring(again.settings.uiScale))
+		local again = ProfileSchema.sanitize({ v = 3, settings = { uiScale = ProfileSchema.sanitize({ v = 3, settings = { uiScale = 1.13 } }).settings.uiScale } })
+		local ok = okClean and old.settings.uiScale == nil and low.settings.uiScale == 0.6 and high.settings.uiScale == 1.2 and bad.settings.uiScale == nil and bad2.settings.uiScale == nil and bad3.settings.uiScale == nil and again.settings.uiScale == 1.15
+		return ok, ("old profile: %s (client default 1.0); 0.2 became %s; 7 became %s; NaN, text, table dropped; 1.13 saved and loaded as %s"):format(tostring(old.settings.uiScale), tostring(low.settings.uiScale), tostring(high.settings.uiScale), tostring(again.settings.uiScale))
 	end)
 	case("secret shot book: missing on an old profile, clamped, wrong types dropped, save and load round trip", function()
 		local old = ProfileSchema.sanitize({ v = 3, cash = 10, stats = { kicks = 9 } })

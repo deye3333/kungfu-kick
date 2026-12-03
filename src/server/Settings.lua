@@ -16,14 +16,14 @@ function Settings.cleanVolume(value: any): number?
 	end
 	return math.floor(math.clamp(value, 0, 1) * 20 + 0.5) / 20
 end
-Settings.Scales = { uiScale = true } -- batch AE2: the player's UI Scale, number 0.6..1.4, rounded to 0.05
+Settings.Scales = { uiScale = true } -- batch AE2: the player's UI Scale, number 0.6..1.2 (batch U1: was 1.4), rounded to 0.05
 
 -- clamp a UI Scale sent by the client: only finite numbers; returns nil on wrong type, NaN or infinity
 function Settings.cleanScale(value: any): number?
 	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
 		return nil
 	end
-	return math.floor(math.clamp(value, 0.6, 1.4) * 20 + 0.5) / 20
+	return math.floor(math.clamp(value, 0.6, 1.2) * 20 + 0.5) / 20
 end
 local last: { [Player]: number } = {}
 local lastScale: { [Player]: number } = {}
