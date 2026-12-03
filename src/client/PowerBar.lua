@@ -46,7 +46,8 @@ local chipRate: TextLabel
 -- HUD groups that slide out / in when the screen changes: { obj, home, away, screens they show on }
 local CollectionService = game:GetService("CollectionService")
 -- power meter colours (batch AD1): position on the meter (0 = bottom, 1 = top) -> colour
-local METER_STOPS = { { 0, Color3.fromHex("FF2E2E") }, { 0.35, Color3.fromHex("FF7A1A") }, { 0.65, Color3.fromHex("FFC21A") }, { 0.88, Color3.fromHex("FFF06A") }, { 1, Color3.fromHex("FFFFFF") } }
+-- batch G4 (the owner's picture, 02/12 21:06): green at the bottom, then yellow, orange, red at the top
+local METER_STOPS = { { 0, Color3.fromHex("3BE35A") }, { 0.38, Color3.fromHex("FFE23A") }, { 0.68, Color3.fromHex("FF8A1F") }, { 1, Color3.fromHex("FF2E2E") } }
 local function meterColor(p: number): Color3
 	for i = 2, #METER_STOPS do
 		local a, b = METER_STOPS[i - 1], METER_STOPS[i]
@@ -61,6 +62,7 @@ local bagCount: TextLabel? = nil
 local glows: { Frame } = {}
 local barStroke: UIStroke? = nil
 local glowOn = false
+local fillClip: Frame? = nil -- batch G4: the coloured fill grows from the bottom up to the needle
 local hudMode = "main"
 local kickFocus = false -- true while the player stands in the kick zone: only Power and the KICK button stay
 local groups: { { obj: GuiObject, home: UDim2, away: UDim2, modes: { [string]: boolean } } } = {}
@@ -218,7 +220,7 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	-- rounded frame, so nothing square sticks out. The Perfect zone at the top is marked with two small ink ticks; the timing thresholds
 	-- are untouched (Balance.Rhythm). While charging, the meter has a soft pulsing neon aura in the colour under the marker; the outline and
 	-- the marker take that colour too (PowerBar.chargeColor is also used for the 3D charge aura and the contact shock ring).
-	local barHolder, barFace = UIStyle.box(gui, { size = UDim2.fromOffset(60, 384), pos = UDim2.fromOffset(758, 138), color = Color3.fromHex("2A2440"), radius = 30, stroke = 4, shadow = 6 })
+	local barHolder, barFace = UIStyle.box(gui, { size = UDim2.fromOffset(64, 384), pos = UDim2.new(0.5, -182, 0, 150), color = Color3.fromHex("2A2440"), radius = 32, stroke = 6, shadow = 6 }) -- batch G4: left of the character (the ball lies to the right), thick ink outline
 	PowerBar.barFace = barFace
 	bar = barHolder
 	for _, extra in ipairs({ "Gloss", "Shine" }) do -- the theme gloss of coloured boxes does not belong on the groove
@@ -241,14 +243,32 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 		UIStyle.corner(g, 30 + 7 * i)
 		glows[i] = g
 	end
+	-- batch G4: "inner" is the groove inside the outline; the coloured fill is a full-height gradient pill seen through a clip frame that
+	-- grows from the bottom to the needle, so the bar FILLS as the needle climbs
+	local inner = Instance.new("Frame")
+	inner.Name = "Inner"
+	inner.BackgroundTransparency = 1
+	inner.Position = UDim2.fromOffset(8, 8)
+	inner.Size = UDim2.new(1, -16, 1, -16)
+	inner.Parent = barFace
+	local clip = Instance.new("Frame")
+	clip.Name = "Clip"
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.AnchorPoint = Vector2.new(0, 1)
+	clip.Position = UDim2.fromScale(0, 1)
+	clip.Size = UDim2.fromScale(1, 0)
+	clip.Parent = inner
+	fillClip = clip
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BorderSizePixel = 0
 	fill.BackgroundColor3 = Color3.new(1, 1, 1)
-	fill.Position = UDim2.fromOffset(7, 7)
-	fill.Size = UDim2.new(1, -14, 1, -14)
-	fill.Parent = barFace
-	UIStyle.corner(fill, 23)
+	fill.AnchorPoint = Vector2.new(0, 1)
+	fill.Position = UDim2.fromScale(0, 1)
+	fill.Size = UDim2.new(1, 0, 0, 384 - 16)
+	fill.Parent = clip
+	UIStyle.corner(fill, 24)
 	local grad = Instance.new("UIGradient")
 	grad.Rotation = 90 -- keypoint 0 = top
 	local seq = {}
@@ -259,19 +279,22 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	grad.Parent = fill
 	local R = Balance.Rhythm
 	PowerBar.perfectFrom = R.Zones[#R.Zones - 1].top
-	for _, sx in ipairs({ 0, 1 }) do -- two small ink ticks where the Perfect zone begins
-		local tick = Instance.new("Frame")
-		tick.AnchorPoint = Vector2.new(sx, 0.5)
-		tick.Position = UDim2.fromScale(sx, 1 - PowerBar.perfectFrom)
-		tick.Size = UDim2.fromOffset(13, 4)
-		tick.BackgroundColor3 = C.ink
-		tick.BorderSizePixel = 0
-		tick.Parent = fill
-	end
-	perfectZone = Instance.new("Frame") -- kept only as the target of the old "entered Perfect" flash
-	perfectZone.BackgroundTransparency = 1
-	perfectZone.Size = UDim2.new()
-	perfectZone.Parent = fill
+	-- batch G4: the Perfect zone is a bright band at the top of the groove (always lit, above the fill) with an ink line under it and its name beside it
+	perfectZone = Instance.new("Frame")
+	perfectZone.Name = "PerfectBand"
+	perfectZone.BackgroundColor3 = C.white
+	perfectZone.BorderSizePixel = 0
+	perfectZone.Size = UDim2.fromScale(1, 1 - PowerBar.perfectFrom)
+	perfectZone.ZIndex = 2
+	perfectZone.Parent = inner
+	UIStyle.corner(perfectZone, 24)
+	UIStyle.stroke(perfectZone, 3, C.gold).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local tag = UIStyle.text(barHolder, "PERFECT", 22, C.goldLight)
+	tag.Name = "PerfectTag"
+	tag.AnchorPoint = Vector2.new(0, 0.5)
+	tag.Position = UDim2.new(1, 14, (1 - PowerBar.perfectFrom) / 2, 8)
+	tag.Size = UDim2.fromOffset(130, 26)
+	tag.TextXAlignment = Enum.TextXAlignment.Left
 	marker = Instance.new("Frame")
 	marker.AnchorPoint = Vector2.new(0.5, 0.5)
 	marker.Size = UDim2.fromOffset(80, 12)
@@ -283,21 +306,21 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	UIStyle.corner(marker, 6)
 	UIStyle.stroke(marker, 4).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	hint = UIStyle.text(barHolder, "RELEASE TO KICK!", 34, C.white)
-	hint.AnchorPoint = Vector2.new(0.5, 0)
-	hint.Position = UDim2.new(0.5, 0, 1, 22)
+	hint.AnchorPoint = Vector2.new(0.5, 1) -- batch G4: above the bar (under it the text lay over the ball)
+	hint.Position = UDim2.new(0.5, 0, 0, -18)
 	hint.Size = UDim2.fromOffset(360, 40)
-	tierLabel = UIStyle.text(barHolder, "", 44, C.white)
-	tierLabel.AnchorPoint = Vector2.new(0, 0.5)
-	tierLabel.Position = UDim2.new(1, 26, 0.36, 0)
+	tierLabel = UIStyle.text(barHolder, "", 44, C.white) -- batch G4: result and multiplier to the LEFT of the bar (the character stands on its right)
+	tierLabel.AnchorPoint = Vector2.new(1, 0.5)
+	tierLabel.Position = UDim2.new(0, -26, 0.36, 0)
 	tierLabel.Size = UDim2.fromOffset(300, 54)
-	tierLabel.TextXAlignment = Enum.TextXAlignment.Left
+	tierLabel.TextXAlignment = Enum.TextXAlignment.Right
 	tierLabel.Rotation = -6
 	tierLabel.Visible = false
 	multLabel = UIStyle.text(barHolder, "", 26, C.gold)
-	multLabel.AnchorPoint = Vector2.new(0, 0.5)
-	multLabel.Position = UDim2.new(1, 30, 0.36, 46)
+	multLabel.AnchorPoint = Vector2.new(1, 0.5)
+	multLabel.Position = UDim2.new(0, -30, 0.36, 46)
 	multLabel.Size = UDim2.fromOffset(240, 30)
-	multLabel.TextXAlignment = Enum.TextXAlignment.Left
+	multLabel.TextXAlignment = Enum.TextXAlignment.Right
 	multLabel.Visible = false
 	bar.Visible = false
 
@@ -506,8 +529,8 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 		return Vector2.zero, L.W * 0.52, PH.PowerBar.top * L.k
 	end, apply = function(mode: string)
 		local phone = mode == "phone" -- the "RELEASE TO KICK!" text moves to the left of the meter so it does not drop off the bottom of the screen
-		hint.AnchorPoint = if phone then Vector2.new(1, 0.5) else Vector2.new(0.5, 0)
-		hint.Position = if phone then UDim2.new(0, -18, 0.86, 0) else UDim2.new(0.5, 0, 1, 22)
+		hint.AnchorPoint = if phone then Vector2.new(1, 0.5) else Vector2.new(0.5, 1)
+		hint.Position = if phone then UDim2.new(0, -18, 0.86, 0) else UDim2.new(0.5, 0, 0, -18)
 		hint.TextXAlignment = if phone then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
 	end })
 	UILayout.cluster(legend, { f = function() -- timing guide (first kicks): to the right of the power meter, above the Streak chip
@@ -595,6 +618,9 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 			-- the marker follows the server's real timing exactly
 			local p = KickSim.barPos(workspace:GetServerTimeNow() - t0)
 			marker.Position = UDim2.fromScale(0.5, 1 - p)
+			if fillClip then
+				fillClip.Size = UDim2.fromScale(1, p)
+			end
 			-- neon aura in the colour under the marker, gently pulsing; outline and marker take the colour
 			local col = meterColor(p)
 			PowerBar.chargeColor = col
@@ -604,10 +630,7 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 				g.BackgroundColor3 = col
 				g.BackgroundTransparency = 0.55 + 0.13 * i + pulse
 			end
-			marker.BackgroundColor3 = col:Lerp(Color3.new(1, 1, 1), 0.4)
-			if barStroke then
-				barStroke.Color = col
-			end
+			marker.BackgroundColor3 = col:Lerp(Color3.new(1, 1, 1), 0.4) -- (batch G4: the outline stays ink)
 			local now = p > PowerBar.perfectFrom
 			if now and not inPerfect then
 				UIMotion.flash(perfectZone, C.goldLight, C.white) -- the white zone flashes when the marker enters the Perfect zone
@@ -703,6 +726,7 @@ end
 function PowerBar.stop()
 	t0 = nil
 	hint.Visible = false
+	UIMotion.pop(bar, 1.1, 0.22) -- batch G4: a light bounce on release
 	task.delay(1.1, function()
 		if not t0 then
 			bar.Visible = false
@@ -723,6 +747,19 @@ function PowerBar.showTier(tier: string, mult: number)
 	if tier == "PERFECT" and not UIMotion.reduced then
 		flashLayer.BackgroundTransparency = 0.75
 		UIMotion.tween(flashLayer, "fade", TweenInfo.new(0.08), { BackgroundTransparency = 1 })
+		-- batch G4: the bar shakes for 0.3 s and the Perfect band flashes gold
+		UIMotion.flash(perfectZone, C.gold, C.white)
+		local face = PowerBar.barFace :: GuiObject
+		local home = face.Position
+		task.spawn(function()
+			local started = os.clock()
+			while os.clock() - started < 0.3 do
+				local k = 1 - (os.clock() - started) / 0.3
+				face.Position = home + UDim2.fromOffset(math.sin(os.clock() * 70) * 7 * k, math.cos(os.clock() * 55) * 3 * k)
+				RunService.RenderStepped:Wait()
+			end
+			face.Position = home
+		end)
 	end
 end
 

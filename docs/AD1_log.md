@@ -459,3 +459,10 @@ The owner (02/12, 20:01): buying the ball and the aura is enough, no boots.
 - New dev command `/kk own ball|aura n` (sets the owned tier, to test buying again).
 - Test (MCP data): selftest PASS (B1 included). Ball 6 + Chi 6: 17 pieces while charging, 17 in flight, 30 at the landing (10 shards, 3 bolts, 2 rings), stop 2915.7 = server. Ball 1 + Chi 0: 2 / 2 / 8, stop 1151.9 = server. Buying: tier 2 before tier 1 refused; tier 1 bought, Cash down by 512 on a balance of 1.37e18 (500 at the float step of that balance). Profile put back to ball 0 / own 0, Chi 0 / own 0.
 - Not done / not seen: only one picture (contact frame, tier 6: pieces mostly hidden behind the leg); flight and landing of the tiers not seen by eye; tiers 2-5 not played; no sound of their own; the ball tiers do not change the trail colour (the trail keeps the timing tone).
+
+## G4 (03/12): new power bar
+- `client/PowerBar.lua`: pill 64 x 384 with a 6 px ink outline (the outline no longer takes the charge colour), colours green -> yellow -> orange -> red from the bottom, the fill GROWS from the bottom to the needle (clip frame over a full-height gradient pill), Perfect zone = a bright white band with a gold edge at the top + the word PERFECT beside it, light bounce on release (pop 1.1), on Perfect the bar shakes 0.3 s and the band flashes gold. Timing thresholds untouched (Balance.Rhythm).
+- Place: anchored to the screen centre (0.5, -182 design px), left of the character; "RELEASE TO KICK!" moved above the bar, the result word and multiplier to the left of the bar.
+- Test (MCP data, viewport 2374 x 1112): bar 905..1003 x 173..766; body of the character from x 1009; ball on the tee at (1347, 837): not covered; a 3.5 s hold filled 0.00..1.00 with at most 0.016 per frame; Perfect shake measured 7.8 px; kicks 1314.7 and 2173.1 = server.
+- Not seen by eye: both pictures of this part missed the charge (the capture tool only runs after the mouse tool has finished). No flag (the old look is in git 62eea69).
+- Seen in passing: the LEAVE button lies over the landing pit during the reveal and over the "HOLD MOUSE" hint (handled in G6).
