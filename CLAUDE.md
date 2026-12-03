@@ -10,6 +10,10 @@ Vault dùng chung cho mọi game Roblox của anh Nhật, truy cập qua MCP ser
 - Cuối việc lớn, dùng `record_work` để ghi lại đã làm gì ở Kungfu Kick.
 - Không Save/Publish place Roblox khi chưa hỏi anh Nhật.
 
+## Tài liệu
+
+Bản đồ code (remote, vòng đá, dữ liệu, file sinh tự động): `docs/ARCHITECTURE.md`. Chuẩn code và checklist trước khi Publish: `docs/WORKFLOW.md`.
+
 ## Lint
 
 Trước khi báo xong việc sửa `src`, chạy selene: `& "$env:USERPROFILE\.rokit\bin\selene.exe" src` và không để thêm lỗi mới. Không chạy StyLua hàng loạt lên `src` khi chưa hỏi anh Nhật.
