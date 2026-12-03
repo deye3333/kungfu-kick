@@ -16,6 +16,9 @@ SecretShot.Tiers = {
 	{ name = "HEAVEN BREAKER", odds = 10000, force = 10, color = Color3.fromRGB(30, 26, 40), edge = Color3.fromRGB(255, 205, 60) },
 } :: { Tier }
 SecretShot.Count = #SecretShot.Tiers
+-- batch G5: length of the secret shot cutscene (client/SecretCutData: 125 samples at 30 fps). With Features.SecretCut the client plays it
+-- instead of the run-up and the server widens the time window of the kick by the difference.
+SecretShot.CutSeconds = 124 / 30
 SecretShot.AnnounceFrom = 3 -- tiers from this one on are announced to the whole server
 
 -- a valid tier number (1 .. Count) or 0 for anything else

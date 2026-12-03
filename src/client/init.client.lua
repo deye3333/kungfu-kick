@@ -416,6 +416,67 @@ local function filmKick(tier: string, special: boolean?)
 	end)
 end
 
+-- SECRET SHOT CUTSCENE (batch G5): replaces filmKick for a secret shot. The body, the ball on the tee and the camera play the samples of
+-- client/SecretCutData; then the character walks back and the flight starts as after any kick. Returns false when nothing could be played.
+local function playSecretCut(tier: number, o: any): boolean
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not char or not root then
+		return false
+	end
+	local startPos = Vector3.new(kickX, root.Position.Y, kickZ)
+	root.CFrame = CFrame.lookAt(startPos, startPos + kickCF.LookVector)
+	root.Anchored = true
+	kickPlaying = true
+	Letterbox.show()
+	PowerBar.setMode("hidden") -- only the cutscene and its banner are on the screen
+	if chargeSound then
+		SFX.stop(chargeSound, 0.03)
+		chargeSound = nil
+	end
+	local dir = kickCF.LookVector
+	local took = SecretCutscene.play(tier, {
+		character = char,
+		kickCFrame = kickCF,
+		outcome = o,
+		ground = Vector3.new(kickX, ballStart().Y - 0.75, kickZ), -- the ball rests 0.75 above the ground in the samples
+		ball = teeBall,
+		ballBase = teeBase,
+		cancelled = function()
+			return leaving
+		end,
+		onContact = function(at: Vector3)
+			SFX.impact(KICK_SOUND.PERFECT)
+			SFX.play("cheer_short", { delay = 0.15 })
+			Stands.cheer()
+			if powerImpact then
+				powerImpact(at, dir)
+				powerImpact = nil
+			end
+		end,
+	})
+	if took <= 0 then
+		root.Anchored = false
+		kickPlaying = false
+		Letterbox.hide()
+		return false
+	end
+	Letterbox.flash() -- white flash on the cut from the cutscene to the flight
+	task.delay(0.3, Letterbox.hide)
+	TierFX.fly(dir)
+	if plan then
+		plan.shake = if UIMotion.reduced then 0 else 1
+	end
+	task.spawn(function()
+		root.Anchored = false
+		if not leaving then
+			walkBack(char, root, startPos)
+		end
+		kickPlaying = false
+	end)
+	return true
+end
+
 -- CAMERA RESET (batch AD3): the ONE place that gives the camera back after a kick, whatever way the kick ended: field of view to the default 70
 -- within 0.3 s, the Humanoid as subject, and the normal follow camera unless a kick spot is held (there the stance camera takes over).
 local DEFAULT_FOV = 70
@@ -560,8 +621,7 @@ local function release()
 	plan.trailTint = if secretTier > 0 then SecretShot.glow(secretTier) else nil
 	if secretTier > 0 then
 		headline = "SECRET SHOT · " .. headline
-		SecretShotFX.banner(secretTier)
-		SecretCutscene.play(secretTier, { character = player.Character, kickCFrame = kickCF, outcome = o })
+		SecretShotFX.banner(secretTier, Features.SecretCut and SecretCutscene.ready)
 	end
 	plan.perfect = res.tier == "PERFECT" or o.special or secretTier > 0 -- brighter, thicker trail
 	plan.world = world -- batch AF1: the flight shape needs the zone gate distances of this world
@@ -598,7 +658,10 @@ local function release()
 		m.d, m.tier, m.special, m.secret, m.wall = o.d, res.tier, o.special == true, secretTier, o.wall == true
 		m.sync, m.slowMo = Features.KickSync, Features.LaunchSlowMo
 	end
-	filmKick(if o.special then "PERFECT" else res.tier, o.special) -- Special Move uses the PERFECT pose
+	-- batch G5: a secret shot plays its cutscene instead of the run-up (and the normal run-up when the cutscene is not available)
+	if not (secretTier > 0 and Features.SecretCut and SecretCutscene.ready and playSecretCut(secretTier, o)) then
+		filmKick(if o.special then "PERFECT" else res.tier, o.special) -- Special Move uses the PERFECT pose
+	end
 	clearTee()
 	meterMax, progressMax = 0, 0
 	playScale = 1
@@ -1052,6 +1115,9 @@ do
 end
 PlotView.init()
 task.spawn(RevealBricks.init) -- batch G2: pool of the brick reveal
+if Features.SecretCut then
+	task.spawn(SecretCutscene.init) -- batch G5: dome of the secret shot cutscene
+end
 if Features.TierFX then
 	task.spawn(TierFX.init) -- batch G3: pool of the tier effects
 end

@@ -17,7 +17,7 @@ Features.BrickLane = true
 Features.BrickTex = "v2"
 -- SECRET SHOTS (batch AF3s): the server rolls a rare kick tier for every accepted kick (shared/SecretShot). false = never rolled, the game
 -- plays exactly as before; the owner's dev command /kk secret 1-4 still forces the next kick, to try it out.
-Features.SecretShots = false
+Features.SecretShots = true -- batch G5 (03/12): on, the cutscene test passed
 -- GATE BOARDS (batch AF4): false = a zone gate is only its two posts beside the lane (club colours on the posts); the sign board, the
 -- beam and the slab across the lane are not built, so nothing stands above the lane. The club name of a new zone shows on the HUD
 -- instead. Also switches off the gate smash and the "under or over the bar" rule of the AF1 flight. true = the full gate as before.
@@ -85,5 +85,9 @@ Features.RevealBricks = true
 -- TIER EFFECTS (batch G3): the equipped ball tier and Chi tier add their own pieces to the charge, the flight and the landing
 -- (client/TierFX). false = kicks look the same for every tier, as before.
 Features.TierFX = true
+
+-- SECRET SHOT CUTSCENE (batch G5): a secret shot plays the SKY BICYCLE cutscene (client/SecretCutscene) instead of the normal run-up; the
+-- server allows the kick SecretShot.CutSeconds more (minus the normal run-up). false = a secret shot uses the normal run-up.
+Features.SecretCut = true
 
 return Features

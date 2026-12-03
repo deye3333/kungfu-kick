@@ -426,6 +426,11 @@ ReleaseKick.OnServerInvoke = function(player, clientTime)
 		s.minShow = T + delay + hold
 		s.showTime = T + delay + hold + (if res.wall then 1.1 else 0) -- The Wall: hit-stop and the short rebound
 	end
+	if secret > 0 and Features.SecretCut then -- batch G5: the cutscene replaces the run-up, so the show is that much longer
+		local extra = math.max(SecretShot.CutSeconds - RUNUP, 0)
+		s.minShow += extra
+		s.showTime += extra
+	end
 	s.settleAt = 0
 	s.pending = { cash = res.cash, perfect = ri == 4 }
 	s.phase, s.phaseAt = "flying", now
