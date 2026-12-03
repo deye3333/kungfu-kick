@@ -1,3 +1,4 @@
+--!strict
 -- TRAINING SPOT (batch AA1): every mini pitch has its own wall-ball training spot in the free strip at the front of the pitch.
 -- This module holds the 13 station tiers (name, wall mesh, ball mesh, effect colour), the Blender-made mesh assets and the spot layout.
 -- Templates live in ReplicatedStorage.KK_Training (built by tools\BuildPlace.lua from the asset ids below; FBX from blender\build_train_tiers.py).

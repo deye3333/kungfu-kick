@@ -1,3 +1,4 @@
+--!strict
 -- Formulas shared by client + server (ECONOMY V2, batch E). Every number comes from Econ.
 -- resolveKick is the CORE of one kick: the server calls it to decide the result, the client only replays the result the server sends back.
 local Balance = require(script.Parent.Balance)
@@ -64,7 +65,7 @@ function KickSim.damageStage(leftPct: number): number
 end
 
 -- Brand-new state of one player in world w (the part resolveKick reads and writes)
-function KickSim.newState(w: number?)
+function KickSim.newState(w: number?): { [string]: any } -- open table: Profile adds L.hl and kick.shoe later
 	return { w = w or 1, L = { pw = 0, roll = 0, lk = 0 }, ball = 0, aura = 0, best = 0, streak = 0, chi = 0 }
 end
 

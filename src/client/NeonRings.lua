@@ -1,3 +1,4 @@
+--!strict
 -- NEON MARKERS of every "stand here" interaction spot (batch AC7 supplement). Every spot that works by standing in it gets one:
 -- a steady neon line on the ground that follows the EXACT trigger area (the same radius / rectangle the code checks), plus a bright piece
 -- that runs around it (one lap in about 3 seconds). While the local player stands inside, the line is brighter and runs faster.

@@ -1,3 +1,4 @@
+--!strict
 -- KICK FILM DRESSING (batch AC7): two black bars at the top and bottom of the screen while the kick is filmed, and a white flash.
 --   Letterbox.show()  bars slide in over 0.15 s (each 9% of the screen height, 7% on a small screen)
 --   Letterbox.hide()  bars slide out over 0.25 s

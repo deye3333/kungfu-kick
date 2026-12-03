@@ -15,8 +15,8 @@ local ShopDisplay = {}
 
 local player = Players.LocalPlayer
 local KINDS = {
-	{ key = "ball", list = Econ.Balls, own = "OwnBall", gems = false, lift = 1.05, scale = 1 },
-	{ key = "aura", list = Econ.Auras, own = "OwnAura", gems = true, lift = 0.15, scale = 0.42 },
+	{ key = "ball", list = Econ.Balls :: { any }, own = "OwnBall", gems = false, lift = 1.05, scale = 1 },
+	{ key = "aura", list = Econ.Auras :: { any }, own = "OwnAura", gems = true, lift = 0.15, scale = 0.42 },
 }
 type Shown = { parts: { { part: BasePart, name: string } }, top: CFrame, scale: number, lift: number }
 local shown: { [string]: Shown } = {}

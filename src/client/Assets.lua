@@ -1,3 +1,4 @@
+--!strict
 -- Assets uploaded to Roblox for Kungfu Kick. The ONLY place where ids need filling in after an upload; if left empty the game uses shapes built from parts.
 --   IconSheet: image F:\KungfuKick\ui_assets\icons_sheet.png (1024 x 768, 4 x 3 grid, each cell 256 x 256), drawn by tools\make_icons.ps1.
 local Assets = {}

@@ -1,3 +1,4 @@
+--!strict
 -- Distance shown to the player (metres). It is now the REAL distance on the lane: 1 stud = 1 m,
 -- wall N sits exactly at KickSim.wallZ(N) = 1000 * 3^(N-1) studs (1,000, 3,000, 9,000, ...).
 -- The client (HUD, wall labels) and the server (records, later leaderboards) share this module.

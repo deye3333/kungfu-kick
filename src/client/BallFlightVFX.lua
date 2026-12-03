@@ -1,3 +1,4 @@
+--!strict
 -- The ball's IN-FLIGHT effects, separate from the animation and from the kick's tier: they depend only on the ball's REAL instantaneous SPEED.
 -- k = clamp((v - V_MIN) / (V_MAX - V_MIN), 0, 1). As the ball slows down the effects fade out by themselves. Direction follows the real velocity.
 -- Per the table in blender/kick_vfx_v4_report.json: wind streaks = round(10 x k) lines, wind cone when k > 0.55,

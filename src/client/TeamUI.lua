@@ -1251,7 +1251,7 @@ function TeamUI.reveal(recruit: any, where: Vector3, opts: { figure: boolean?, c
 	shade.BorderSizePixel = 0
 	shade.ZIndex = 0
 	shade.Parent = layer
-	for _, beam in ipairs({ { 240, R.color, 0.78 }, { 120, C.white, 0.8 } }) do
+	for _, beam in ipairs({ { 240, R.color, 0.78 }, { 120, C.white, 0.8 } } :: { { any } }) do
 		local b = Instance.new("Frame")
 		b.AnchorPoint = Vector2.new(0.5, 0)
 		b.Position = UDim2.new(0.5, 0, 0, 70)

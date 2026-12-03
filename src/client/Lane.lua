@@ -1,3 +1,4 @@
+--!strict
 -- The player's own lane, built on the client (rule V3, batch V).
 -- 19 distance marks (a pair of stone posts with a number board, plus a flat line across the grass) and ONE wall at mark 20:
 -- The Wall. It has no HP and never breaks; a kick that reaches it slams into it and drops.

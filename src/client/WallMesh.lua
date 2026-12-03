@@ -1,3 +1,4 @@
+--!strict
 -- THE WALL mesh builder (batch W2). The only part kept from the old wall-break module: it places the Blender-made full-wall mesh
 -- and its frame (ReplicatedStorage.KKE.WallMeshes, sizes in shared/WallData). The Wall has no HP and never breaks, so there is
 -- no tile grid, crack or debris code any more (the old module lives in the backups only).

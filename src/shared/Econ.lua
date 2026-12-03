@@ -1,3 +1,4 @@
+--!strict
 -- ECONOMY V2 (batch E, 01/12): ONE single table of numbers for the whole game. Every module reads numbers from here and sets none of its own.
 -- Numbers come from the designer's 30-run simulation: an average player breaks the wall-20 boss after ~51 minutes, ~10 million Cash, ~179 kicks.
 -- Do NOT change numbers here on your own; if something looks wrong, report it to the designer.

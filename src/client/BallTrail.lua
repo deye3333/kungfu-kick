@@ -1,3 +1,4 @@
+--!strict
 -- The ball's tail trail in flight, done the same way as in Blender (ball_trail in build_kick_vfx_v4.py):
 -- a ribbon of SEGMENTS (TrailSegment mesh exported from Blender) joining the ball's past positions, so it bends along the flight path by itself.
 -- Segment count and width follow the intensity k of the real speed (BallFlightVFX.k); for "curl" flights and PERFECT kicks the ribbon twists around the flight axis.

@@ -1,3 +1,4 @@
+--!strict
 -- CLUB ZONES along the kick lane (batch AC2): each of the 10 clubs owns the stretch between two pairs of marks (Econ.clubOfMark).
 -- This module holds the scenery of each zone: which Blender-made props stand behind the stands, how often, and the light ground tone.
 -- All meshes come from ONE asset (blender\build_zones.py -> KK2_Zones.fbx); templates live in ReplicatedStorage.KK_Zones

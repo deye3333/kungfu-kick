@@ -1,3 +1,4 @@
+--!strict
 -- Kungfu Kick Evolution: all balance numbers (shared by client + server). Numbers follow GDD v0.2.
 local Econ = require(script.Parent.Econ)
 local Balance = {}

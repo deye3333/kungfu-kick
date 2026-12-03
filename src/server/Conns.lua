@@ -1,3 +1,4 @@
+--!strict
 -- PER-PLAYER CONNECTIONS on the server: collected in one table per player, all disconnected at PlayerRemoving (does not rely on the Player being destroyed).
 --   Conns.on(player, signal, fn)  instead of  signal:Connect(fn)
 local Players = game:GetService("Players")

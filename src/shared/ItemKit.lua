@@ -1,3 +1,4 @@
+--!strict
 -- Places the ITEMS made in Blender (ReplicatedStorage.KKE.ItemMeshes, assets in ItemData.AssetId, built by blender/build_items_v1.py):
 -- boots, balls, Chi (aura), guide arrows, the shop's stands / shelves / price tags, the Coach split into 3 parts.
 -- Each item is one vertex-coloured MeshPart with its own origin (sole of the foot, ball centre, ground under the feet...). No shapes are built from Parts.

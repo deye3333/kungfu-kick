@@ -1,3 +1,4 @@
+--!strict
 -- Plays one kick on the client (rule V3, batch V). The SERVER decides where the ball stops (KickSim.resolveKick);
 -- this module only replays that result and never decides anything.
 --
