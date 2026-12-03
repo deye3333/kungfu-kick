@@ -23,6 +23,7 @@ local Tuning = require(script.Parent.Tuning)
 local ZoneData = require(KKE.ZoneData)
 local BallTrail = require(script.Parent.BallTrail)
 local BallTrail2 = require(script.Parent.BallTrail2)
+local TierFX = require(script.Parent.TierFX)
 local ImpactFrames = require(script.Parent.ImpactFrames)
 local FlightModel = require(KKE.FlightModel)
 local Features = require(KKE.Features)
@@ -105,10 +106,13 @@ end
 -- it accelerates to the chase view (CAM_BLEND seconds, ease-in) and stays STRAIGHT behind the ball on the lane axis (no yaw, level horizon),
 -- 12 to 16 studs back, 3.5 above, looking a little ahead of the ball; FOV up to 90 with speed.
 local CAM_PULL = 0.2
+local JOIN = 0.15
 local CAM_BLEND = 0.55
 local DUST = Color3.fromHex("FFF8EA")
--- batch AF4: tone of the trail by timing (Miss, OK, Good, Perfect); a Chi special is gold, a secret shot has its tier colour
-local TONE = { Color3.fromRGB(196, 204, 216), Color3.fromRGB(255, 250, 235), Color3.fromRGB(57, 182, 255), Color3.fromRGB(255, 197, 49) }
+-- batch U2: the trail has the colour of the BALL TIER the player has equipped (TierFX.Ball; the plain Leather Ball is cream). The timing
+-- (Miss, OK, Good, Perfect) only makes it thinner or thicker and dimmer or brighter (BallTrail2). A Chi special is gold, a secret shot has
+-- its tier colour, as before.
+local LEATHER = Color3.fromRGB(255, 250, 235)
 local DIRT = Color3.fromHex("8E4E25")
 
 local function slowRate(): number
@@ -259,8 +263,11 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		level = if marks < 3 then 1 elseif marks < 7 then 2 elseif marks < 12 then 3 else 4
 		level += (if ri == 4 then 1 else 0) + (if outcome.special then 1 else 0) - (if ri == 1 then 1 else 0)
 		level = if secret then 5 else math.clamp(level, 0, 5)
-		local tint: Color3 = plan.trailTint or (if outcome.special then Color3.fromRGB(255, 197, 49) else TONE[ri])
-		trail2 = BallTrail2.attach(ball, level, secret, tint, plan2.v0)
+		local ballTier = game:GetService("Players").LocalPlayer:GetAttribute("Ball")
+		local spec = if typeof(ballTier) == "number" then TierFX.Ball[ballTier] else nil
+		local tint: Color3 = plan.trailTint or (if outcome.special then Color3.fromRGB(255, 197, 49) elseif spec then spec.color else LEATHER)
+		trail2 = BallTrail2.attach(ball, level, secret, tint, plan2.v0, ri)
+		workspace:SetAttribute("KKE_TrailLast", ("ball %s, colour %s, timing %d, %s"):format(tostring(ballTier), tint:ToHex(), ri, BallTrail2.last)) -- [DEV] read-out
 		launchSpin = 8 + 32 * math.clamp(math.log(math.max(plan2.v0, 150) / 150) / math.log(20), 0, 1)
 		spinRate = -launchSpin
 		if KickProbe.recording then
@@ -328,6 +335,10 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		shake = 0.25 -- a light shake on every contact
 	end
 	local renderPos = startPos
+	-- batch U3: plan.joinFrom = where another show (the secret shot cutscene) left the ball: the drawn ball starts there and joins the
+	-- real path within JOIN seconds. Picture only. [DEV] workspace KKE_Join: gap to the hand-over point on the first frame, then the next step.
+	local joinOff: Vector3? = if typeof(plan.joinFrom) == "Vector3" then plan.joinFrom - startPos else nil
+	local joinFrames, joinLast = 0, plan.joinFrom
 	local done = false
 	-- batch AF4 camera: the kick framing is held for min(0.5 s, 35% of the first hop), never so long that the chase view has less than
 	-- 0.25 s of flight before the first landing; the change to the chase view takes 0.25 s. A kick shorter than 140 studs is not chased:
@@ -672,6 +683,18 @@ function BallSim.run(startPos: Vector3, outcome: any, plan: any, onEvent: (strin
 		end
 		Lane.update(z)
 		renderPos = Vector3.new(x, y, z - Lane.originZ)
+		if joinOff then
+			local jk = 1 - math.clamp(elapsed / JOIN, 0, 1)
+			renderPos += joinOff * (jk * jk * (3 - 2 * jk))
+			joinFrames += 1
+			if joinFrames <= 2 and typeof(joinLast) == "Vector3" then
+				workspace:SetAttribute("KKE_Join", (if joinFrames == 1 then ("offset %.2f studs; frame 1 moved %.2f"):format(joinOff.Magnitude, (renderPos - joinLast).Magnitude) else tostring(workspace:GetAttribute("KKE_Join")) .. (", frame 2 moved %.2f"):format((renderPos - joinLast).Magnitude)))
+				joinLast = renderPos
+			end
+			if jk <= 0 then
+				joinOff = nil
+			end
+		end
 		peakY = math.max(peakY, y)
 		Stands.focus(renderPos.Z)
 		-- SPIN the player can read: a steady rate about a tilted axis in the air, rolling with the speed (capped) on the ground

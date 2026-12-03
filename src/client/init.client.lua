@@ -454,6 +454,15 @@ local function playSecretCut(tier: number, o: any): boolean
 				powerImpact = nil
 			end
 		end,
+		onDone = function() -- batch U3: the body has landed (under the flight, or at once when nothing was played or on LEAVE)
+			task.spawn(function()
+				root.Anchored = false
+				if not leaving and root.Parent then
+					walkBack(char, root, startPos)
+				end
+				kickPlaying = false
+			end)
+		end,
 	})
 	if took <= 0 then
 		root.Anchored = false
@@ -466,14 +475,8 @@ local function playSecretCut(tier: number, o: any): boolean
 	TierFX.fly(dir)
 	if plan then
 		plan.shake = if UIMotion.reduced then 0 else 1
+		plan.joinFrom = SecretCutscene.endBall -- batch U3: the flight picks the ball up where the cutscene left it
 	end
-	task.spawn(function()
-		root.Anchored = false
-		if not leaving then
-			walkBack(char, root, startPos)
-		end
-		kickPlaying = false
-	end)
 	return true
 end
 

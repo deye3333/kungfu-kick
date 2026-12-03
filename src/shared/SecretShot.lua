@@ -18,7 +18,7 @@ SecretShot.Tiers = {
 SecretShot.Count = #SecretShot.Tiers
 -- batch G5: length of the secret shot cutscene (client/SecretCutData: 125 samples at 30 fps). With Features.SecretCut the client plays it
 -- instead of the run-up and the server widens the time window of the kick by the difference.
-SecretShot.CutSeconds = 124 / 30
+SecretShot.CutSeconds = 85 / 30 -- batch U3: was 124 / 30; the flight now takes over when the ball leaves the foot (mark release)
 SecretShot.AnnounceFrom = 3 -- tiers from this one on are announced to the whole server
 
 -- a valid tier number (1 .. Count) or 0 for anything else

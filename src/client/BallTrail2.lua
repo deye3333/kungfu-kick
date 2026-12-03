@@ -14,17 +14,25 @@ local BallTrail2 = {}
 local COUNT = 24
 local STEP = 1 / 30
 local WHITE = Color3.new(1, 1, 1)
+-- batch U2: the timing of the kick (1 Miss, 2 OK, 3 Good, 4 Perfect) no longer picks the colour: it scales the width and dims the trail
+local TONE_WIDE = { 0.7, 0.85, 1, 1.25 }
+local TONE_DIM = { 0.3, 0.15, 0.05, 0 } -- added transparency
 BallTrail2.MinRoll = 25
 BallTrail2.Wide = require(game:GetService("ReplicatedStorage"):WaitForChild("KKE").Features).KickSync == true
 
 -- level 0..5 (strength of the kick); secretTier 1..4 or nil; color: tone of the kick; v0: launch speed (studs/s)
 -- Returns update(x, y, zReal, originZ, speed, airborne, dt) and clear()
-function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, color: Color3, v0: number): ((number, number, number, number, number, boolean, number, number?) -> (), () -> ())
+BallTrail2.last = "" -- [DEV] width and dimming of the last trail
+function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, color: Color3, v0: number, tone: number?): ((number, number, number, number, number, boolean, number, number?) -> (), () -> ())
 	level = math.clamp(level, 0, 5)
 	local W = if secretTier and secretTier > 0 then 0.7 + 0.1 * (math.clamp(secretTier, 1, 4) - 1) else 0.35 + 0.12 * level
 	if BallTrail2.Wide then -- batch AF5: 1.5 x (0.55 + 0.09 x level) studs (0.8 to 1.5; a secret shot 1.5 to 1.8) against a ball of 1.5
 		W = if secretTier and secretTier > 0 then 1.5 + 0.1 * (math.clamp(secretTier, 1, 4) - 1) else 1.5 * (0.55 + 0.09 * level)
 	end
+	local ti = math.clamp(math.floor(tone or 3), 1, 4)
+	local dim = TONE_DIM[ti]
+	W *= TONE_WIDE[ti]
+	BallTrail2.last = ("width %.2f, dim %.2f"):format(W, dim)
 	local L = 0.25 + 0.04 * level
 	local parts: { BasePart } = table.create(COUNT)
 	for i = 1, COUNT do
@@ -65,7 +73,7 @@ function BallTrail2.attach(ball: BasePart, level: number, secretTier: number?, c
 		local on = airborne or speed >= BallTrail2.MinRoll
 		local k = math.clamp(speed / math.max(v0, 1), 0, 1)
 		local w = W * math.clamp(k, 0.5, 1)
-		local tr0 = 0.05 + 0.4 * (1 - k) -- brighter when faster
+		local tr0 = math.min(0.05 + dim + 0.4 * (1 - k), 0.9) -- brighter when faster
 		if not has then
 			lastX, lastY, lastZ = x, y, zr
 			has = true

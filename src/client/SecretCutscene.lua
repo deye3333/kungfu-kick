@@ -5,6 +5,10 @@
 -- the aura dome of the cutscene (3 meshes from the same .blend: ReplicatedStorage.KK_SecretFX, tools/BuildSecretFX.lua). Tiers 2 to 4 play
 -- the same motion in their own colours. Picture only: the kick result is the server's; the server adds SecretShot.CutSeconds to its time
 -- window (server/init). SecretCutscene.play yields for the length of the cutscene and returns the seconds it took (0 = nothing played).
+-- batch U3: the cut to the flight is at the mark `release` (the ball leaves the foot, 2.83 s): play returns there and
+-- SecretCutscene.endBall is where the ball was, so the flight can take it over (BallSim plan.joinFrom). The body goes on with its landing
+-- and bow by itself (no camera, no ball) and ctx.onDone is called when it has finished. Before, the ball of the cutscene flew 360 studs
+-- away and the flight then started again from the tee.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local KKE = ReplicatedStorage:WaitForChild("KKE")
@@ -15,6 +19,7 @@ local VfxKit = require(script.Parent.VfxKit)
 local SecretCutscene = {}
 SecretCutscene.ready = false
 SecretCutscene.last = "" -- [DEV] read-out of the last cutscene
+SecretCutscene.endBall = nil :: Vector3? -- where the ball was when the cutscene handed over to the flight
 
 export type Context = {
 	character: Model?,
@@ -25,6 +30,7 @@ export type Context = {
 	ballBase: Vector3?, -- its real size
 	cancelled: (() -> boolean)?,
 	onContact: ((Vector3) -> ())?, -- the foot hits the ball (sound, Special Move)
+	onDone: (() -> ())?, -- the body has finished its landing (after play has returned)
 }
 
 local FAR = CFrame.new(0, -6000, 0)
@@ -129,7 +135,10 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 	local hit, landed = false, false
 	local contactAt = 0
 	local total = (N - 1) / Data.fps
-	while clock < total do
+	local cutAt = math.min(M.release, N - 1) / Data.fps -- the flight takes over here
+	local tail = false -- true = after the cut: body and dome only
+	local lastBall = G * v3(Data.ball, 0)
+	local function frame(): boolean
 		local dt = RunService.RenderStepped:Wait()
 		local slow = workspace:GetAttribute("KKE_Slow") -- [DEV] /kk slow
 		if typeof(slow) == "number" then
@@ -137,7 +146,7 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 		end
 		clock = math.min(clock + dt, total)
 		if ctx.cancelled and ctx.cancelled() then
-			break
+			return false
 		end
 		local f = math.clamp(clock * Data.fps, 0, N - 1)
 		local i = math.min(math.floor(f), N - 2)
@@ -148,18 +157,23 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 		root.CFrame = rootCF * CFrame.new(h.X, 0, h.Z)
 		-- ball
 		local bp = G * v3(Data.ball, i):Lerp(v3(Data.ball, i + 1), frac)
-		if ball and ball.Parent then
+		if not tail then
+			lastBall = bp
+		end
+		if not tail and ball and ball.Parent then
 			local s = Data.ballScale[i + 1] + (Data.ballScale[i + 2] - Data.ballScale[i + 1]) * frac
 			ball.Size = ballBase * s
 			ball.CFrame = CFrame.new(bp) * CFrame.Angles(if f > M.contact then (f - M.contact) * 0.9 else 0, 0, 0)
 		end
 		-- camera: the first 0.25 s blend from where the camera was
-		local shot = G * camCF[i + 1]:Lerp(camCF[i + 2], frac)
-		local blend = math.clamp(clock / 0.25, 0, 1)
-		camera.CFrame = camFrom:Lerp(shot, blend * blend * (3 - 2 * blend))
-		camera.FieldOfView = fovFrom + (Data.camFov[i + 1] + (Data.camFov[i + 2] - Data.camFov[i + 1]) * frac - fovFrom) * blend
-		-- dome: grows in between the marks domeIn and domeFull, fades in the last 6 samples; the tile rows turn against each other
-		local k = math.min(math.clamp((f - M.domeIn) / math.max(M.domeFull - M.domeIn, 1), 0, 1), math.clamp((N - 1 - f) / 6, 0, 1))
+		if not tail then
+			local shot = G * camCF[i + 1]:Lerp(camCF[i + 2], frac)
+			local blend = math.clamp(clock / 0.25, 0, 1)
+			camera.CFrame = camFrom:Lerp(shot, blend * blend * (3 - 2 * blend))
+			camera.FieldOfView = fovFrom + (Data.camFov[i + 1] + (Data.camFov[i + 2] - Data.camFov[i + 1]) * frac - fovFrom) * blend
+		end
+		-- dome: grows in between the marks domeIn and domeFull, fades in the 8 samples after the cut; the tile rows turn against each other
+		local k = math.min(math.clamp((f - M.domeIn) / math.max(M.domeFull - M.domeIn, 1), 0, 1), math.clamp((M.release + 9 - f) / 8, 0, 1))
 		for _, d in ipairs(dome) do
 			d.part.Transparency = 1 - (1 - d.top) * k
 			d.part.CFrame = G * CFrame.new(d.centre) * CFrame.Angles(0, clock * d.spin, 0)
@@ -181,16 +195,44 @@ function SecretCutscene.play(tier: number, ctx: Context): number
 			VfxKit.puffRing(feet, Vector3.yAxis, 1.2, 9, 1.4, 0.5, Color3.fromRGB(235, 235, 240))
 			VfxKit.ring(feet, Vector3.yAxis, 1, 7, 0.4, main, 0.35)
 		end
+		return true
 	end
-	stepped:Disconnect()
-	for _, d in ipairs(dome) do
-		d.part.Transparency = 1
-		d.part.CFrame = FAR
+	local function finish()
+		stepped:Disconnect()
+		for _, d in ipairs(dome) do
+			d.part.Transparency = 1
+			d.part.CFrame = FAR
+		end
+		if ctx.onDone then
+			ctx.onDone()
+		end
+	end
+	local whole = true
+	while clock < cutAt do
+		if not frame() then
+			whole = false
+			break
+		end
 	end
 	camera.FieldOfView = fovFrom
+	SecretCutscene.endBall = lastBall
 	local took = os.clock() - started
-	SecretCutscene.last = ("tier %d, %.2f s, contact at %.2f s, landed %s"):format(t, took, contactAt, tostring(landed))
+	SecretCutscene.last = ("tier %d, cut to the flight at %.2f s, contact at %.2f s, cancelled %s"):format(t, took, contactAt, tostring(not whole))
 	workspace:SetAttribute("KKE_SecretCut", SecretCutscene.last)
+	if not whole then
+		finish()
+		return took
+	end
+	tail = true
+	task.spawn(function() -- the landing and the bow, under the flight
+		while clock < total do
+			if not frame() then
+				break
+			end
+		end
+		workspace:SetAttribute("KKE_SecretCut", SecretCutscene.last .. (", body done at %.2f s, landed %s"):format(os.clock() - started, tostring(landed)))
+		finish()
+	end)
 	return took
 end
 
