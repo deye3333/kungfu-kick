@@ -1,0 +1,1566 @@
+{
+ "modules": {
+  "LanCo": {
+   "tris": 240,
+   "size": [
+    300.0,
+    40.0,
+    1.5
+   ],
+   "min": [
+    -150.0,
+    -20.0,
+    -1.0
+   ],
+   "note": "tam nen 300 x 40: lan co 120 o giua (soc moi 10), loi di da 12 hai ben, tham co ngoai; mat tren o z = 0; xep noi tiep doc lan",
+   "export_at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "QuangTruong": {
+   "tris": 528,
+   "size": [
+    120.0,
+    70.0,
+    1.08
+   ],
+   "min": [
+    -60.0,
+    -35.0,
+    -1.0
+   ],
+   "note": "quang truong lat da 120 x 70; mep +Y la vach sut (d = 0)",
+   "export_at": [
+    320.0,
+    0.0,
+    0.0
+   ]
+  },
+  "VoDaiSut": {
+   "tris": 316,
+   "size": [
+    17.0,
+    17.0,
+    0.66
+   ],
+   "min": [
+    -8.5,
+    -8.5,
+    0
+   ],
+   "note": "vo dai sut tron ban kinh 8.5, cao 0.6, co vanh doc; dat giua vach sut",
+   "export_at": [
+    640.0,
+    0.0,
+    0.0
+   ]
+  },
+  "VoDuongHLV": {
+   "tris": 600,
+   "size": [
+    30.6,
+    20.6,
+    15.0
+   ],
+   "min": [
+    -15.3,
+    -10.3,
+    0.0
+   ],
+   "note": "vo duong HLV 28 x 18, mat truoc mo o phia -Y; co quay va bien hieu",
+   "export_at": [
+    960.0,
+    0.0,
+    0.0
+   ]
+  },
+  "TiemGiayBong": {
+   "tris": 436,
+   "size": [
+    30.6,
+    20.6,
+    15.0
+   ],
+   "min": [
+    -15.3,
+    -10.3,
+    0.0
+   ],
+   "note": "tiem giay va bong 28 x 18, mat truoc mo o phia -Y; co ke trong",
+   "export_at": [
+    1280.0,
+    0.0,
+    0.0
+   ]
+  },
+  "DemNangCap": {
+   "tris": 27,
+   "size": [
+    6.4,
+    6.4,
+    0.26
+   ],
+   "min": [
+    -3.2,
+    -3.2,
+    0.0
+   ],
+   "note": "o dem NANG CAP 6.4 x 6.4 dat truoc quay HLV",
+   "export_at": [
+    1600.0,
+    0.0,
+    0.0
+   ]
+  },
+  "DenLenDai": {
+   "tris": 472,
+   "size": [
+    24.6,
+    8.0,
+    16.7
+   ],
+   "min": [
+    -12.3,
+    -4.0,
+    0.0
+   ],
+   "note": "den len dai 22 x 8, cao ~17: cong co chieng va gia treo 8 dai mau",
+   "export_at": [
+    0.0,
+    320.0,
+    0.0
+   ]
+  },
+  "SanMini": {
+   "tris": 928,
+   "size": [
+    48.8,
+    56.0,
+    16.2
+   ],
+   "min": [
+    -2.8,
+    -28.0,
+    -1.0
+   ],
+   "note": "san mini 46 x 56: cong o X = 0 quay ve lan, mat co 30 x 44, khan dai o X 37..46",
+   "export_at": [
+    320.0,
+    320.0,
+    0.0
+   ]
+  },
+  "SanMini_Nhan": {
+   "tris": 108,
+   "size": [
+    47.8,
+    55.5,
+    13.05
+   ],
+   "min": [
+    -1.7,
+    -27.75,
+    1.75
+   ],
+   "note": "phan mau nhan cua san mini (trang, to mau bang MeshPart.Color): mai cong, vien rao, mai che ghe, dia vi tri",
+   "export_at": [
+    640.0,
+    320.0,
+    0.0
+   ]
+  },
+  "KhanDai": {
+   "tris": 492,
+   "size": [
+    40.4,
+    14.0,
+    11.8
+   ],
+   "min": [
+    -20.2,
+    -0.7,
+    0.0
+   ],
+   "note": "doan khan dai 40 (X) x 14 (Y), 5 bac cao dan ve +Y, mat quay ve -Y; bac t co mat ghe o y = 1.2 + 2.4t, z = 1.93 + 1.8t",
+   "export_at": [
+    960.0,
+    320.0,
+    0.0
+   ]
+  },
+  "KhanGia_A": {
+   "tris": 756,
+   "size": [
+    34.42,
+    0.78,
+    3.25
+   ],
+   "min": [
+    -17.21,
+    -0.39,
+    0.0
+   ],
+   "note": "mot hang 9 khan gia (cao ~3.3) gop mot mesh, goc o chan; A dung, B gio tay, C vo tay / gio tay xen ke",
+   "export_at": [
+    1280.0,
+    320.0,
+    0.0
+   ]
+  },
+  "KhanGia_B": {
+   "tris": 756,
+   "size": [
+    34.42,
+    0.78,
+    3.47
+   ],
+   "min": [
+    -17.21,
+    -0.39,
+    0.0
+   ],
+   "note": "mot hang 9 khan gia (cao ~3.3) gop mot mesh, goc o chan; A dung, B gio tay, C vo tay / gio tay xen ke",
+   "export_at": [
+    1600.0,
+    320.0,
+    0.0
+   ]
+  },
+  "KhanGia_C": {
+   "tris": 756,
+   "size": [
+    34.42,
+    1.44,
+    3.47
+   ],
+   "min": [
+    -17.21,
+    -1.05,
+    0.0
+   ],
+   "note": "mot hang 9 khan gia (cao ~3.3) gop mot mesh, goc o chan; A dung, B gio tay, C vo tay / gio tay xen ke",
+   "export_at": [
+    0.0,
+    640.0,
+    0.0
+   ]
+  },
+  "Cay": {
+   "tris": 120,
+   "size": [
+    7.0,
+    6.4,
+    9.98
+   ],
+   "min": [
+    -3.2,
+    -3.2,
+    0
+   ],
+   "note": "cay khoi cao ~9.6",
+   "export_at": [
+    320.0,
+    640.0,
+    0.0
+   ]
+  },
+  "CoPhuon": {
+   "tris": 140,
+   "size": [
+    3.3,
+    1.4,
+    13.5
+   ],
+   "min": [
+    -0.7,
+    -0.7,
+    0
+   ],
+   "note": "co phuon cao 13.5, la co do vien vang co hinh bong",
+   "export_at": [
+    640.0,
+    640.0,
+    0.0
+   ]
+  },
+  "DenLong": {
+   "tris": 140,
+   "size": [
+    3.4,
+    1.8,
+    7.0
+   ],
+   "min": [
+    -0.8,
+    -0.9,
+    0.0
+   ],
+   "note": "cot den long cao 7",
+   "export_at": [
+    960.0,
+    640.0,
+    0.0
+   ]
+  },
+  "CotDen": {
+   "tris": 56,
+   "size": [
+    1.3,
+    1.3,
+    4.25
+   ],
+   "min": [
+    -0.65,
+    -0.65,
+    0.0
+   ],
+   "note": "cot den thap cao 4.2 (ngoai mep lan)",
+   "export_at": [
+    1280.0,
+    640.0,
+    0.0
+   ]
+  },
+  "TruTuong": {
+   "tris": 132,
+   "size": [
+    10.4,
+    5.0,
+    35.4
+   ],
+   "min": [
+    -5.2,
+    -2.5,
+    0.0
+   ],
+   "note": "tru da moc tuong 10 x 4.6 x 35; bien so o mat -Y cao 26.5 (gan SurfaceGui)",
+   "export_at": [
+    1600.0,
+    640.0,
+    0.0
+   ]
+  },
+  "HLV": {
+   "tris": 132,
+   "size": [
+    2.2,
+    2.45,
+    5.52
+   ],
+   "min": [
+    -1.1,
+    -1.7,
+    0.0
+   ],
+   "note": "HLV khoi cao ~5.5, khoanh tay, mat quay ve -Y",
+   "export_at": [
+    0.0,
+    960.0,
+    0.0
+   ]
+  },
+  "CT_Dau": {
+   "tris": 24,
+   "size": [
+    1.26,
+    1.3,
+    1.33
+   ],
+   "min": [
+    -0.63,
+    -0.6,
+    -0.6
+   ],
+   "note": "cau thu: dau 1.2, goc o tam",
+   "export_at": [
+    320.0,
+    960.0,
+    0.0
+   ]
+  },
+  "CT_Than": {
+   "tris": 24,
+   "size": [
+    2.04,
+    1.04,
+    2.0
+   ],
+   "min": [
+    -1.02,
+    -0.52,
+    -1.0
+   ],
+   "note": "cau thu: than 2 x 1 x 2 mau trang (to mau ao bang Color), goc o tam",
+   "export_at": [
+    640.0,
+    960.0,
+    0.0
+   ]
+  },
+  "CT_TayTrai": {
+   "tris": 24,
+   "size": [
+    0.9,
+    0.9,
+    2.0
+   ],
+   "min": [
+    -0.45,
+    -0.45,
+    -1.0
+   ],
+   "note": "cau thu: tay 0.9 x 0.9 x 2, tay ao trang, goc o tam",
+   "export_at": [
+    960.0,
+    960.0,
+    0.0
+   ]
+  },
+  "CT_ChanTrai": {
+   "tris": 48,
+   "size": [
+    0.94,
+    1.25,
+    2.01
+   ],
+   "min": [
+    -0.47,
+    -0.78,
+    -1.01
+   ],
+   "note": "cau thu: chan 0.9 x 0.9 x 2 co quan dui, tat, giay; goc o tam",
+   "export_at": [
+    1280.0,
+    960.0,
+    0.0
+   ]
+  },
+  "CT_TayPhai": {
+   "tris": 24,
+   "size": [
+    0.9,
+    0.9,
+    2.0
+   ],
+   "min": [
+    -0.45,
+    -0.45,
+    -1.0
+   ],
+   "note": "cau thu: tay 0.9 x 0.9 x 2, tay ao trang, goc o tam",
+   "export_at": [
+    1600.0,
+    960.0,
+    0.0
+   ]
+  },
+  "CT_ChanPhai": {
+   "tris": 48,
+   "size": [
+    0.94,
+    1.25,
+    2.01
+   ],
+   "min": [
+    -0.47,
+    -0.78,
+    -1.01
+   ],
+   "note": "cau thu: chan 0.9 x 0.9 x 2 co quan dui, tat, giay; goc o tam",
+   "export_at": [
+    0.0,
+    1280.0,
+    0.0
+   ]
+  },
+  "Bong": {
+   "tris": 80,
+   "size": [
+    1.9,
+    2.0,
+    2.0
+   ],
+   "min": [
+    -0.95,
+    -1.0,
+    -1.0
+   ],
+   "note": "qua bong ban kinh 1 (scale theo co bong), mang den trang",
+   "export_at": [
+    320.0,
+    1280.0,
+    0.0
+   ]
+  },
+  "DiaViTri": {
+   "tris": 88,
+   "size": [
+    2.6,
+    2.6,
+    0.11
+   ],
+   "min": [
+    -1.3,
+    -1.3,
+    0
+   ],
+   "note": "dia danh dau vi tri dung cua cau thu tren san mini (ban kinh 1.3)",
+   "export_at": [
+    640.0,
+    1280.0,
+    0.0
+   ]
+  },
+  "PhongNui": {
+   "tris": 400,
+   "size": [
+    240.0,
+    100.0,
+    60.0
+   ],
+   "min": [
+    -125.0,
+    -42.0,
+    0
+   ],
+   "note": "cum doi nui + 2 mai vo duong lam phong xa, rong ~230, cao ~60",
+   "export_at": [
+    960.0,
+    1280.0,
+    0.0
+   ]
+  }
+ },
+ "placed": [
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": -60,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": -20,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 20,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 60,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 100,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 140,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 180,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 220,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 260,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 300,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "LanCo",
+   "x": 0,
+   "d": 340,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "QuangTruong",
+   "x": 0,
+   "d": -35,
+   "rot": 0.0,
+   "z": 0.02
+  },
+  {
+   "module": "VoDaiSut",
+   "x": 0,
+   "d": -2,
+   "rot": 0.0,
+   "z": 0.04
+  },
+  {
+   "module": "VoDuongHLV",
+   "x": -40,
+   "d": -30,
+   "rot": -90,
+   "z": 0.04
+  },
+  {
+   "module": "DemNangCap",
+   "x": -24,
+   "d": -30,
+   "rot": 0.0,
+   "z": 0.06
+  },
+  {
+   "module": "HLV",
+   "x": -38,
+   "d": -30,
+   "rot": -90,
+   "z": 0.66
+  },
+  {
+   "module": "TiemGiayBong",
+   "x": 40,
+   "d": -30,
+   "rot": 90,
+   "z": 0.04
+  },
+  {
+   "module": "DenLenDai",
+   "x": 0,
+   "d": -62,
+   "rot": 180,
+   "z": 0.04
+  },
+  {
+   "module": "SanMini",
+   "x": 72,
+   "d": -60,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini_Nhan",
+   "x": 72,
+   "d": -60,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini",
+   "x": 72,
+   "d": 0,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini_Nhan",
+   "x": 72,
+   "d": 0,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini",
+   "x": 72,
+   "d": 60,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini_Nhan",
+   "x": 72,
+   "d": 60,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini",
+   "x": -72,
+   "d": -60,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini_Nhan",
+   "x": -72,
+   "d": -60,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini",
+   "x": -72,
+   "d": 0,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini_Nhan",
+   "x": -72,
+   "d": 0,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini",
+   "x": -72,
+   "d": 60,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "SanMini_Nhan",
+   "x": -72,
+   "d": 60,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 120,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 65.2,
+   "d": 120,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 70.0,
+   "d": 120,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 74.8,
+   "d": 120,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": 62.5,
+   "d": 140,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 88.0,
+   "d": 126,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 120,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -65.2,
+   "d": 120,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -70.0,
+   "d": 120,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -74.8,
+   "d": 120,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": -62.5,
+   "d": 140,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -88.0,
+   "d": 126,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 160,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 65.2,
+   "d": 160,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 70.0,
+   "d": 160,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 74.8,
+   "d": 160,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CoPhuon",
+   "x": 62.5,
+   "d": 180,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": 62.5,
+   "d": 140,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 84.0,
+   "d": 166,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 160,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -65.2,
+   "d": 160,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -70.0,
+   "d": 160,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -74.8,
+   "d": 160,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CoPhuon",
+   "x": -62.5,
+   "d": 180,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": -62.5,
+   "d": 140,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -84.0,
+   "d": 166,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 200,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 65.2,
+   "d": 200,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 70.0,
+   "d": 200,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 74.8,
+   "d": 200,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": 62.5,
+   "d": 220,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 88.0,
+   "d": 206,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 200,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -65.2,
+   "d": 200,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -70.0,
+   "d": 200,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -74.8,
+   "d": 200,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": -62.5,
+   "d": 220,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -88.0,
+   "d": 206,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 240,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 65.2,
+   "d": 240,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 70.0,
+   "d": 240,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 74.8,
+   "d": 240,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CoPhuon",
+   "x": 62.5,
+   "d": 260,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": 62.5,
+   "d": 220,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 84.0,
+   "d": 246,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 240,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -65.2,
+   "d": 240,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -70.0,
+   "d": 240,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -74.8,
+   "d": 240,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CoPhuon",
+   "x": -62.5,
+   "d": 260,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": -62.5,
+   "d": 220,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -84.0,
+   "d": 246,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 280,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 65.2,
+   "d": 280,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 70.0,
+   "d": 280,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 74.8,
+   "d": 280,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": 62.5,
+   "d": 300,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 88.0,
+   "d": 286,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 280,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -65.2,
+   "d": 280,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -70.0,
+   "d": 280,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -74.8,
+   "d": 280,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": -62.5,
+   "d": 300,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -88.0,
+   "d": 286,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 320,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 65.2,
+   "d": 320,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 70.0,
+   "d": 320,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 74.8,
+   "d": 320,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CoPhuon",
+   "x": 62.5,
+   "d": 340,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": 62.5,
+   "d": 300,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 84.0,
+   "d": 326,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 320,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -65.2,
+   "d": 320,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -70.0,
+   "d": 320,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -74.8,
+   "d": 320,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CoPhuon",
+   "x": -62.5,
+   "d": 340,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": -62.5,
+   "d": 300,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -84.0,
+   "d": 326,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": 64,
+   "d": 360,
+   "rot": 90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_A",
+   "x": 65.2,
+   "d": 360,
+   "rot": 90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_C",
+   "x": 70.0,
+   "d": 360,
+   "rot": 90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_B",
+   "x": 74.8,
+   "d": 360,
+   "rot": 90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": 62.5,
+   "d": 380,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 88.0,
+   "d": 366,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "KhanDai",
+   "x": -64,
+   "d": 360,
+   "rot": -90,
+   "z": 0.0
+  },
+  {
+   "module": "KhanGia_A",
+   "x": -65.2,
+   "d": 360,
+   "rot": -90,
+   "z": 1.93
+  },
+  {
+   "module": "KhanGia_C",
+   "x": -70.0,
+   "d": 360,
+   "rot": -90,
+   "z": 5.53
+  },
+  {
+   "module": "KhanGia_B",
+   "x": -74.8,
+   "d": 360,
+   "rot": -90,
+   "z": 9.13
+  },
+  {
+   "module": "CotDen",
+   "x": -62.5,
+   "d": 380,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -88.0,
+   "d": 366,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "TruTuong",
+   "x": 55,
+   "d": 100,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "TruTuong",
+   "x": -55,
+   "d": 100,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "TruTuong",
+   "x": 55,
+   "d": 200,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "TruTuong",
+   "x": -55,
+   "d": 200,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "TruTuong",
+   "x": 55,
+   "d": 320,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "TruTuong",
+   "x": -55,
+   "d": 320,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": 58,
+   "d": -66,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": 58,
+   "d": -34,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": 58,
+   "d": -4,
+   "rot": 0,
+   "z": 0.0
+  },
+  {
+   "module": "CoPhuon",
+   "x": 20,
+   "d": -66,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": 56,
+   "d": -72,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": -58,
+   "d": -66,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": -58,
+   "d": -34,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "DenLong",
+   "x": -58,
+   "d": -4,
+   "rot": 180,
+   "z": 0.0
+  },
+  {
+   "module": "CoPhuon",
+   "x": -20,
+   "d": -66,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "Cay",
+   "x": -56,
+   "d": -72,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "PhongNui",
+   "x": 0,
+   "d": 520,
+   "rot": 0.0,
+   "z": 0.0
+  },
+  {
+   "module": "PhongNui",
+   "x": -190,
+   "d": 300,
+   "rot": 70,
+   "z": 0.0
+  },
+  {
+   "module": "PhongNui",
+   "x": 190,
+   "d": 300,
+   "rot": -70,
+   "z": 0.0
+  }
+ ],
+ "mini_spots": [
+  [
+   20,
+   -19
+  ],
+  [
+   8,
+   -11
+  ],
+  [
+   16,
+   -11
+  ],
+  [
+   24,
+   -11
+  ],
+  [
+   32,
+   -11
+  ],
+  [
+   8,
+   0
+  ],
+  [
+   16,
+   0
+  ],
+  [
+   24,
+   0
+  ],
+  [
+   32,
+   0
+  ],
+  [
+   14,
+   11
+  ],
+  [
+   26,
+   11
+  ]
+ ],
+ "accent": [
+  "E5383B",
+  "39B6FF",
+  "FFC531",
+  "4BE36A",
+  "8B6CFF",
+  "FF7A2F"
+ ],
+ "tris_modules": 7895
+}

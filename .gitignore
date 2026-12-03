@@ -1,9 +1,16 @@
 backup/
-blender/
-audio/
+# Binary art and sound stay out of git; the SCRIPTS and DATA that generate the src/*Data.lua files are tracked
+# (blender/**/*.py -> KickData, TrainData, SecretCutData, MapData...; audio manifest -> SoundData; roblox_assets JSON -> MapData, ItemData, WallData...)
+blender/**
+!blender/**/
+!blender/**/*.py
+audio/*
+!audio/*.json
+!audio/*.py
+roblox_assets/*
+!roblox_assets/*.json
 ui_assets/
 concept/
-roblox_assets/
 *.rbxlx.lock
 *.rbxl
 *.rbxlx
@@ -13,3 +20,4 @@ sourcemap.json
 Packages/
 ServerPackages/
 wally.lock
+.luau-defs/

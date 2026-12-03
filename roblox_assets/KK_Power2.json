@@ -1,0 +1,330 @@
+{
+ "items": {
+  "Bolt_1": {
+   "tris": 150,
+   "size": [
+    5.312,
+    12.366,
+    5.254
+   ],
+   "min": [
+    -2.501,
+    -11.586,
+    -2.64
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Loi Dinh: 3 dai set gap khuc quan quanh truc bay (dai ~12), mau trang de nhuom",
+   "group": "Bolt_1",
+   "export_at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bolt_2": {
+   "tris": 150,
+   "size": [
+    5.433,
+    12.521,
+    5.384
+   ],
+   "min": [
+    -2.686,
+    -11.647,
+    -2.731
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Loi Dinh: 3 dai set gap khuc quan quanh truc bay (dai ~12), mau trang de nhuom",
+   "group": "Bolt_2",
+   "export_at": [
+    40.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bolt_3": {
+   "tris": 150,
+   "size": [
+    5.212,
+    12.077,
+    5.098
+   ],
+   "min": [
+    -2.652,
+    -11.424,
+    -2.642
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Loi Dinh: 3 dai set gap khuc quan quanh truc bay (dai ~12), mau trang de nhuom",
+   "group": "Bolt_3",
+   "export_at": [
+    80.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bolt_Ring": {
+   "tris": 108,
+   "size": [
+    2.425,
+    0.321,
+    2.462
+   ],
+   "min": [
+    -1.25,
+    -0.139,
+    -1.231
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "vong tia dien gap khuc ban kinh 1 (phong to khi tuong vo), truc vong = Y",
+   "group": "Bolt_Ring",
+   "export_at": [
+    120.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Tiger_Head": {
+   "tris": 228,
+   "size": [
+    2.66,
+    2.94,
+    2.55
+   ],
+   "min": [
+    -1.33,
+    -0.7,
+    -0.5
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Manh Ho: so + ham tren (mat huong +Y), bong nam trong mieng; goc o tam bong",
+   "group": "Tiger_Head",
+   "export_at": [
+    160.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Tiger_Jaw": {
+   "tris": 60,
+   "size": [
+    2.26,
+    2.65,
+    1.15
+   ],
+   "min": [
+    -1.13,
+    0.0,
+    -0.7
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Manh Ho: ham duoi, goc o ban le (xoay quanh truc ngang de ha mieng)",
+   "group": "Tiger_Jaw",
+   "export_at": [
+    0.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Tiger_Claw": {
+   "tris": 300,
+   "size": [
+    3.355,
+    9.011,
+    1.751
+   ],
+   "min": [
+    -1.121,
+    -10.205,
+    -0.636
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Manh Ho: 3 vet cao cong keo phia sau bong (dai ~10)",
+   "group": "Tiger_Claw",
+   "export_at": [
+    40.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Dragon_Head": {
+   "tris": 188,
+   "size": [
+    3.016,
+    4.155,
+    2.518
+   ],
+   "min": [
+    -1.508,
+    -1.408,
+    -0.75
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Thang Long: dau rong (mom huong +Y), goc o tam bong",
+   "group": "Dragon_Head",
+   "export_at": [
+    80.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Dragon_Seg": {
+   "tris": 52,
+   "size": [
+    1.12,
+    1.8,
+    1.535
+   ],
+   "min": [
+    -0.56,
+    -0.9,
+    -0.485
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Thang Long: mot dot than (dai 1.8, ban kinh ~0.55) co vay lung vang; +Y = phia dau",
+   "group": "Dragon_Seg",
+   "export_at": [
+    120.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Wing_R": {
+   "tris": 140,
+   "size": [
+    5.952,
+    1.608,
+    2.83
+   ],
+   "min": [
+    0.148,
+    -1.35,
+    -1.07
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Thien Than: canh ben +X (goc canh o tam bong), xoe ngang, long ru xuong",
+   "group": "Wing_R",
+   "export_at": [
+    160.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Wing_L": {
+   "tris": 140,
+   "size": [
+    5.952,
+    1.608,
+    2.83
+   ],
+   "min": [
+    -6.1,
+    -1.35,
+    -1.07
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Thien Than: canh ben -X",
+   "group": "Wing_L",
+   "export_at": [
+    0.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Angel_Halo": {
+   "tris": 232,
+   "size": [
+    3.0,
+    0.18,
+    2.598
+   ],
+   "min": [
+    -1.5,
+    -0.09,
+    -1.299
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Thien Than: vong hao quang ban kinh 1 (truc vong = Y, vuong goc huong bay)",
+   "group": "Angel_Halo",
+   "export_at": [
+    40.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Feather": {
+   "tris": 28,
+   "size": [
+    0.44,
+    0.08,
+    1.55
+   ],
+   "min": [
+    -0.22,
+    0.0,
+    -0.85
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "long vu dang khoi (dai 1.4)",
+   "group": "Feather",
+   "export_at": [
+    80.0,
+    80.0,
+    0.0
+   ]
+  }
+ },
+ "tris_total": 1926
+}

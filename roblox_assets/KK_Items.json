@@ -1,0 +1,1079 @@
+{
+ "items": {
+  "Shoe_0_R": {
+   "tris": 72,
+   "size": [
+    1.22,
+    1.68,
+    0.865
+   ],
+   "min": [
+    -0.61,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Vai (phai), goc o tam day ban chan",
+   "group": "shoe_0",
+   "export_at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_0_L": {
+   "tris": 72,
+   "size": [
+    1.22,
+    1.68,
+    0.865
+   ],
+   "min": [
+    -0.61,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Vai (trai)",
+   "group": "shoe_0",
+   "export_at": [
+    40.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_1_R": {
+   "tris": 300,
+   "size": [
+    1.32,
+    1.7,
+    0.85
+   ],
+   "min": [
+    -0.62,
+    -0.62,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Tre (phai), goc o tam day ban chan",
+   "group": "shoe_1",
+   "export_at": [
+    80.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_1_L": {
+   "tris": 300,
+   "size": [
+    1.32,
+    1.7,
+    0.85
+   ],
+   "min": [
+    -0.7,
+    -0.62,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Tre (trai)",
+   "group": "shoe_1",
+   "export_at": [
+    120.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_2_R": {
+   "tris": 276,
+   "size": [
+    1.22,
+    1.68,
+    0.86
+   ],
+   "min": [
+    -0.61,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Da Trau (phai), goc o tam day ban chan",
+   "group": "shoe_2",
+   "export_at": [
+    160.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_2_L": {
+   "tris": 276,
+   "size": [
+    1.22,
+    1.68,
+    0.86
+   ],
+   "min": [
+    -0.61,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Da Trau (trai)",
+   "group": "shoe_2",
+   "export_at": [
+    200.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_3_R": {
+   "tris": 216,
+   "size": [
+    1.44,
+    2.03,
+    1.08
+   ],
+   "min": [
+    -0.72,
+    -0.95,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Sat (phai), goc o tam day ban chan",
+   "group": "shoe_3",
+   "export_at": [
+    240.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_3_L": {
+   "tris": 216,
+   "size": [
+    1.44,
+    2.03,
+    1.08
+   ],
+   "min": [
+    -0.72,
+    -0.95,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Sat (trai)",
+   "group": "shoe_3",
+   "export_at": [
+    280.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Shoe_4_R": {
+   "tris": 354,
+   "size": [
+    1.509,
+    2.074,
+    1.06
+   ],
+   "min": [
+    -0.754,
+    -0.754,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Ho (phai), goc o tam day ban chan",
+   "group": "shoe_4",
+   "export_at": [
+    0.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Shoe_4_L": {
+   "tris": 354,
+   "size": [
+    1.509,
+    2.074,
+    1.06
+   ],
+   "min": [
+    -0.754,
+    -0.754,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Ho (trai)",
+   "group": "shoe_4",
+   "export_at": [
+    40.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Shoe_5_R": {
+   "tris": 452,
+   "size": [
+    1.26,
+    1.72,
+    0.865
+   ],
+   "min": [
+    -0.63,
+    -0.62,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Rong (phai), goc o tam day ban chan",
+   "group": "shoe_5",
+   "export_at": [
+    80.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Shoe_5_L": {
+   "tris": 452,
+   "size": [
+    1.26,
+    1.72,
+    0.865
+   ],
+   "min": [
+    -0.63,
+    -0.62,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Rong (trai)",
+   "group": "shoe_5",
+   "export_at": [
+    120.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Shoe_6_R": {
+   "tris": 398,
+   "size": [
+    1.431,
+    2.679,
+    1.09
+   ],
+   "min": [
+    -0.61,
+    -1.259,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Phuong (phai), goc o tam day ban chan",
+   "group": "shoe_6",
+   "export_at": [
+    160.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Shoe_6_L": {
+   "tris": 398,
+   "size": [
+    1.431,
+    2.679,
+    1.09
+   ],
+   "min": [
+    -0.821,
+    -1.259,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Giay Phuong (trai)",
+   "group": "shoe_6",
+   "export_at": [
+    200.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Ball_0": {
+   "tris": 836,
+   "size": [
+    1.5,
+    1.5,
+    1.516
+   ],
+   "min": [
+    -0.75,
+    -0.75,
+    -0.75
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong Da, duong kinh 1.5, goc o tam",
+   "group": "ball_0",
+   "export_at": [
+    240.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Ball_1": {
+   "tris": 1424,
+   "size": [
+    1.511,
+    1.504,
+    1.488
+   ],
+   "min": [
+    -0.766,
+    -0.741,
+    -0.726
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong May, duong kinh 1.5, goc o tam",
+   "group": "ball_1",
+   "export_at": [
+    280.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Ball_2": {
+   "tris": 840,
+   "size": [
+    1.65,
+    1.569,
+    1.78
+   ],
+   "min": [
+    -0.825,
+    -0.785,
+    -0.89
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong Dong, duong kinh 1.5, goc o tam",
+   "group": "ball_2",
+   "export_at": [
+    0.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Ball_3": {
+   "tris": 320,
+   "size": [
+    1.543,
+    1.579,
+    1.41
+   ],
+   "min": [
+    -0.772,
+    -0.79,
+    -0.705
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong Ngoc, duong kinh 1.5, goc o tam",
+   "group": "ball_3",
+   "export_at": [
+    40.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Ball_4": {
+   "tris": 880,
+   "size": [
+    1.451,
+    1.497,
+    1.497
+   ],
+   "min": [
+    -0.725,
+    -0.748,
+    -0.749
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong Lua, duong kinh 1.5, goc o tam",
+   "group": "ball_4",
+   "export_at": [
+    80.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Ball_5": {
+   "tris": 480,
+   "size": [
+    1.61,
+    1.574,
+    1.435
+   ],
+   "min": [
+    -0.806,
+    -0.776,
+    -0.702
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong Sam, duong kinh 1.5, goc o tam",
+   "group": "ball_5",
+   "export_at": [
+    120.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Ball_6": {
+   "tris": 980,
+   "size": [
+    2.032,
+    1.828,
+    1.863
+   ],
+   "min": [
+    -1.101,
+    -0.75,
+    -1.082
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Bong Sao Bang, duong kinh 1.5, goc o tam",
+   "group": "ball_6",
+   "export_at": [
+    160.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Aura_1_A": {
+   "tris": 360,
+   "size": [
+    3.209,
+    2.955,
+    2.027
+   ],
+   "min": [
+    -1.604,
+    -1.478,
+    0.186
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Gio: 2 dai gio xoan (mesh A quay thuan)",
+   "group": "aura_1",
+   "export_at": [
+    200.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Aura_1_B": {
+   "tris": 360,
+   "size": [
+    2.955,
+    3.209,
+    2.027
+   ],
+   "min": [
+    -1.478,
+    -1.604,
+    0.186
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Gio: 2 dai gio xoan (mesh B quay nguoc)",
+   "group": "aura_1",
+   "export_at": [
+    240.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Aura_2_A": {
+   "tris": 180,
+   "size": [
+    3.741,
+    3.644,
+    1.943
+   ],
+   "min": [
+    -1.821,
+    -1.745,
+    1.963
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Lua: 5 luoi lua lon",
+   "group": "aura_2",
+   "export_at": [
+    280.0,
+    80.0,
+    0.0
+   ]
+  },
+  "Aura_2_B": {
+   "tris": 144,
+   "size": [
+    3.214,
+    3.43,
+    1.349
+   ],
+   "min": [
+    -1.72,
+    -1.811,
+    2.06
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Lua: 4 luoi lua nho",
+   "group": "aura_2",
+   "export_at": [
+    0.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_2_C": {
+   "tris": 198,
+   "size": [
+    3.192,
+    3.196,
+    0.58
+   ],
+   "min": [
+    -1.603,
+    -1.578,
+    -0.08
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Lua: vanh than hong duoi dat",
+   "group": "aura_2",
+   "export_at": [
+    40.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_3_A": {
+   "tris": 348,
+   "size": [
+    3.933,
+    3.65,
+    5.289
+   ],
+   "min": [
+    -2.009,
+    -1.868,
+    0.341
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Sam: 3 tia dien + tia lua (nhom A, bat tat luan phien)",
+   "group": "aura_3",
+   "export_at": [
+    80.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_3_B": {
+   "tris": 348,
+   "size": [
+    3.677,
+    3.572,
+    5.289
+   ],
+   "min": [
+    -1.775,
+    -1.708,
+    0.341
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Sam: 3 tia dien + tia lua (nhom B, bat tat luan phien)",
+   "group": "aura_3",
+   "export_at": [
+    120.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_4_Head": {
+   "tris": 348,
+   "size": [
+    3.26,
+    1.889,
+    3.15
+   ],
+   "min": [
+    -1.63,
+    -2.3,
+    2.8
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Ho: dau ho khoi hien sau lung tren vai",
+   "group": "aura_4",
+   "export_at": [
+    160.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_4_Claws": {
+   "tris": 504,
+   "size": [
+    3.331,
+    2.569,
+    2.84
+   ],
+   "min": [
+    -1.79,
+    -0.779,
+    0.88
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Ho: hai bo ba vet vuot cam vong quanh than",
+   "group": "aura_4",
+   "export_at": [
+    200.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_5": {
+   "tris": 904,
+   "size": [
+    4.306,
+    4.211,
+    5.887
+   ],
+   "min": [
+    -2.114,
+    -2.083,
+    0.24
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Rong: rong quan 2.2 vong quanh nguoi, dau o tren cung",
+   "group": "aura_5",
+   "export_at": [
+    240.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_6_Halo": {
+   "tris": 448,
+   "size": [
+    3.86,
+    0.22,
+    3.86
+   ],
+   "min": [
+    -1.93,
+    -0.86,
+    2.97
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Than: vang hao quang sau dau (vong + 16 tia)",
+   "group": "aura_6",
+   "export_at": [
+    280.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Aura_6_Lotus": {
+   "tris": 284,
+   "size": [
+    4.0,
+    4.0,
+    0.64
+   ],
+   "min": [
+    -2.0,
+    -2.0,
+    0.02
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Than: vong sen 12 canh duoi chan (ban kinh 2)",
+   "group": "aura_6",
+   "export_at": [
+    0.0,
+    160.0,
+    0.0
+   ]
+  },
+  "Aura_6_Crystals": {
+   "tris": 96,
+   "size": [
+    3.88,
+    3.431,
+    1.26
+   ],
+   "min": [
+    -1.94,
+    -1.716,
+    1.79
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "Khi Than: 6 tinh the vang bay quanh hong",
+   "group": "aura_6",
+   "export_at": [
+    40.0,
+    160.0,
+    0.0
+   ]
+  },
+  "Arrow_Guide": {
+   "tris": 60,
+   "size": [
+    2.204,
+    0.68,
+    2.335
+   ],
+   "min": [
+    -1.102,
+    -0.34,
+    -0.019
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "mui ten chi xuong, cao ~2.4, goc o mui nhon",
+   "group": "arrow_guide",
+   "export_at": [
+    80.0,
+    160.0,
+    0.0
+   ]
+  },
+  "Arrow_Chevron": {
+   "tris": 48,
+   "size": [
+    2.2,
+    1.8,
+    0.22
+   ],
+   "min": [
+    -1.1,
+    -0.9,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "chu V day dat tren dat de rai thanh duong, mui chi ve +Y",
+   "group": "arrow_chevron",
+   "export_at": [
+    120.0,
+    160.0,
+    0.0
+   ]
+  },
+  "Shop_Pedestal": {
+   "tris": 264,
+   "size": [
+    1.871,
+    1.871,
+    1.1
+   ],
+   "min": [
+    -0.935,
+    -0.935,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "be trung bay tron cao ~1.1, ban kinh ~0.9, goc o tam day",
+   "group": "shop_pedestal",
+   "export_at": [
+    160.0,
+    160.0,
+    0.0
+   ]
+  },
+  "Shop_Shelf": {
+   "tris": 108,
+   "size": [
+    6.24,
+    1.36,
+    4.14
+   ],
+   "min": [
+    -3.12,
+    -0.68,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "ke go 3 tang 6 x 1.2 x 4, goc o tam day, mat truoc huong -Y",
+   "group": "shop_shelf",
+   "export_at": [
+    200.0,
+    160.0,
+    0.0
+   ]
+  },
+  "Shop_Tag": {
+   "tris": 60,
+   "size": [
+    1.76,
+    0.11,
+    1.5
+   ],
+   "min": [
+    -0.88,
+    -0.05,
+    -0.48
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "bang gia treo 1.6 x 0.8, goc o tam bang, mat chu huong -Y",
+   "group": "shop_tag",
+   "export_at": [
+    240.0,
+    160.0,
+    0.0
+   ]
+  },
+  "HLV_Chan": {
+   "tris": 48,
+   "size": [
+    1.94,
+    1.25,
+    2.0
+   ],
+   "min": [
+    -0.97,
+    -0.775,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "HLV: hai chan + giay, goc o mat dat",
+   "group": "hlv",
+   "export_at": [
+    280.0,
+    160.0,
+    0.0
+   ]
+  },
+  "HLV_Than": {
+   "tris": 60,
+   "size": [
+    2.2,
+    2.25,
+    2.025
+   ],
+   "min": [
+    -1.1,
+    -1.7,
+    1.975
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "HLV: than + tay khoanh + coi + dai den, goc o mat dat",
+   "group": "hlv",
+   "export_at": [
+    0.0,
+    200.0,
+    0.0
+   ]
+  },
+  "HLV_Dau": {
+   "tris": 72,
+   "size": [
+    1.5,
+    1.7,
+    1.525
+   ],
+   "min": [
+    -0.75,
+    -0.95,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "HLV: dau + toc + mu luoi trai, goc o co (dat tai z = 4.0 tren than)",
+   "group": "hlv",
+   "export_at": [
+    40.0,
+    200.0,
+    0.0
+   ]
+  }
+ },
+ "icons": [
+  "shoe_0",
+  "shoe_1",
+  "shoe_2",
+  "shoe_3",
+  "shoe_4",
+  "shoe_5",
+  "shoe_6",
+  "ball_0",
+  "ball_1",
+  "ball_2",
+  "ball_3",
+  "ball_4",
+  "ball_5",
+  "ball_6",
+  "aura_1",
+  "aura_2",
+  "aura_3",
+  "aura_4",
+  "aura_5",
+  "aura_6"
+ ],
+ "icon_cell": 204,
+ "icon_cols": 5,
+ "tris_total": 15138
+}

@@ -1,0 +1,1191 @@
+{
+ "items": {
+  "Break_Giay_A": {
+   "tris": 80,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang A: mat 12%, cung ban kinh 2.60 tam (4.17, 2.67)",
+   "group": "Break_Giay_A",
+   "export_at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_B": {
+   "tris": 80,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang B: mat 35%, cung ban kinh 4.45 tam (4.17, 2.67)",
+   "group": "Break_Giay_B",
+   "export_at": [
+    20.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_C": {
+   "tris": 56,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang C: mat 25%, cung ban kinh 4.99 tam (0.00, 5.67)",
+   "group": "Break_Giay_C",
+   "export_at": [
+    40.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_D": {
+   "tris": 66,
+   "size": [
+    4.593,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang D: mat 50%, cung ban kinh 13.25 tam (13.17, 0.00)",
+   "group": "Break_Giay_D",
+   "export_at": [
+    60.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_E": {
+   "tris": 66,
+   "size": [
+    8.333,
+    1.07,
+    1.783
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang E: mat 75%, cung ban kinh 13.22 tam (0.00, 11.67)",
+   "group": "Break_Giay_E",
+   "export_at": [
+    80.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_F": {
+   "tris": 66,
+   "size": [
+    6.325,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang F: mat 65%, cung ban kinh 9.50 tam (5.67, 6.17)",
+   "group": "Break_Giay_F",
+   "export_at": [
+    100.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_G": {
+   "tris": 55,
+   "size": [
+    3.264,
+    1.07,
+    3.885
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang G: mat 88%, cung ban kinh 11.01 tam (5.67, 6.17)",
+   "group": "Break_Giay_G",
+   "export_at": [
+    120.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Giay_H": {
+   "tris": 56,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Giay vo san dang H: mat 15%, cung ban kinh 2.19 tam (0.00, 2.87)",
+   "group": "Break_Giay_H",
+   "export_at": [
+    140.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Break_Go_A": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.08,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang A: mat 12%, cung ban kinh 2.60 tam (4.17, 2.67)",
+   "group": "Break_Go_A",
+   "export_at": [
+    0.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_B": {
+   "tris": 59,
+   "size": [
+    8.333,
+    1.08,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang B: mat 35%, cung ban kinh 4.45 tam (4.17, 2.67)",
+   "group": "Break_Go_B",
+   "export_at": [
+    20.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_C": {
+   "tris": 64,
+   "size": [
+    8.333,
+    1.08,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang C: mat 25%, cung ban kinh 4.99 tam (0.00, 5.67)",
+   "group": "Break_Go_C",
+   "export_at": [
+    40.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_D": {
+   "tris": 75,
+   "size": [
+    4.352,
+    1.08,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang D: mat 50%, cung ban kinh 13.25 tam (13.17, 0.00)",
+   "group": "Break_Go_D",
+   "export_at": [
+    60.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_E": {
+   "tris": 52,
+   "size": [
+    8.333,
+    1.08,
+    1.864
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang E: mat 75%, cung ban kinh 13.22 tam (0.00, 11.67)",
+   "group": "Break_Go_E",
+   "export_at": [
+    80.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_F": {
+   "tris": 52,
+   "size": [
+    6.325,
+    1.08,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang F: mat 65%, cung ban kinh 9.50 tam (5.67, 6.17)",
+   "group": "Break_Go_F",
+   "export_at": [
+    100.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_G": {
+   "tris": 71,
+   "size": [
+    3.264,
+    1.08,
+    3.885
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang G: mat 88%, cung ban kinh 11.01 tam (5.67, 6.17)",
+   "group": "Break_Go_G",
+   "export_at": [
+    120.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Go_H": {
+   "tris": 64,
+   "size": [
+    8.333,
+    1.08,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.58,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Go vo san dang H: mat 15%, cung ban kinh 2.19 tam (0.00, 2.87)",
+   "group": "Break_Go_H",
+   "export_at": [
+    140.0,
+    20.0,
+    0.0
+   ]
+  },
+  "Break_Gach_A": {
+   "tris": 46,
+   "size": [
+    8.333,
+    1.045,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang A: mat 12%, cung ban kinh 2.60 tam (4.17, 2.67)",
+   "group": "Break_Gach_A",
+   "export_at": [
+    0.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_B": {
+   "tris": 58,
+   "size": [
+    8.333,
+    1.045,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang B: mat 35%, cung ban kinh 4.45 tam (4.17, 2.67)",
+   "group": "Break_Gach_B",
+   "export_at": [
+    20.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_C": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.045,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang C: mat 25%, cung ban kinh 4.99 tam (0.00, 5.67)",
+   "group": "Break_Gach_C",
+   "export_at": [
+    40.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_D": {
+   "tris": 65,
+   "size": [
+    4.352,
+    1.045,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang D: mat 50%, cung ban kinh 13.25 tam (13.17, 0.00)",
+   "group": "Break_Gach_D",
+   "export_at": [
+    60.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_E": {
+   "tris": 68,
+   "size": [
+    8.333,
+    1.045,
+    1.783
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang E: mat 75%, cung ban kinh 13.22 tam (0.00, 11.67)",
+   "group": "Break_Gach_E",
+   "export_at": [
+    80.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_F": {
+   "tris": 50,
+   "size": [
+    6.325,
+    1.045,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang F: mat 65%, cung ban kinh 9.50 tam (5.67, 6.17)",
+   "group": "Break_Gach_F",
+   "export_at": [
+    100.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_G": {
+   "tris": 44,
+   "size": [
+    3.264,
+    1.045,
+    3.885
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang G: mat 88%, cung ban kinh 11.01 tam (5.67, 6.17)",
+   "group": "Break_Gach_G",
+   "export_at": [
+    120.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Gach_H": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.045,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.545,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Gach vo san dang H: mat 15%, cung ban kinh 2.19 tam (0.00, 2.87)",
+   "group": "Break_Gach_H",
+   "export_at": [
+    140.0,
+    40.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_A": {
+   "tris": 70,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang A: mat 12%, cung ban kinh 2.60 tam (4.17, 2.67)",
+   "group": "Break_Kinh_A",
+   "export_at": [
+    0.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_B": {
+   "tris": 70,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang B: mat 35%, cung ban kinh 4.45 tam (4.17, 2.67)",
+   "group": "Break_Kinh_B",
+   "export_at": [
+    20.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_C": {
+   "tris": 62,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang C: mat 25%, cung ban kinh 4.99 tam (0.00, 5.67)",
+   "group": "Break_Kinh_C",
+   "export_at": [
+    40.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_D": {
+   "tris": 60,
+   "size": [
+    4.872,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang D: mat 50%, cung ban kinh 13.25 tam (13.17, 0.00)",
+   "group": "Break_Kinh_D",
+   "export_at": [
+    60.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_E": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.0,
+    2.119
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang E: mat 75%, cung ban kinh 13.22 tam (0.00, 11.67)",
+   "group": "Break_Kinh_E",
+   "export_at": [
+    80.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_F": {
+   "tris": 60,
+   "size": [
+    6.325,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang F: mat 65%, cung ban kinh 9.50 tam (5.67, 6.17)",
+   "group": "Break_Kinh_F",
+   "export_at": [
+    100.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_G": {
+   "tris": 50,
+   "size": [
+    3.264,
+    1.0,
+    3.885
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang G: mat 88%, cung ban kinh 11.01 tam (5.67, 6.17)",
+   "group": "Break_Kinh_G",
+   "export_at": [
+    120.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Break_Kinh_H": {
+   "tris": 62,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o Kinh vo san dang H: mat 15%, cung ban kinh 2.19 tam (0.00, 2.87)",
+   "group": "Break_Kinh_H",
+   "export_at": [
+    140.0,
+    60.0,
+    0.0
+   ]
+  }
+ },
+ "breaks": {
+  "Break_Giay_A": {
+   "mat": "Giay",
+   "key": "A",
+   "lost": 0.113,
+   "radius": 2.603,
+   "masks": [
+    4352,
+    3,
+    136,
+    49152
+   ]
+  },
+  "Break_Giay_B": {
+   "mat": "Giay",
+   "key": "B",
+   "lost": 0.34,
+   "radius": 4.448,
+   "masks": [
+    13072,
+    55,
+    2252,
+    60416
+   ]
+  },
+  "Break_Giay_C": {
+   "mat": "Giay",
+   "key": "C",
+   "lost": 0.235,
+   "radius": 4.991,
+   "masks": [
+    57344,
+    4368,
+    7,
+    2184
+   ]
+  },
+  "Break_Giay_D": {
+   "mat": "Giay",
+   "key": "D",
+   "lost": 0.494,
+   "radius": 13.252,
+   "masks": [
+    13107,
+    255,
+    52428,
+    65280
+   ]
+  },
+  "Break_Giay_E": {
+   "mat": "Giay",
+   "key": "E",
+   "lost": 0.737,
+   "radius": 13.224,
+   "masks": [
+    65520,
+    30583,
+    4095,
+    61166
+   ]
+  },
+  "Break_Giay_F": {
+   "mat": "Giay",
+   "key": "F",
+   "lost": 0.64,
+   "radius": 9.505,
+   "masks": [
+    30513,
+    895,
+    36078,
+    65216
+   ]
+  },
+  "Break_Giay_G": {
+   "mat": "Giay",
+   "key": "G",
+   "lost": 0.873,
+   "radius": 11.008,
+   "masks": [
+    65527,
+    32767,
+    61439,
+    65534
+   ]
+  },
+  "Break_Giay_H": {
+   "mat": "Giay",
+   "key": "H",
+   "lost": 0.139,
+   "radius": 2.19,
+   "masks": [
+    24576,
+    272,
+    6,
+    2176
+   ]
+  },
+  "Break_Go_A": {
+   "mat": "Go",
+   "key": "A",
+   "lost": 0.122,
+   "radius": 2.603,
+   "masks": [
+    4096,
+    1,
+    8,
+    32768
+   ]
+  },
+  "Break_Go_B": {
+   "mat": "Go",
+   "key": "B",
+   "lost": 0.354,
+   "radius": 4.448,
+   "masks": [
+    13072,
+    55,
+    2252,
+    60416
+   ]
+  },
+  "Break_Go_C": {
+   "mat": "Go",
+   "key": "C",
+   "lost": 0.247,
+   "radius": 4.991,
+   "masks": [
+    62976,
+    4913,
+    111,
+    36040
+   ]
+  },
+  "Break_Go_D": {
+   "mat": "Go",
+   "key": "D",
+   "lost": 0.499,
+   "radius": 13.252,
+   "masks": [
+    13107,
+    255,
+    52428,
+    65280
+   ]
+  },
+  "Break_Go_E": {
+   "mat": "Go",
+   "key": "E",
+   "lost": 0.759,
+   "radius": 13.224,
+   "masks": [
+    65520,
+    30583,
+    4095,
+    61166
+   ]
+  },
+  "Break_Go_F": {
+   "mat": "Go",
+   "key": "F",
+   "lost": 0.655,
+   "radius": 9.505,
+   "masks": [
+    30515,
+    1023,
+    52462,
+    65472
+   ]
+  },
+  "Break_Go_G": {
+   "mat": "Go",
+   "key": "G",
+   "lost": 0.883,
+   "radius": 11.008,
+   "masks": [
+    65527,
+    32767,
+    61439,
+    65534
+   ]
+  },
+  "Break_Go_H": {
+   "mat": "Go",
+   "key": "H",
+   "lost": 0.148,
+   "radius": 2.19,
+   "masks": [
+    24576,
+    272,
+    6,
+    2176
+   ]
+  },
+  "Break_Gach_A": {
+   "mat": "Gach",
+   "key": "A",
+   "lost": 0.139,
+   "radius": 2.603,
+   "masks": [
+    4352,
+    3,
+    136,
+    49152
+   ]
+  },
+  "Break_Gach_B": {
+   "mat": "Gach",
+   "key": "B",
+   "lost": 0.363,
+   "radius": 4.448,
+   "masks": [
+    13104,
+    55,
+    2252,
+    60416
+   ]
+  },
+  "Break_Gach_C": {
+   "mat": "Gach",
+   "key": "C",
+   "lost": 0.239,
+   "radius": 4.991,
+   "masks": [
+    61440,
+    4369,
+    15,
+    34952
+   ]
+  },
+  "Break_Gach_D": {
+   "mat": "Gach",
+   "key": "D",
+   "lost": 0.5,
+   "radius": 13.252,
+   "masks": [
+    13107,
+    255,
+    52428,
+    65280
+   ]
+  },
+  "Break_Gach_E": {
+   "mat": "Gach",
+   "key": "E",
+   "lost": 0.75,
+   "radius": 13.224,
+   "masks": [
+    65520,
+    30583,
+    4095,
+    61166
+   ]
+  },
+  "Break_Gach_F": {
+   "mat": "Gach",
+   "key": "F",
+   "lost": 0.689,
+   "radius": 9.505,
+   "masks": [
+    63347,
+    6015,
+    36591,
+    65256
+   ]
+  },
+  "Break_Gach_G": {
+   "mat": "Gach",
+   "key": "G",
+   "lost": 0.906,
+   "radius": 11.008,
+   "masks": [
+    65527,
+    32767,
+    61439,
+    65534
+   ]
+  },
+  "Break_Gach_H": {
+   "mat": "Gach",
+   "key": "H",
+   "lost": 0.131,
+   "radius": 2.19,
+   "masks": [
+    24576,
+    272,
+    6,
+    2176
+   ]
+  },
+  "Break_Kinh_A": {
+   "mat": "Kinh",
+   "key": "A",
+   "lost": 0.096,
+   "radius": 2.603,
+   "masks": [
+    4352,
+    3,
+    136,
+    49152
+   ]
+  },
+  "Break_Kinh_B": {
+   "mat": "Kinh",
+   "key": "B",
+   "lost": 0.306,
+   "radius": 4.448,
+   "masks": [
+    13072,
+    55,
+    2252,
+    60416
+   ]
+  },
+  "Break_Kinh_C": {
+   "mat": "Kinh",
+   "key": "C",
+   "lost": 0.193,
+   "radius": 4.991,
+   "masks": [
+    24576,
+    272,
+    6,
+    2176
+   ]
+  },
+  "Break_Kinh_D": {
+   "mat": "Kinh",
+   "key": "D",
+   "lost": 0.47,
+   "radius": 13.252,
+   "masks": [
+    13107,
+    255,
+    52428,
+    65280
+   ]
+  },
+  "Break_Kinh_E": {
+   "mat": "Kinh",
+   "key": "E",
+   "lost": 0.7,
+   "radius": 13.224,
+   "masks": [
+    65504,
+    30579,
+    2047,
+    52974
+   ]
+  },
+  "Break_Kinh_F": {
+   "mat": "Kinh",
+   "key": "F",
+   "lost": 0.605,
+   "radius": 9.505,
+   "masks": [
+    30577,
+    1919,
+    36590,
+    65248
+   ]
+  },
+  "Break_Kinh_G": {
+   "mat": "Kinh",
+   "key": "G",
+   "lost": 0.852,
+   "radius": 11.008,
+   "masks": [
+    65395,
+    14335,
+    52991,
+    65516
+   ]
+  },
+  "Break_Kinh_H": {
+   "mat": "Kinh",
+   "key": "H",
+   "lost": 0.11,
+   "radius": 2.19,
+   "masks": [
+    24576,
+    272,
+    6,
+    2176
+   ]
+  }
+ },
+ "tris_total": 1967
+}

@@ -1,0 +1,880 @@
+{
+ "items": {
+  "Cell_Giay_1": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Giay bien the 1: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Giay_1",
+   "export_at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Giay_2": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Giay bien the 2: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Giay_2",
+   "export_at": [
+    130.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Giay_3": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.07,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.57,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Giay bien the 3: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Giay_3",
+   "export_at": [
+    260.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Go_1": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.085,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.585,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Go bien the 1: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Go_1",
+   "export_at": [
+    390.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Go_2": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.2,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.7,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Go bien the 2: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Go_2",
+   "export_at": [
+    520.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Go_3": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.2,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.7,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Go bien the 3: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Go_3",
+   "export_at": [
+    650.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Gach_1": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.069,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.569,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Gach bien the 1: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Gach_1",
+   "export_at": [
+    780.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Cell_Gach_2": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.061,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.561,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Gach bien the 2: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Gach_2",
+   "export_at": [
+    0.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Cell_Gach_3": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.062,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.562,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Gach bien the 3: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Gach_3",
+   "export_at": [
+    130.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Cell_Kinh_1": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Kinh bien the 1: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Kinh_1",
+   "export_at": [
+    260.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Cell_Kinh_2": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Kinh bien the 2: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Kinh_2",
+   "export_at": [
+    390.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Cell_Kinh_3": {
+   "tris": 60,
+   "size": [
+    8.333,
+    1.0,
+    5.333
+   ],
+   "min": [
+    -4.167,
+    -0.5,
+    -2.667
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "o tuong Kinh bien the 3: 8.333 x 5.333 day 1, goc o tam, mat truoc -Y",
+   "group": "Cell_Kinh_3",
+   "export_at": [
+    520.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Manh_Giay_1": {
+   "tris": 16,
+   "size": [
+    2.0,
+    0.05,
+    1.5
+   ],
+   "min": [
+    -1.0,
+    -0.025,
+    -0.7
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "mang giay mong",
+   "group": "Manh_Giay_1",
+   "export_at": [
+    650.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Manh_Giay_2": {
+   "tris": 12,
+   "size": [
+    1.4,
+    0.05,
+    1.8
+   ],
+   "min": [
+    -0.7,
+    -0.025,
+    -0.9
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "mang giay mong",
+   "group": "Manh_Giay_2",
+   "export_at": [
+    780.0,
+    60.0,
+    0.0
+   ]
+  },
+  "Manh_Giay_3": {
+   "tris": 12,
+   "size": [
+    2.4,
+    0.12,
+    0.24
+   ],
+   "min": [
+    -1.2,
+    -0.06,
+    -0.12
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nan go gay",
+   "group": "Manh_Giay_3",
+   "export_at": [
+    0.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Go_1": {
+   "tris": 16,
+   "size": [
+    0.75,
+    0.22,
+    3.1
+   ],
+   "min": [
+    -0.35,
+    -0.11,
+    -1.5
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "thanh van gay",
+   "group": "Manh_Go_1",
+   "export_at": [
+    130.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Go_2": {
+   "tris": 12,
+   "size": [
+    0.62,
+    0.2,
+    1.9
+   ],
+   "min": [
+    -0.3,
+    -0.1,
+    -0.9
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "thanh van ngan",
+   "group": "Manh_Go_2",
+   "export_at": [
+    260.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Go_3": {
+   "tris": 8,
+   "size": [
+    0.18,
+    0.08,
+    1.3
+   ],
+   "min": [
+    -0.08,
+    -0.04,
+    -0.6
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "dam go nhon",
+   "group": "Manh_Go_3",
+   "export_at": [
+    390.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Go_4": {
+   "tris": 12,
+   "size": [
+    1.85,
+    0.24,
+    0.44
+   ],
+   "min": [
+    -0.9,
+    -0.12,
+    -0.22
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "khuc nep ngang",
+   "group": "Manh_Go_4",
+   "export_at": [
+    520.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Gach_1": {
+   "tris": 12,
+   "size": [
+    1.6,
+    0.8,
+    0.8
+   ],
+   "min": [
+    -0.8,
+    -0.4,
+    -0.4
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "vien gach nguyen",
+   "group": "Manh_Gach_1",
+   "export_at": [
+    650.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Gach_2": {
+   "tris": 12,
+   "size": [
+    1.0,
+    0.8,
+    0.8
+   ],
+   "min": [
+    -0.5,
+    -0.4,
+    -0.4
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nua vien gach",
+   "group": "Manh_Gach_2",
+   "export_at": [
+    780.0,
+    120.0,
+    0.0
+   ]
+  },
+  "Manh_Gach_3": {
+   "tris": 16,
+   "size": [
+    0.82,
+    0.3,
+    0.77
+   ],
+   "min": [
+    -0.4,
+    -0.15,
+    -0.35
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "cuc vua + gach vun",
+   "group": "Manh_Gach_3",
+   "export_at": [
+    0.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Manh_Kinh_1": {
+   "tris": 8,
+   "size": [
+    0.6,
+    0.1,
+    2.3
+   ],
+   "min": [
+    -0.25,
+    -0.05,
+    -1.1
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "manh kinh nhon dai",
+   "group": "Manh_Kinh_1",
+   "export_at": [
+    130.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Manh_Kinh_2": {
+   "tris": 8,
+   "size": [
+    1.3,
+    0.1,
+    1.2
+   ],
+   "min": [
+    -0.6,
+    -0.05,
+    -0.4
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "manh kinh tam giac",
+   "group": "Manh_Kinh_2",
+   "export_at": [
+    260.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Manh_Kinh_3": {
+   "tris": 16,
+   "size": [
+    1.2,
+    0.1,
+    1.3
+   ],
+   "min": [
+    -0.6,
+    -0.05,
+    -0.6
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "manh kinh nam canh",
+   "group": "Manh_Kinh_3",
+   "export_at": [
+    390.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Manh_Kinh_4": {
+   "tris": 12,
+   "size": [
+    1.8,
+    0.14,
+    0.2
+   ],
+   "min": [
+    -0.9,
+    -0.07,
+    -0.1
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "doan khung kim loai",
+   "group": "Manh_Kinh_4",
+   "export_at": [
+    520.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Wall_Giay_Full": {
+   "tris": 164,
+   "size": [
+    100.0,
+    1.02,
+    32.0
+   ],
+   "min": [
+    -50.0,
+    -0.52,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "tuong Giay nguyen tam 100 x 32 day 1 (dung khi o xa va chua bi trung), goc o tam day",
+   "group": "Wall_Giay_Full",
+   "export_at": [
+    650.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Wall_Go_Full": {
+   "tris": 164,
+   "size": [
+    100.0,
+    1.02,
+    32.0
+   ],
+   "min": [
+    -50.0,
+    -0.52,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "tuong Go nguyen tam 100 x 32 day 1 (dung khi o xa va chua bi trung), goc o tam day",
+   "group": "Wall_Go_Full",
+   "export_at": [
+    780.0,
+    180.0,
+    0.0
+   ]
+  },
+  "Wall_Gach_Full": {
+   "tris": 164,
+   "size": [
+    100.0,
+    1.02,
+    32.0
+   ],
+   "min": [
+    -50.0,
+    -0.52,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "tuong Gach nguyen tam 100 x 32 day 1 (dung khi o xa va chua bi trung), goc o tam day",
+   "group": "Wall_Gach_Full",
+   "export_at": [
+    0.0,
+    240.0,
+    0.0
+   ]
+  },
+  "Wall_Kinh_Full": {
+   "tris": 164,
+   "size": [
+    100.0,
+    1.02,
+    32.0
+   ],
+   "min": [
+    -50.0,
+    -0.52,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "tuong Kinh nguyen tam 100 x 32 day 1 (dung khi o xa va chua bi trung), goc o tam day",
+   "group": "Wall_Kinh_Full",
+   "export_at": [
+    130.0,
+    240.0,
+    0.0
+   ]
+  },
+  "Khung_Giay": {
+   "tris": 96,
+   "size": [
+    104.4,
+    3.0,
+    34.3
+   ],
+   "min": [
+    -52.2,
+    -1.5,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "khung tuong Giay: 2 tru + xa tren, goc o tam day",
+   "group": "Khung_Giay",
+   "export_at": [
+    260.0,
+    240.0,
+    0.0
+   ]
+  },
+  "Khung_Go": {
+   "tris": 96,
+   "size": [
+    104.4,
+    3.0,
+    34.3
+   ],
+   "min": [
+    -52.2,
+    -1.5,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "khung tuong Go: 2 tru + xa tren, goc o tam day",
+   "group": "Khung_Go",
+   "export_at": [
+    390.0,
+    240.0,
+    0.0
+   ]
+  },
+  "Khung_Gach": {
+   "tris": 96,
+   "size": [
+    104.4,
+    3.0,
+    34.3
+   ],
+   "min": [
+    -52.2,
+    -1.5,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "khung tuong Gach: 2 tru + xa tren, goc o tam day",
+   "group": "Khung_Gach",
+   "export_at": [
+    520.0,
+    240.0,
+    0.0
+   ]
+  },
+  "Khung_Kinh": {
+   "tris": 96,
+   "size": [
+    104.4,
+    3.0,
+    34.3
+   ],
+   "min": [
+    -52.2,
+    -1.5,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "khung tuong Kinh: 2 tru + xa tren, goc o tam day",
+   "group": "Khung_Kinh",
+   "export_at": [
+    650.0,
+    240.0,
+    0.0
+   ]
+  },
+  "Khung_Trum": {
+   "tris": 368,
+   "size": [
+    106.0,
+    4.55,
+    48.494
+   ],
+   "min": [
+    -53.0,
+    -2.65,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "khung trum (tuong 100 x 40): tru va xa to hon 1.25 lan, vien vang, 2 dai co, phu hieu nam dam; goc o tam day",
+   "group": "Khung_Trum",
+   "export_at": [
+    780.0,
+    240.0,
+    0.0
+   ]
+  }
+ },
+ "tris_total": 2300
+}

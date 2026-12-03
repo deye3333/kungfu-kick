@@ -1,0 +1,325 @@
+{
+ "items": {
+  "NguoiXem_A_do": {
+   "tris": 108,
+   "size": [
+    3.699,
+    1.33,
+    5.4
+   ],
+   "min": [
+    -1.85,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang A ao do, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_A_do"
+  },
+  "NguoiXem_A_xanh": {
+   "tris": 108,
+   "size": [
+    3.699,
+    1.33,
+    5.4
+   ],
+   "min": [
+    -1.85,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang A ao xanh, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_A_xanh"
+  },
+  "NguoiXem_A_vang": {
+   "tris": 108,
+   "size": [
+    3.699,
+    1.33,
+    5.4
+   ],
+   "min": [
+    -1.85,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang A ao vang, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_A_vang"
+  },
+  "NguoiXem_A_la": {
+   "tris": 108,
+   "size": [
+    3.699,
+    1.33,
+    5.4
+   ],
+   "min": [
+    -1.85,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang A ao la, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_A_la"
+  },
+  "NguoiXem_A_tim": {
+   "tris": 108,
+   "size": [
+    3.699,
+    1.33,
+    5.4
+   ],
+   "min": [
+    -1.85,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang A ao tim, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_A_tim"
+  },
+  "NguoiXem_B_do": {
+   "tris": 108,
+   "size": [
+    3.683,
+    2.185,
+    5.4
+   ],
+   "min": [
+    -1.842,
+    -1.455,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang B ao do, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_B_do"
+  },
+  "NguoiXem_B_xanh": {
+   "tris": 108,
+   "size": [
+    3.683,
+    2.185,
+    5.4
+   ],
+   "min": [
+    -1.842,
+    -1.455,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang B ao xanh, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_B_xanh"
+  },
+  "NguoiXem_B_vang": {
+   "tris": 108,
+   "size": [
+    3.683,
+    2.185,
+    5.4
+   ],
+   "min": [
+    -1.842,
+    -1.455,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang B ao vang, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_B_vang"
+  },
+  "NguoiXem_B_la": {
+   "tris": 108,
+   "size": [
+    3.683,
+    2.185,
+    5.4
+   ],
+   "min": [
+    -1.842,
+    -1.455,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang B ao la, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_B_la"
+  },
+  "NguoiXem_B_tim": {
+   "tris": 108,
+   "size": [
+    3.683,
+    2.185,
+    5.4
+   ],
+   "min": [
+    -1.842,
+    -1.455,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang B ao tim, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_B_tim"
+  },
+  "NguoiXem_C_do": {
+   "tris": 108,
+   "size": [
+    5.097,
+    1.33,
+    5.865
+   ],
+   "min": [
+    -2.548,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang C ao do, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_C_do"
+  },
+  "NguoiXem_C_xanh": {
+   "tris": 108,
+   "size": [
+    5.097,
+    1.33,
+    5.865
+   ],
+   "min": [
+    -2.548,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang C ao xanh, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_C_xanh"
+  },
+  "NguoiXem_C_vang": {
+   "tris": 108,
+   "size": [
+    5.097,
+    1.33,
+    5.865
+   ],
+   "min": [
+    -2.548,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang C ao vang, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_C_vang"
+  },
+  "NguoiXem_C_la": {
+   "tris": 108,
+   "size": [
+    5.097,
+    1.33,
+    5.865
+   ],
+   "min": [
+    -2.548,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang C ao la, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_C_la"
+  },
+  "NguoiXem_C_tim": {
+   "tris": 108,
+   "size": [
+    5.097,
+    1.33,
+    5.865
+   ],
+   "min": [
+    -2.548,
+    -0.6,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "nguoi xem dang C ao tim, goc o giua hai ban chan, mat truoc -Y",
+   "group": "NguoiXem_C_tim"
+  },
+  "RaoDay": {
+   "tris": 72,
+   "size": [
+    12.31,
+    0.62,
+    2.71
+   ],
+   "min": [
+    -6.31,
+    -0.31,
+    0.0
+   ],
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "note": "doan rao day thap dai 12 stud doc truc X, goc o tam day",
+   "group": "RaoDay"
+  }
+ },
+ "tris_total": 1692
+}
