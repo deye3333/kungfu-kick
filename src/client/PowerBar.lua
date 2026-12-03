@@ -104,7 +104,7 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.Parent = playerGui
-	gui = UILayout.root(gui) :: any -- root frame scaled to the screen (replaces UIStyle.autoScale): everything goes in this frame so /kk phone can build its mock frame
+	gui = UILayout.root(gui, 608, 1130) :: any -- (batch G6: the HUD needs 1130 x 608 design units, so UI Scale stops growing it there) root frame scaled to the screen (replaces UIStyle.autoScale): everything goes in this frame so /kk phone can build its mock frame
 
 	---------------------------------------------------------------- Main screen
 	-- left column: Collection, Shop
@@ -209,7 +209,7 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 	-- kick result line (above the player bar)
 	resultLabel = UIStyle.text(gui, "", 24, C.white)
 	resultLabel.AnchorPoint = Vector2.new(0.5, 1)
-	resultLabel.Position = UDim2.new(0.5, 0, 1, -172)
+	resultLabel.Position = UDim2.new(0.5, 0, 1, -236) -- batch G6: above the Streak chip (at a large UI Scale the text ran into it)
 	resultLabel.Size = UDim2.fromOffset(900, 30)
 
 	---------------------------------------------------------------- Kick screen
@@ -516,7 +516,12 @@ function PowerBar.init(playerGui: Instance, onDown: () -> (), onUp: () -> ())
 			guideCap.Text = if phone then "Guide" else "Guide"
 		end
 	end })
-	UILayout.cluster(slotBar, { hide = true }) -- the 11-slot bar is hidden in phone mode (replaced by the team chip)
+	-- the 11-slot bar is hidden in phone mode (replaced by the team chip). batch G6: centred, but pushed left when the frame is narrow
+	-- (large UI Scale) so it never runs under the Chi bar and the KICK button (262 units from the right edge)
+	UILayout.cluster(slotBar, { hide = true, home = homeOf(slotBar), desk = function(root: Frame)
+		local w = root.Size.X.Offset
+		return UDim2.new(0, math.min(w / 2, w - 262 - 381), 1, -20)
+	end })
 	UILayout.cluster(kickHolder, { home = homeOf(kickHolder), f = function()
 		return PH.Kick.size / 132
 	end, at = function(L)

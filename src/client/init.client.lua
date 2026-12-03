@@ -963,7 +963,7 @@ do
 		NeonRings.circle(Vector3.new(at.X, MapKit.GroundY + NeonRings.up(0.39, 0.25), at.Z), Z.SpotRadius, Color3.new(1, 1, 1))
 	end
 	local noEnterUntil, lastTry = 0, 0
-	local leaveHolder = UIStyle.button(PowerBar.gui :: any, "LEAVE", 24, { size = UDim2.fromOffset(300, 64), pos = UDim2.new(0.5, 0, 1, -204), anchor = Vector2.new(0.5, 1), color = UIStyle.C.pink, radius = 18, stroke = 5, shadow = 6 }, function()
+	local leaveHolder = UIStyle.button(PowerBar.gui :: any, "LEAVE", 24, { size = UDim2.fromOffset(300, 64), pos = UDim2.new(0.5, 0, 1, -116), anchor = Vector2.new(0.5, 1), color = UIStyle.C.pink, radius = 18, stroke = 5, shadow = 6 }, function()
 		noEnterUntil = os.clock() + 1.5
 		if busy and leavable and not leaving then -- batch LV1: a kick is still playing: end its show now
 			leaving = true

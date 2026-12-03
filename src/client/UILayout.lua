@@ -40,7 +40,7 @@ UILayout.PhoneEnabled = false -- OFF by default: the phone layout is unfinished,
 local P = UILayout.Phone
 local camera = workspace.CurrentCamera
 local preview: Vector2? = nil
-local roots: { { frame: Frame, scale: UIScale, minHeight: number? } } = {}
+local roots: { { frame: Frame, scale: UIScale, minHeight: number?, minWidth: number? } } = {}
 -- batch AE2: the player's own UI Scale (Settings, 0.6 to 1.4). Final scale of every root = automatic scale x this value.
 UILayout.userScale = 1
 local clusters: { any } = {}
@@ -130,6 +130,9 @@ local function applyRoots()
 		if r.minHeight then -- a root that holds panels keeps at least this many design units of height, so a panel always fits
 			s = math.min(s, math.max(m.H / r.minHeight, m.auto * 0.6))
 		end
+		if r.minWidth then -- batch G6: the same for the width (the HUD: slot bar next to the Chi and KICK cluster)
+			s = math.min(s, math.max(m.W / r.minWidth, m.auto * 0.6))
+		end
 		r.scale.Scale = s
 		r.frame.Position = UDim2.fromOffset(m.X, m.Y)
 		r.frame.Size = UDim2.fromOffset(m.W / s, m.H / s)
@@ -138,7 +141,7 @@ local function applyRoots()
 end
 
 -- Creates the root frame covering the whole viewport (or the mock frame) inside a ScreenGui; all of a module's UI goes in this frame.
-function UILayout.root(screen: ScreenGui, minHeight: number?): Frame
+function UILayout.root(screen: ScreenGui, minHeight: number?, minWidth: number?): Frame
 	local f = Instance.new("Frame")
 	f.Name = "Root"
 	f.BackgroundTransparency = 1
@@ -147,7 +150,7 @@ function UILayout.root(screen: ScreenGui, minHeight: number?): Frame
 	s.Name = "RootScale"
 	s.Parent = f
 	f.Parent = screen
-	table.insert(roots, { frame = f, scale = s, minHeight = minHeight })
+	table.insert(roots, { frame = f, scale = s, minHeight = minHeight, minWidth = minWidth })
 	applyRoots()
 	return f
 end
@@ -168,6 +171,7 @@ end
 --   at = (L, f) -> AnchorPoint, x, y: the cluster's anchor point and that point's real px position in the frame (from the top left corner);
 --   hide = true: hidden in phone mode;  phoneOnly = true: only shown in phone mode;
 --   home = (UDim2) -> (): receiver of the new position (for HUD groups with a "home" position to slide in and out); default sets Position directly;
+--   desk = (root) -> UDim2: desktop position computed from the root frame (its Size is in design units) instead of the fixed one;
 --   apply = (mode, L, f) -> (): the cluster's own work after placement (resize, rearrange children). }
 function UILayout.cluster(obj: GuiObject, spec: { [string]: any })
 	local wrap = Instance.new("Frame")
@@ -214,7 +218,7 @@ local function applyCluster(c: any)
 		c.scale.Scale = 1
 		c.wrap.Size = UDim2.fromScale(1, 1)
 		c.obj.AnchorPoint = c.anchor0
-		setHome(c.pos0)
+		setHome(if spec.desk then spec.desk(c.wrap.Parent) else c.pos0)
 	end
 	if spec.apply then
 		spec.apply(UILayout.mode, m, c.f)

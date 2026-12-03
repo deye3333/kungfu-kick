@@ -1437,7 +1437,7 @@ function GameUI.init(playerGui: Instance, remotes: Instance)
 	gui.DisplayOrder = 6
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- child cards always draw above their own dark backdrop
 	gui.Parent = playerGui
-	gui = UILayout.root(gui) :: any -- root frame scales with the screen (replaces UIStyle.autoScale): everything goes into this frame so /kk phone can build a fake frame
+	gui = UILayout.root(gui, 680, 1040) :: any -- (batch G6: the result card needs 1040 x 680 design units) root frame scales with the screen (replaces UIStyle.autoScale): everything goes into this frame so /kk phone can build a fake frame
 	buildMarkers()
 	buildHud()
 	buildStore()
